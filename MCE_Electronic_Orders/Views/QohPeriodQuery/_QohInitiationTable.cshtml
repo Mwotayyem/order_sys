@@ -1,4 +1,4 @@
-@model List<MCE_Electronic_Orders.Models.BossScreens.QohInitiationRow>
+﻿@model List<MCE_Electronic_Orders.Models.BossScreens.QohInitiationRow>
 
 <div class="table-responsive">
     <table class="boss-table details-table">
@@ -16,10 +16,12 @@
             </tr>
         </thead>
         <tbody>
-            @{ var i = 1; }
+            @{
+                var i = 1;
+            }
             @foreach (var row in Model)
             {
-                <tr>
+                <tr class="qoh-detail-row">
                     <td class="row-num">@i</td>
                     <td class="item-code">@row.QohItemNo</td>
                     <td>@row.ItemName</td>
@@ -36,7 +38,7 @@
         <tfoot>
             <tr>
                 <td colspan="7"><strong>الإجمالي</strong></td>
-                <td class="num-cell qty-cell"><strong>@Model.Sum(r => r.QohItemQty).ToString("N0")</strong></td>
+                <td class="num-cell qty-cell"><strong id="detailsTotalQty">@Model.Sum(r => r.QohItemQty).ToString("N0")</strong></td>
                 <td></td>
             </tr>
         </tfoot>

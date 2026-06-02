@@ -1,6 +1,6 @@
-@model MCE_Electronic_Orders.Models.BossScreens.ItemMarketSummaryAnaCatViewModel
+﻿@model MCE_Electronic_Orders.Models.BossScreens.ItemMarketSummaryAnaCatViewModel
 @{
-    ViewData["Title"] = "تحليل حسب الفئات";
+    ViewData["Title"] = "تحليل الأسواق و المجموعات";
     Layout = "~/Views/Shared/_Layout.cshtml";
     var en = new System.Globalization.CultureInfo("en-US");
 }
@@ -14,8 +14,7 @@
                 <i class="fas fa-chart-bar"></i>
             </div>
             <div>
-                <h1 class="ana-header-title">تحليل المبيعات حسب الفئات</h1>
-                <span class="ana-header-sub">ITEM_MARKET_SUMMARY_ANA_CAT</span>
+                <h1 class="ana-header-title">تحليل الأسواق و المجموعات</h1>
             </div>
         </div>
     </div>
@@ -26,7 +25,7 @@
         <div class="ana-filter-grid">
             <div class="ana-filter-group">
                 <label class="ana-filter-label" for="FilterMarketId">السوق</label>
-                <select id="FilterMarketId" asp-for="FilterMarketId" asp-items="Model.Markets" class="ana-input">
+                <select id="FilterMarketId" asp-for="FilterMarketId" asp-items="Model.Markets" class="ana-input js-example-basic-single">
                     <option value="">الكل</option>
                 </select>
             </div>
@@ -35,7 +34,7 @@
                 <label class="ana-filter-label" for="FilterAgrNo">
                     الاتفاقية <span class="ana-required">*</span>
                 </label>
-                <select id="FilterAgrNo" asp-for="FilterAgrNo" asp-items="Model.Agreements" class="ana-input" required>
+                <select id="FilterAgrNo" asp-for="FilterAgrNo" asp-items="Model.Agreements" class="ana-input js-example-basic-single" required>
                     <option value="">-- اختر الاتفاقية --</option>
                 </select>
             </div>
@@ -49,10 +48,17 @@
 
             <div class="ana-filter-group">
                 <label class="ana-filter-label" for="FilterItemCat">فئة المواد</label>
-                <select id="FilterItemCat" asp-for="FilterItemCat" asp-items="Model.ItemCats" class="ana-input"></select>
+                <select id="FilterItemCat" asp-for="FilterItemCat" asp-items="Model.ItemCats" class="ana-input js-example-basic-single"></select>
             </div>
 
-       @*      <div class="ana-filter-group">
+            <div class="ana-filter-group">
+                <label class="ana-filter-label" for="FilterMainCat">التصنيف الرئيسي</label>
+                <select id="FilterMainCat" asp-for="FilterMainCat" asp-items="Model.MainCats" class="ana-input js-example-basic-single">
+                    <option value="">الكل</option>
+                </select>
+            </div>
+
+            @*      <div class="ana-filter-group">
                 <label class="ana-filter-label" for="FilterMainCat">رئيسية</label>
                 <input id="FilterMainCat" asp-for="FilterMainCat" type="number" class="ana-input" placeholder="-" />
             </div>
@@ -390,6 +396,7 @@
             padding-left: 15px !important;
             padding-right: 15px !important;
         }
+
         body {
             overflow-x: hidden;
         }
@@ -479,7 +486,7 @@
 
         .ana-filter-grid {
             display: grid;
-            grid-template-columns: 1.5fr 1.5fr 0.8fr 1fr 0.8fr 0.8fr auto;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
             gap: 20px;
             align-items: end;
         }
@@ -516,11 +523,44 @@
             transition: all 0.2s ease;
         }
 
-        .ana-input:focus {
-            outline: none;
-            border-color: #3b82f6;
-            background: #ffffff;
-            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
+            .ana-input:focus {
+                outline: none;
+                border-color: #3b82f6;
+                background: #ffffff;
+                box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
+            }
+
+        .select2-container {
+            width: 100% !important;
+            direction: rtl;
+        }
+
+            .select2-container .select2-selection--single {
+                height: 46px;
+                border: 2px solid #e2e8f0;
+                border-radius: 10px;
+                background: #f8fafc;
+            }
+
+                .select2-container .select2-selection--single .select2-selection__rendered {
+                    line-height: 42px;
+                    text-align: right;
+                    padding-right: 14px;
+                    padding-left: 34px;
+                    color: #0f172a;
+                    font-size: 1.05rem;
+                    font-weight: 700;
+                }
+
+                .select2-container .select2-selection--single .select2-selection__arrow {
+                    height: 42px;
+                    left: 8px;
+                    right: auto;
+                }
+
+        .select2-dropdown {
+            direction: rtl;
+            text-align: right;
         }
 
         .ana-run-btn {
@@ -542,11 +582,11 @@
             transition: all 0.2s ease;
         }
 
-        .ana-run-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.4);
-            background: linear-gradient(135deg, #1d4ed8 0%, #1e3a8a 100%);
-        }
+            .ana-run-btn:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 6px 16px rgba(37, 99, 235, 0.4);
+                background: linear-gradient(135deg, #1d4ed8 0%, #1e3a8a 100%);
+            }
 
         /* ===================== ALERT ===================== */
         .ana-alert {
@@ -564,9 +604,9 @@
             box-shadow: 0 2px 10px rgba(239, 68, 68, 0.1);
         }
 
-        .ana-alert i {
-            font-size: 24px;
-        }
+            .ana-alert i {
+                font-size: 24px;
+            }
 
         /* ===================== RESULTS GRID ===================== */
         .ana-results-grid {
@@ -610,9 +650,20 @@
             box-shadow: 0 0 8px currentColor;
         }
 
-        .ana-dot-blue { color: #3b82f6; background: #3b82f6; }
-        .ana-dot-teal { color: #10b981; background: #10b981; }
-        .ana-dot-amber { color: #f59e0b; background: #f59e0b; }
+        .ana-dot-blue {
+            color: #3b82f6;
+            background: #3b82f6;
+        }
+
+        .ana-dot-teal {
+            color: #10b981;
+            background: #10b981;
+        }
+
+        .ana-dot-amber {
+            color: #f59e0b;
+            background: #f59e0b;
+        }
 
         .ana-block-title {
             font-size: 1.3rem;
@@ -644,11 +695,11 @@
             transition: all 0.2s ease;
         }
 
-        .ana-export-btn:hover {
-            border-color: #10b981;
-            color: #047857;
-            background: #ecfdf5;
-        }
+            .ana-export-btn:hover {
+                border-color: #10b981;
+                color: #047857;
+                background: #ecfdf5;
+            }
 
         .ana-close-btn {
             width: 38px;
@@ -665,10 +716,10 @@
             transition: all 0.2s ease;
         }
 
-        .ana-close-btn:hover {
-            background: #fee2e2;
-            color: #ef4444;
-        }
+            .ana-close-btn:hover {
+                background: #fee2e2;
+                color: #ef4444;
+            }
 
         /* ===================== TABLE ===================== */
         .ana-table {
@@ -678,18 +729,18 @@
             flex-grow: 1;
         }
 
-        .ana-table thead th {
-            background: #ffffff;
-            color: #475569;
-            font-weight: 800;
-            text-align: center;
-            padding: 16px 14px;
-            border-bottom: 2px solid #e2e8f0;
-            white-space: nowrap;
-            text-transform: uppercase;
-            font-size: 1.05rem;
-            letter-spacing: 0.5px;
-        }
+            .ana-table thead th {
+                background: #ffffff;
+                color: #475569;
+                font-weight: 800;
+                text-align: center;
+                padding: 16px 14px;
+                border-bottom: 2px solid #e2e8f0;
+                white-space: nowrap;
+                text-transform: uppercase;
+                font-size: 1.05rem;
+                letter-spacing: 0.5px;
+            }
 
         .th-right {
             text-align: right !important;
@@ -741,9 +792,20 @@
             letter-spacing: 0.5px;
         }
 
-        .val-blue { color: #2563eb !important; font-weight: 900; }
-        .val-red { color: #dc2626 !important; font-weight: 900; }
-        .val-green { color: #059669 !important; font-weight: 900; }
+        .val-blue {
+            color: #2563eb !important;
+            font-weight: 900;
+        }
+
+        .val-red {
+            color: #dc2626 !important;
+            font-weight: 900;
+        }
+
+        .val-green {
+            color: #059669 !important;
+            font-weight: 900;
+        }
 
         .cell-label {
             text-align: right !important;
@@ -773,13 +835,13 @@
             box-shadow: 0 2px 4px rgba(37, 99, 235, 0.1);
         }
 
-        .ana-tier-btn:hover {
-            background: #2563eb;
-            color: #ffffff;
-            border-color: #2563eb;
-            transform: translateY(-1px);
-            box-shadow: 0 4px 8px rgba(37, 99, 235, 0.2);
-        }
+            .ana-tier-btn:hover {
+                background: #2563eb;
+                color: #ffffff;
+                border-color: #2563eb;
+                transform: translateY(-1px);
+                box-shadow: 0 4px 8px rgba(37, 99, 235, 0.2);
+            }
 
         /* tier badge (detail panel label) */
         .ana-tier-badge {
@@ -813,17 +875,17 @@
             min-width: 1200px;
         }
 
-        .ana-details-table thead th {
-            font-size: 1.05rem;
-            padding: 14px;
-            background: #fffbeb;
-            border-bottom-color: #fde68a;
-        }
+            .ana-details-table thead th {
+                font-size: 1.05rem;
+                padding: 14px;
+                background: #fffbeb;
+                border-bottom-color: #fde68a;
+            }
 
-        .ana-details-table tbody td {
-            font-size: 1.15rem;
-            padding: 12px 14px;
-        }
+            .ana-details-table tbody td {
+                font-size: 1.15rem;
+                padding: 12px 14px;
+            }
 
         .cell-desc {
             text-align: right !important;
@@ -849,10 +911,10 @@
             background: #f8fafc;
         }
 
-        .ana-empty i, .ana-loading i {
-            font-size: 48px;
-            color: #cbd5e1;
-        }
+            .ana-empty i, .ana-loading i {
+                font-size: 48px;
+                color: #cbd5e1;
+            }
 
         /* ===================== RESPONSIVE ===================== */
         @@media (max-width: 1400px) {
@@ -888,6 +950,7 @@
             .ana-header-title {
                 font-size: 1.3rem;
             }
+
             .num {
                 font-size: 1.1rem;
             }

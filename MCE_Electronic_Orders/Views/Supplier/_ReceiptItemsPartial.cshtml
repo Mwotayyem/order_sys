@@ -19,6 +19,8 @@ else
 {
     var firstReceipt = Model.First();
     bool canPerformActions = firstReceipt.ReciptFlag == 1 && (ViewBag.AllowEditing == true);
+    bool hasReceiptDetails = Model.Any(item => !string.IsNullOrWhiteSpace(item.ItemCode));
+    bool canEditReceiptItems = canPerformActions && hasReceiptDetails;
     bool showStatusColumn = ViewBag.AllowEditing == false;
 
     string statusMessage = "";
@@ -69,7 +71,7 @@ else
                         1. المستخدم ليس من المستودعات (غير 990) → يظهر دائماً
                         2. المستخدم من المستودعات (990) → يظهر فقط إذا لم يكن هناك مستودع 17
                     *@
-                    @if (!isWarehouseUser || (isWarehouseUser && !hasStore17))
+                    @if (hasReceiptDetails && (!isWarehouseUser || (isWarehouseUser && !hasStore17)))
                     {
                         <button id="saveAndPrintInvoiceBtn"
                                 class="btn btn-success"
@@ -100,7 +102,7 @@ else
                     {
                         <th>الحالة</th>
                     }
-                    @if (canPerformActions)
+                    @if (canEditReceiptItems)
                     {
                         <th>تعديل</th>
                         <th>حذف</th>
@@ -114,7 +116,7 @@ else
                         <td>@item.ReciptNo</td>
                         <td>@item.ItemCode</td>
                         <td>
-                            @if (canPerformActions)
+                            @if (canEditReceiptItems)
                             {
                                 <input type="number" min="1" step="1" oninput="this.value = this.value.replace(/[^0-9]/g, '');"
                                        class="form-control qtyInput"
@@ -133,7 +135,7 @@ else
                         <td>@(string.IsNullOrEmpty(item.Notes) ? "-" : item.Notes)</td>
                         <td>@item.StoreNo</td>
                         <td>
-                            @if (canPerformActions)
+                            @if (canEditReceiptItems)
                             {
                                 <input type="date"
                                        class="form-control expiryDateInput"
@@ -214,7 +216,7 @@ else
                                 }
                             </td>
                         }
-                        @if (canPerformActions)
+                        @if (canEditReceiptItems)
                         {
                             <td class="text-center">
                                 <button class="btn btn-sm btn-success saveQtyBtn"

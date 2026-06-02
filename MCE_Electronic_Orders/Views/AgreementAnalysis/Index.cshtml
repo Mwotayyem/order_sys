@@ -1,0 +1,580 @@
+﻿@model MCE_Electronic_Orders.Models.BossScreens.AgreementAnalysisBossViewModel
+@{
+    ViewData["Title"] = "تحليل الاتفاقية";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="agr-analysis-page" dir="rtl">
+    <div class="analysis-header">
+        <div>
+            <h1>تحليل الاتفاقية</h1>
+            <p>ملخص الفئات والإجماليات وتفاصيل المواد حسب الاتفاقية</p>
+        </div>
+        <i class="fas fa-chart-pie"></i>
+    </div>
+
+    <section class="analysis-panel">
+        <div class="panel-title">
+            <i class="fas fa-filter"></i>
+            <span>اختيار الاتفاقية</span>
+        </div>
+        <form method="post" id="analysisForm">
+            @Html.AntiForgeryToken()
+            <div class="filter-grid">
+                <div class="field">
+                    <label>الاتفاقية</label>
+                    <select asp-for="FilterAgrNo" asp-items="Model.Agreements" class="form-control js-example-basic-single" required>
+                        <option value="">-- اختر الاتفاقية --</option>
+                    </select>
+                </div>
+                <div class="actions">
+                    <button type="submit" class="btn-main">
+                        <i class="fas fa-search"></i>
+                        عرض التحليل
+                    </button>
+                    <a class="btn-reset" href="/AgreementAnalysis">
+                        <i class="fas fa-redo"></i>
+                        إعادة تعيين
+                    </a>
+                </div>
+            </div>
+        </form>
+    </section>
+
+    @if (ViewBag.Error != null)
+    {
+        <div class="analysis-alert error">
+            <i class="fas fa-exclamation-circle"></i>
+            <span>@ViewBag.Error</span>
+        </div>
+    }
+
+    @if (Model.Totals != null)
+    {
+        <section class="summary-strip">
+            <div class="metric">
+                <span>رقم الاتفاقية</span>
+                <strong>@Model.Totals.AgrNo</strong>
+            </div>
+            <div class="metric">
+                <span>الشركة</span>
+                <strong>@Model.Totals.CompName</strong>
+            </div>
+            <div class="metric">
+                <span>مواد الاتفاقية</span>
+                <strong>@Model.Totals.AgrItems.ToString("N0")</strong>
+            </div>
+            <div class="metric">
+                <span>مبيعات الاتفاقية</span>
+                <strong>@Model.Totals.TotAgrSales.ToString("N2")</strong>
+            </div>
+            <div class="metric">
+                <span>مبيعات المؤسسة</span>
+                <strong>@Model.Totals.MceTotSales.ToString("N2")</strong>
+            </div>
+        </section>
+
+        <section class="analysis-panel">
+            <div class="panel-title">
+                <i class="fas fa-info-circle"></i>
+                <span>إجماليات الاتفاقية</span>
+            </div>
+            <div class="totals-grid">
+                <div>
+                    <label>تاريخ البداية</label>
+                    <span>@Model.Totals.StartDate?.ToString("yyyy/MM/dd")</span>
+                </div>
+                <div>
+                    <label>تاريخ النهاية</label>
+                    <span>@Model.Totals.EndDate?.ToString("yyyy/MM/dd")</span>
+                </div>
+                <div>
+                    <label>بداية فترة التحليل</label>
+                    <span>@Model.Totals.MinDateFrom?.ToString("yyyy/MM/dd")</span>
+                </div>
+                <div>
+                    <label>نهاية فترة التحليل</label>
+                    <span>@Model.Totals.MaxDateTo?.ToString("yyyy/MM/dd")</span>
+                </div>
+                <div>
+                    <label>إجمالي مواد التحليل</label>
+                    <span>@Model.Totals.GrandItems.ToString("N0")</span>
+                </div>
+                <div>
+                    <label>إجمالي مبيعات التحليل</label>
+                    <span>@Model.Totals.GrandSales.ToString("N2")</span>
+                </div>
+            </div>
+        </section>
+    }
+
+    @if (Model.SummaryRows?.Count > 0)
+    {
+        var totalItems = Model.SummaryRows.Sum(r => r.ItemsCount);
+        var totalSales = Model.SummaryRows.Sum(r => r.TotSales);
+
+        <section class="analysis-panel">
+            <div class="panel-title with-search">
+                <div>
+                    <i class="fas fa-layer-group"></i>
+                    <span>ملخص تحليل الاتفاقية حسب الفئة</span>
+                </div>
+                <input id="summarySearch" type="text" placeholder="بحث في الفئات..." onkeyup="filterSummaryRows()" />
+            </div>
+            <div class="table-wrap">
+                <table class="analysis-table" id="summaryTable">
+                    <thead>
+                        <tr>
+                            <th>الفئة</th>
+                            <th>عدد المواد</th>
+                            <th>% المواد</th>
+                            <th>إجمالي المبيعات</th>
+                            <th>% المبيعات</th>
+                            <th>التفاصيل</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.SummaryRows)
+                        {
+                            <tr class="summary-row" data-tier="@row.FinalTier" onclick="loadTierDetails(@row.FinalTier)">
+                                <td><strong>@row.FinalTier</strong></td>
+                                <td>@row.ItemsCount.ToString("N0")</td>
+                                <td>@row.ItemsPercent</td>
+                                <td class="money">@row.TotSales.ToString("N2")</td>
+                                <td>@row.SalesPercent</td>
+                                <td>
+                                    <button type="button" class="btn-details" onclick="event.stopPropagation(); loadTierDetails(@row.FinalTier)">
+                                        <i class="fas fa-eye"></i>
+                                        عرض
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td>الإجمالي</td>
+                            <td>@totalItems.ToString("N0")</td>
+                            <td></td>
+                            <td class="money">@totalSales.ToString("N2")</td>
+                            <td colspan="2"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </section>
+
+        <section class="analysis-panel" id="detailsPanel" style="display:none;">
+            <div class="panel-title">
+                <div>
+                    <i class="fas fa-list"></i>
+                    <span>تفاصيل الفئة <strong id="selectedTier"></strong></span>
+                </div>
+                <button type="button" class="panel-close" onclick="closeDetails()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div id="detailsContent" class="details-content"></div>
+        </section>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        function loadTierDetails(finalTier) {
+            const panel = document.getElementById('detailsPanel');
+            const content = document.getElementById('detailsContent');
+            const agrNo = document.getElementById('FilterAgrNo').value;
+            document.getElementById('selectedTier').textContent = finalTier;
+            panel.style.display = 'block';
+            content.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin"></i> جاري تحميل التفاصيل...</div>';
+            panel.scrollIntoView({ behavior: 'smooth' });
+
+            fetch('/AgreementAnalysis/GetTierData', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                body: 'agrNo=' + encodeURIComponent(agrNo) + '&finalTier=' + encodeURIComponent(finalTier)
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (!data.success) {
+                    content.innerHTML = `<div class="analysis-alert error">${escapeHtml(data.message || 'حدث خطأ أثناء تحميل التفاصيل')}</div>`;
+                    return;
+                }
+                renderDetails(data.rows || []);
+            })
+            .catch(e => {
+                content.innerHTML = `<div class="analysis-alert error">خطأ: ${escapeHtml(e.message || e)}</div>`;
+            });
+        }
+
+        function renderDetails(rows) {
+            const content = document.getElementById('detailsContent');
+            if (!rows.length) {
+                content.innerHTML = '<div class="analysis-alert">لا توجد تفاصيل لهذه الفئة.</div>';
+                return;
+            }
+
+            const totals = rows.reduce((acc, r) => {
+                acc.qty += parseFloat(r.totQty || 0);
+                acc.price += parseFloat(r.totPrice || 0);
+                return acc;
+            }, { qty: 0, price: 0 });
+
+            let html = `<div class="table-wrap"><table class="analysis-table detail-table">
+                <thead>
+                    <tr>
+                        <th>رقم المادة</th>
+                        <th>اسم المادة</th>
+                        <th>من تاريخ</th>
+                        <th>إلى تاريخ</th>
+                        <th>الأيام</th>
+                        <th>الكمية</th>
+                        <th>الكمية باليوم</th>
+                        <th>قيمة المبيعات</th>
+                        <th>المبيعات باليوم</th>
+                    </tr>
+                </thead>
+                <tbody>`;
+
+            rows.forEach(r => {
+                html += `<tr>
+                    <td>${escapeHtml(r.itemNo)}</td>
+                    <td class="text-cell">${escapeHtml(r.itemDesc)}</td>
+                    <td>${formatDate(r.dateFrom)}</td>
+                    <td>${formatDate(r.dateTo)}</td>
+                    <td>${formatNumber(r.daysCount, 0)}</td>
+                    <td>${formatNumber(r.totQty, 2)}</td>
+                    <td>${formatNumber(r.qtyDay, 2)}</td>
+                    <td class="money">${formatNumber(r.totPrice, 2)}</td>
+                    <td>${formatNumber(r.jdDay, 2)}</td>
+                </tr>`;
+            });
+
+            html += `</tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="5">الإجمالي</td>
+                        <td>${formatNumber(totals.qty, 2)}</td>
+                        <td></td>
+                        <td class="money">${formatNumber(totals.price, 2)}</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table></div>`;
+
+            content.innerHTML = html;
+        }
+
+        function closeDetails() {
+            document.getElementById('detailsPanel').style.display = 'none';
+        }
+
+        function filterSummaryRows() {
+            const term = (document.getElementById('summarySearch').value || '').trim().toLowerCase();
+            document.querySelectorAll('#summaryTable tbody tr').forEach(row => {
+                row.style.display = row.textContent.toLowerCase().includes(term) ? '' : 'none';
+            });
+        }
+
+        function formatNumber(value, digits) {
+            return Number(value || 0).toLocaleString('en-US', {
+                minimumFractionDigits: digits,
+                maximumFractionDigits: digits
+            });
+        }
+
+        function formatDate(value) {
+            if (!value) return '';
+            const date = new Date(value);
+            if (Number.isNaN(date.getTime())) return escapeHtml(value);
+            return date.toLocaleDateString('en-CA');
+        }
+
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+}
+
+@section Styles {
+    <style>
+        .agr-analysis-page {
+            max-width: 98%;
+            margin: 0 auto;
+            padding: 24px;
+            background: #f5f7fb;
+            color: #172033;
+            font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+        }
+
+        .analysis-header {
+            min-height: 132px;
+            background: #132238;
+            color: #fff;
+            border-radius: 12px;
+            padding: 26px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 18px;
+        }
+
+            .analysis-header h1 {
+                margin: 0 0 8px;
+                font-size: 2rem;
+                font-weight: 800;
+            }
+
+            .analysis-header p {
+                margin: 0;
+                color: #cbd5e1;
+                font-size: 1rem;
+            }
+
+            .analysis-header i {
+                font-size: 3rem;
+                color: #77d4c8;
+            }
+
+        .analysis-panel {
+            background: #fff;
+            border: 1px solid #e1e7ef;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            overflow: hidden;
+        }
+
+        .panel-title {
+            padding: 14px 18px;
+            border-bottom: 1px solid #e1e7ef;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+            .panel-title > div,
+            .panel-title:not(.with-search) {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            }
+
+        .filter-grid {
+            display: grid;
+            grid-template-columns: minmax(260px, 1fr) auto;
+            gap: 14px;
+            padding: 18px;
+            align-items: end;
+        }
+
+        .field label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .btn-main,
+        .btn-reset,
+        .btn-details,
+        .panel-close {
+            border: 0;
+            border-radius: 7px;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            text-decoration: none;
+        }
+
+        .btn-main {
+            background: #176b5d;
+            color: #fff;
+            padding: 10px 18px;
+        }
+
+        .btn-reset {
+            background: #eef2f7;
+            color: #334155;
+            padding: 10px 16px;
+        }
+
+        .btn-details {
+            background: #2364aa;
+            color: #fff;
+            padding: 6px 12px;
+        }
+
+        .panel-close {
+            width: 34px;
+            height: 34px;
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .summary-strip {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .metric {
+            background: #fff;
+            border: 1px solid #dbe4ee;
+            border-radius: 8px;
+            padding: 14px;
+        }
+
+            .metric span,
+            .totals-grid label {
+                color: #64748b;
+                font-size: .88rem;
+                font-weight: 700;
+                display: block;
+                margin-bottom: 6px;
+            }
+
+            .metric strong,
+            .totals-grid span {
+                color: #0f172a;
+                font-size: 1.05rem;
+                font-weight: 900;
+            }
+
+        .totals-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+            padding: 18px;
+        }
+
+            .totals-grid > div {
+                background: #f8fafc;
+                border: 1px solid #e2e8f0;
+                border-radius: 7px;
+                padding: 12px;
+            }
+
+        .table-wrap {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .analysis-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+            .analysis-table th,
+            .analysis-table td {
+                border: 1px solid #e2e8f0;
+                padding: 9px 10px;
+                text-align: center;
+                vertical-align: middle;
+            }
+
+            .analysis-table th {
+                background: #edf2f7;
+                color: #1e293b;
+                font-weight: 900;
+            }
+
+            .analysis-table tbody tr:hover {
+                background: #f8fafc;
+            }
+
+        .summary-row {
+            cursor: pointer;
+        }
+
+        .analysis-table tfoot td {
+            background: #e8eef5;
+            font-weight: 900;
+        }
+
+        .money {
+            color: #116149;
+            font-weight: 800;
+        }
+
+        .text-cell {
+            text-align: right !important;
+            min-width: 220px;
+        }
+
+        .with-search input {
+            max-width: 260px;
+            height: 38px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            padding: 0 10px;
+        }
+
+        .analysis-alert {
+            background: #eff6ff;
+            color: #1e3a8a;
+            border-right: 5px solid #3b82f6;
+            border-radius: 8px;
+            padding: 14px 16px;
+            margin-bottom: 16px;
+            font-weight: 800;
+        }
+
+            .analysis-alert.error {
+                background: #fef2f2;
+                color: #991b1b;
+                border-color: #ef4444;
+            }
+
+        .loading {
+            padding: 34px;
+            text-align: center;
+            font-weight: 800;
+            color: #2364aa;
+        }
+
+        .details-content {
+            padding: 0;
+        }
+
+        .select2-container {
+            width: 100% !important;
+        }
+
+        @@media (max-width: 760px) {
+            .filter-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .actions {
+                flex-wrap: wrap;
+            }
+
+            .panel-title.with-search {
+                align-items: stretch;
+                flex-direction: column;
+            }
+
+            .with-search input {
+                max-width: none;
+                width: 100%;
+            }
+        }
+    </style>
+}

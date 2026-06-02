@@ -1,4 +1,4 @@
-namespace MCE_Electronic_Orders.Controllers
+﻿namespace MCE_Electronic_Orders.Controllers
 {
     using ClosedXML.Excel;
     using Microsoft.AspNetCore.Authorization;
@@ -1073,6 +1073,7 @@ namespace MCE_Electronic_Orders.Controllers
                     using (var cmd = new OracleCommand("COMMDIV.SP_SEARCH_RECEIPTS1", conn))
                     {
                         cmd.CommandType = CommandType.StoredProcedure;
+                        cmd.BindByName = true;
 
                         if (hasLast4Digits)
                         {
@@ -1146,23 +1147,41 @@ namespace MCE_Electronic_Orders.Controllers
         [HttpPost]
         public JsonResult DeleteReceipt(string receiptNo, string rid)
         {
+            if (string.IsNullOrWhiteSpace(receiptNo))
+            {
+                return Json(new { success = false, message = "رقم الوصل غير موجود" });
+            }
+
             try
             {
                 using (var conn = new OracleConnection(GetConnectionString()))
                 {
                     conn.Open();
 
+                    object ridValue = DBNull.Value;
+                    if (!string.IsNullOrWhiteSpace(rid))
+                    {
+                        if (!decimal.TryParse(rid, out var parsedRid))
+                        {
+                            return Json(new { success = false, message = "رقم R_ID غير صحيح" });
+                        }
+
+                        ridValue = parsedRid;
+                    }
+
                     // أولاً نجيب قيمة RECIPT_FLAG
                     int? vFlag = null;
                     using (var checkCmd = conn.CreateCommand())
                     {
+                        checkCmd.BindByName = true;
                         checkCmd.CommandText = @"
                     SELECT RECIPT_FLAG 
                     FROM BRANCHES.RECIPTS_MASTER
-                    WHERE R_ID = :rid
-                      AND RECIPT_NO = :receiptNo";
-                        checkCmd.Parameters.Add(new OracleParameter("rid", OracleDbType.Varchar2) { Value = rid });
+                    WHERE RECIPT_NO = :receiptNo
+                      AND (:ridCheck IS NULL OR R_ID = :ridValue)";
                         checkCmd.Parameters.Add(new OracleParameter("receiptNo", OracleDbType.Varchar2) { Value = receiptNo });
+                        checkCmd.Parameters.Add(new OracleParameter("ridCheck", OracleDbType.Decimal) { Value = ridValue });
+                        checkCmd.Parameters.Add(new OracleParameter("ridValue", OracleDbType.Decimal) { Value = ridValue });
 
                         var result = checkCmd.ExecuteScalar();
                         if (result != null && result != DBNull.Value)
@@ -1178,16 +1197,18 @@ namespace MCE_Electronic_Orders.Controllers
                     {
                         using (var updateCmd = conn.CreateCommand())
                         {
+                            updateCmd.BindByName = true;
                             updateCmd.CommandText = @"
                         UPDATE BRANCHES.RECIPTS_MASTER
                         SET RECIPT_FLAG = 3,
                             NUM_OF_PRINT = 0,
                             PRINT_DATE = NULL
-                        WHERE R_ID = :rid
-                          AND RECIPT_NO = :receiptNo
+                        WHERE RECIPT_NO = :receiptNo
+                          AND (:ridCheck IS NULL OR R_ID = :ridValue)
                           AND RECIPT_FLAG = :vFlag";
-                            updateCmd.Parameters.Add(new OracleParameter("rid", OracleDbType.Varchar2) { Value = rid });
                             updateCmd.Parameters.Add(new OracleParameter("receiptNo", OracleDbType.Varchar2) { Value = receiptNo });
+                            updateCmd.Parameters.Add(new OracleParameter("ridCheck", OracleDbType.Decimal) { Value = ridValue });
+                            updateCmd.Parameters.Add(new OracleParameter("ridValue", OracleDbType.Decimal) { Value = ridValue });
                             updateCmd.Parameters.Add(new OracleParameter("vFlag", OracleDbType.Int32) { Value = vFlag });
 
                             int rows = updateCmd.ExecuteNonQuery();

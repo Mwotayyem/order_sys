@@ -1,5 +1,7 @@
-@model MCE_Electronic_Orders.Models.BossScreens.AgrSummaryViewModel
-@{ ViewData["Title"] = "خلاصة الاتفاقيات"; Layout = "~/Views/Shared/_Layout.cshtml"; }
+﻿@model MCE_Electronic_Orders.Models.BossScreens.AgrSummaryViewModel
+@{
+    ViewData["Title"] = "خلاصة الاتفاقيات"; Layout = "~/Views/Shared/_Layout.cshtml";
+}
 
 <div class="boss-container" dir="rtl">
     <div class="boss-header" style="background:linear-gradient(135deg,#1e3c72,#2a5298); box-shadow: 0 8px 32px rgba(30,60,114,.3);">
@@ -89,9 +91,14 @@
                 <table class="boss-table">
                     <thead style="background:linear-gradient(90deg,#2a5298,#1e3c72);">
                         <tr>
-                            <th>رقم الاتفاقية</th><th>عمر الاتفاقية</th>
-                            <th>تاريخ البداية</th><th>تاريخ النهاية</th><th>ينتهي بعد (يوم)</th>
-                            <th>إجمالي الكمية</th><th>المبيعات</th><th>الخصومات</th>
+                            <th>رقم الاتفاقية</th>
+                            <th>عمر الاتفاقية</th>
+                            <th>تاريخ البداية</th>
+                            <th>تاريخ النهاية</th>
+                            <th>ينتهي بعد (يوم)</th>
+                            <th>إجمالي الكمية</th>
+                            <th>المبيعات</th>
+                            <th>الخصومات</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -103,8 +110,15 @@
                                 <td>@row.StartDate?.ToString("yyyy/MM/dd")</td>
                                 <td>@row.EndDate?.ToString("yyyy/MM/dd")</td>
                                 <td>
-                                    @if(row.ExpiresIn < 30) { <span style="color:#c62828;font-weight:bold;">@row.ExpiresIn</span> }
-                                    else { <span>@row.ExpiresIn</span> }
+                                    @if (row.ExpiresIn < 30)
+                                    {
+                                        <span style="color:#c62828;font-weight:bold;">@row.ExpiresIn</span>
+                                    }
+                                    else
+                                    {
+
+                                        <span>@row.ExpiresIn</span>
+                                    }
                                 </td>
                                 <td class="num-cell">@row.GrandQty.ToString("N0")</td>
                                 <td class="num-cell price-cell">@row.GrandPrice.ToString("N2")</td>
@@ -127,69 +141,69 @@
 </div>
 
 <script>
-function filterSummaryTable() {
-    const input = document.getElementById("summarySearchInput");
-    if (!input) return;
-    const filter = input.value.trim().toLowerCase();
-    const rows = document.querySelectorAll(".summary-row");
-    let count = 0;
-    
-    rows.forEach(row => {
-        const text = row.textContent.toLowerCase();
-        if (text.includes(filter)) {
-            row.style.display = "";
-            count++;
-        } else {
-            row.style.display = "none";
+    function filterSummaryTable() {
+        const input = document.getElementById("summarySearchInput");
+        if (!input) return;
+        const filter = input.value.trim().toLowerCase();
+        const rows = document.querySelectorAll(".summary-row");
+        let count = 0;
+
+        rows.forEach(row => {
+            const text = row.textContent.toLowerCase();
+            if (text.includes(filter)) {
+                row.style.display = "";
+                count++;
+            } else {
+                row.style.display = "none";
+            }
+        });
+
+        const badge = document.getElementById("summaryCountBadge");
+        if (badge) badge.textContent = count + " اتفاقية";
+    }
+
+    function parseNumber(text) {
+        const normalized = (text || "").replace(/[^\d.-]/g, "");
+        const value = Number(normalized);
+        return Number.isFinite(value) ? value : 0;
+    }
+
+    function formatNumber(value, digits) {
+        return value.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    }
+
+    function updateSummaryVisibleTotals() {
+        let qty = 0;
+        let price = 0;
+        let discount = 0;
+
+        document.querySelectorAll(".summary-row").forEach(row => {
+            if (row.style.display === "none") return;
+
+            qty += parseNumber(row.querySelector("td:nth-child(6)")?.innerText);
+            price += parseNumber(row.querySelector("td:nth-child(7)")?.innerText);
+            discount += parseNumber(row.querySelector("td:nth-child(8)")?.innerText);
+        });
+
+        const qtyCell = document.getElementById("summaryTotalQty");
+        const priceCell = document.getElementById("summaryTotalPrice");
+        const discountCell = document.getElementById("summaryTotalDiscount");
+
+        if (qtyCell) qtyCell.innerHTML = "<strong>" + formatNumber(qty, 0) + "</strong>";
+        if (priceCell) priceCell.innerHTML = "<strong>" + formatNumber(price, 2) + "</strong>";
+        if (discountCell) discountCell.innerHTML = "<strong>" + formatNumber(discount, 2) + "</strong>";
+    }
+
+    document.addEventListener("keyup", function (event) {
+        if (event.target && event.target.id === "summarySearchInput") {
+            updateSummaryVisibleTotals();
         }
     });
-    
-    const badge = document.getElementById("summaryCountBadge");
-    if (badge) badge.textContent = count + " اتفاقية";
-}
 
-function parseNumber(text) {
-    const normalized = (text || "").replace(/[^\d.-]/g, "");
-    const value = Number(normalized);
-    return Number.isFinite(value) ? value : 0;
-}
-
-function formatNumber(value, digits) {
-    return value.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
-}
-
-function updateSummaryVisibleTotals() {
-    let qty = 0;
-    let price = 0;
-    let discount = 0;
-
-    document.querySelectorAll(".summary-row").forEach(row => {
-        if (row.style.display === "none") return;
-
-        qty += parseNumber(row.querySelector("td:nth-child(6)")?.innerText);
-        price += parseNumber(row.querySelector("td:nth-child(7)")?.innerText);
-        discount += parseNumber(row.querySelector("td:nth-child(8)")?.innerText);
-    });
-
-    const qtyCell = document.getElementById("summaryTotalQty");
-    const priceCell = document.getElementById("summaryTotalPrice");
-    const discountCell = document.getElementById("summaryTotalDiscount");
-
-    if (qtyCell) qtyCell.innerHTML = "<strong>" + formatNumber(qty, 0) + "</strong>";
-    if (priceCell) priceCell.innerHTML = "<strong>" + formatNumber(price, 2) + "</strong>";
-    if (discountCell) discountCell.innerHTML = "<strong>" + formatNumber(discount, 2) + "</strong>";
-}
-
-document.addEventListener("keyup", function (event) {
-    if (event.target && event.target.id === "summarySearchInput") {
-        updateSummaryVisibleTotals();
+    function highlightRow(row) {
+        document.querySelectorAll('.boss-table tbody tr.active-row').forEach(el => el.classList.remove('active-row'));
+        row.classList.add('active-row');
     }
-});
-
-function highlightRow(row) {
-    document.querySelectorAll('.boss-table tbody tr.active-row').forEach(el => el.classList.remove('active-row'));
-    row.classList.add('active-row');
-}
 </script>
 <style>
     /* ─── Boss Container & Full Screen Override ────────────────────────────── */
@@ -199,27 +213,136 @@ function highlightRow(row) {
         padding-left: 15px !important;
         padding-right: 15px !important;
     }
-    body { overflow-x: hidden; }
-    .boss-container { width: 100%; margin: 0 auto; padding: 20px; font-family: 'Segoe UI', Tahoma, sans-serif; }
-    .boss-header{border-radius:16px;padding:30px 40px;text-align:center;margin-bottom:24px;color:#fff;}
-    .boss-header-icon{font-size:3rem;margin-bottom:12px;}
-    .boss-card{background:#fff;border-radius:12px;box-shadow:0 2px 16px rgba(0,0,0,.08);margin-bottom:20px;border: 1px solid #e2e8f0;overflow: hidden;}
-    .boss-card-header{background:#f8f9fa;border-bottom:2px solid #e9ecef;padding:14px 20px;font-weight:600;color:#2c3e50;}
-    .boss-card-body{padding:20px;}
-    .filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin-bottom:20px;}
-    .boss-select,.boss-input{width:100%;padding:8px 12px;border:1px solid #dee2e6;border-radius:8px;}
-    .boss-btn{padding:10px 24px;border:none;border-radius:8px;cursor:pointer;font-weight:600;}
-    .boss-table{width:100%;border-collapse:collapse;}
-    .boss-table th,.boss-table td{padding:12px;text-align:right;border-bottom:1px solid #eee;}
-    .boss-table th{color:#fff;}
-    .boss-table tfoot tr{background:#e8f4fd;font-weight:700;border-top:2px solid #2a5298;}
-    .boss-table tfoot td{border-bottom:0;}
-    .boss-table tbody tr { cursor: pointer; transition: all 0.15s ease; }
-    .boss-table tbody tr:hover{background:#f5f8ff;}
-    .boss-table tbody tr.active-row { background-color: #d1e7dd !important; box-shadow: inset 0 0 0 2px #0f5132; }
-    .p-0{padding:0!important;}
-    .num-cell{font-family:monospace;}
-    .price-cell{color:#2e7d32;font-weight:bold;} .disc-cell{color:#c62828;font-weight:bold;}
-    .badge-count{color:#fff;padding:2px 10px;border-radius:12px;font-size:.85rem;float:left;}
+
+    body {
+        overflow-x: hidden;
+    }
+
+    .boss-container {
+        width: 100%;
+        margin: 0 auto;
+        padding: 20px;
+        font-family: 'Segoe UI', Tahoma, sans-serif;
+    }
+
+    .boss-header {
+        border-radius: 16px;
+        padding: 30px 40px;
+        text-align: center;
+        margin-bottom: 24px;
+        color: #fff;
+    }
+
+    .boss-header-icon {
+        font-size: 3rem;
+        margin-bottom: 12px;
+    }
+
+    .boss-card {
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 2px 16px rgba(0,0,0,.08);
+        margin-bottom: 20px;
+        border: 1px solid #e2e8f0;
+        overflow: hidden;
+    }
+
+    .boss-card-header {
+        background: #f8f9fa;
+        border-bottom: 2px solid #e9ecef;
+        padding: 14px 20px;
+        font-weight: 600;
+        color: #2c3e50;
+    }
+
+    .boss-card-body {
+        padding: 20px;
+    }
+
+    .filter-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit,minmax(250px,1fr));
+        gap: 16px;
+        margin-bottom: 20px;
+    }
+
+    .boss-select, .boss-input {
+        width: 100%;
+        padding: 8px 12px;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+    }
+
+    .boss-btn {
+        padding: 10px 24px;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+    }
+
+    .boss-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+        .boss-table th, .boss-table td {
+            padding: 12px;
+            text-align: right;
+            border-bottom: 1px solid #eee;
+        }
+
+        .boss-table th {
+            color: #fff;
+        }
+
+        .boss-table tfoot tr {
+            background: #e8f4fd;
+            font-weight: 700;
+            border-top: 2px solid #2a5298;
+        }
+
+        .boss-table tfoot td {
+            border-bottom: 0;
+        }
+
+        .boss-table tbody tr {
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+            .boss-table tbody tr:hover {
+                background: #f5f8ff;
+            }
+
+            .boss-table tbody tr.active-row {
+                background-color: #d1e7dd !important;
+                box-shadow: inset 0 0 0 2px #0f5132;
+            }
+
+    .p-0 {
+        padding: 0 !important;
+    }
+
+    .num-cell {
+        font-family: monospace;
+    }
+
+    .price-cell {
+        color: #2e7d32;
+        font-weight: bold;
+    }
+
+    .disc-cell {
+        color: #c62828;
+        font-weight: bold;
+    }
+
+    .badge-count {
+        color: #fff;
+        padding: 2px 10px;
+        border-radius: 12px;
+        font-size: .85rem;
+        float: left;
+    }
 </style>
-}

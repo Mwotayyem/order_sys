@@ -1,11 +1,11 @@
-@model MCE_Electronic_Orders.Models.BossScreens.AgrItemsViewModel
+﻿@model MCE_Electronic_Orders.Models.BossScreens.AgrItemsViewModel
 @{
     ViewData["Title"] = "اتفاقيات المواد";
     Layout = "~/Views/Shared/_Layout.cshtml";
 }
 
 <div class="boss-container" dir="rtl">
-    <div class="boss-header" style="background:linear-gradient(135deg,#f57f17,#fbc02d);">
+    <div class="boss-header" style="background:linear-gradient(135deg,#1f6f78,#38a3a5);">
         <div class="boss-header-icon"><i class="fas fa-cubes"></i></div>
         <h1>اتفاقيات المواد</h1>
         <p class="boss-subtitle">استعراض الاتفاقيات حسب المادة أو الشركة والسنة</p>
@@ -18,12 +18,16 @@
                 @Html.AntiForgeryToken()
                 <div class="filter-grid">
                     <div class="filter-item">
+                        <label>رقم الاتفاقية</label>
+                        <input asp-for="FilterAgrNo" type="text" class="boss-input" autocomplete="off" inputmode="numeric" />
+                    </div>
+                    <div class="filter-item">
                         <label>رقم المادة</label>
                         <input asp-for="FilterItemNo" type="number" class="boss-input" />
                     </div>
                     <div class="filter-item">
                         <label>الشركة</label>
-                        <select asp-for="FilterCompCode" asp-items="Model.Companies" class="boss-select">
+                        <select asp-for="FilterCompCode" asp-items="Model.Companies" class="boss-select agr-company-search" data-placeholder="-- كل الشركات --">
                             <option value="">-- كل الشركات --</option>
                         </select>
                     </div>
@@ -33,7 +37,7 @@
                     </div>
                 </div>
                 <div class="filter-actions">
-                    <button type="submit" class="boss-btn" style="background:#f57f17;color:#fff;">
+                    <button type="submit" class="boss-btn" style="background:#1f6f78;color:#fff;">
                         <i class="fas fa-search"></i> عرض النتائج
                     </button>
                 </div>
@@ -55,19 +59,19 @@
         var totalItems = Model.AgreementRows.Sum(r => r.ItemCount);
 
         <div class="stats-bar mb-3">
-            <div class="stat-box" style="border-top-color:#f57f17;">
+            <div class="stat-box" style="border-top-color:#1f6f78;">
                 <div class="stat-value">@Model.AgreementRows.Count</div>
                 <div class="stat-label">عدد الاتفاقيات</div>
             </div>
-            <div class="stat-box" style="border-top-color:#f57f17;">
+            <div class="stat-box" style="border-top-color:#1f6f78;">
                 <div class="stat-value">@totalQty.ToString("N0")</div>
                 <div class="stat-label">إجمالي الكمية</div>
             </div>
-            <div class="stat-box" style="border-top-color:#f57f17;">
+            <div class="stat-box" style="border-top-color:#1f6f78;">
                 <div class="stat-value">@totalPrice.ToString("N2")</div>
                 <div class="stat-label">إجمالي المبيعات</div>
             </div>
-            <div class="stat-box" style="border-top-color:#f57f17;">
+            <div class="stat-box" style="border-top-color:#1f6f78;">
                 <div class="stat-value">@totalDiscount.ToString("N2")</div>
                 <div class="stat-label">إجمالي الخصومات</div>
             </div>
@@ -77,7 +81,7 @@
             <div class="boss-card-header"><i class="fas fa-list"></i> الاتفاقيات</div>
             <div class="boss-card-body p-0">
                 <table class="boss-table">
-                    <thead style="background:linear-gradient(90deg,#f57f17,#fbc02d);color:#fff;">
+                    <thead style="background:linear-gradient(90deg,#1f6f78,#38a3a5);color:#fff;">
                         <tr>
                             <th>رقم الاتفاقية</th>
                             <th>الشركة</th>
@@ -89,13 +93,18 @@
                             <th>إجمالي المبيعات</th>
                             <th>إجمالي الخصومات</th>
                             <th>المدة</th>
+                            <th>الإجراءات</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach (var row in Model.AgreementRows)
                         {
-                            <tr onclick="highlightRow(this)">
-                                <td><strong>@row.AgrNo</strong></td>
+                            <tr data-agr-no="@row.AgrNo" onclick="openDetails('@row.AgrNo', false)">
+                                <td>
+                                    <button type="button" class="agr-no-link" onclick="event.stopPropagation(); openDetails('@row.AgrNo', false)">
+                                        @row.AgrNo
+                                    </button>
+                                </td>
                                 <td class="num-cell">@row.CompCode</td>
                                 <td>@row.StartDate?.ToString("yyyy/MM/dd")</td>
                                 <td>@row.EndDate?.ToString("yyyy/MM/dd")</td>
@@ -105,6 +114,11 @@
                                 <td class="num-cell price-cell">@row.TotPrice.ToString("N2")</td>
                                 <td class="num-cell disc-cell">@row.TotDiscount.ToString("N2")</td>
                                 <td>@row.Period</td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-primary" style="border-radius:20px; font-weight:bold;" onclick="event.stopPropagation(); openDetails('@row.AgrNo', false)">
+                                        <i class="fas fa-cubes"></i> المواد
+                                    </button>
+                                </td>
                             </tr>
                         }
                     </tbody>
@@ -116,55 +130,864 @@
                             <td class="num-cell"><strong>@totalQty.ToString("N0")</strong></td>
                             <td class="num-cell price-cell"><strong>@totalPrice.ToString("N2")</strong></td>
                             <td class="num-cell disc-cell"><strong>@totalDiscount.ToString("N2")</strong></td>
-                            <td></td>
+                            <td colspan="2"></td>
                         </tr>
                     </tfoot>
                 </table>
             </div>
         </div>
     }
+
+    @if (Model.AgreementRows?.Count > 0)
+    {
+        <div class="boss-card agr-details-panel d-none" id="detailsPanel" dir="rtl">
+            <div class="boss-card-header agr-details-header">
+                <span class="font-weight-bold" id="modalTitle"><i class="fas fa-list-alt"></i> تفاصيل الاتفاقية</span>
+            </div>
+            <div class="boss-card-body bg-light p-4">
+                <ul class="nav nav-pills nav-fill boss-tabs mb-4" id="myTab" role="tablist">
+                    <li class="nav-item">
+                        <a class="nav-link active" id="items-tab" data-toggle="tab" href="#itemsTab" role="tab"><i class="fas fa-cubes"></i> مبيعات المواد</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" id="prices-tab" data-toggle="tab" href="#pricesTab" role="tab"><i class="fas fa-tags"></i> أسعار المواد</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" id="markets-tab" data-toggle="tab" href="#marketsTab" role="tab"><i class="fas fa-store"></i> مبيعات الأسواق</a>
+                    </li>
+                </ul>
+                <div class="tab-content agr-details-grid" id="myTabContent">
+                    <!-- Tab 1: Items -->
+                    <div class="tab-pane fade show active detail-block detail-block-items" id="itemsTab" role="tabpanel">
+                        <div class="detail-section-title"><i class="fas fa-cubes"></i> مبيعات المواد</div>
+                        <div class="table-responsive bg-white rounded shadow-sm details-scroll details-scroll-items">
+                            <table class="table table-bordered table-hover text-center boss-table-sm mb-0" id="tblItems">
+                                <thead class="thead-light">
+                                    <tr>
+                                        <th rowspan="2" class="align-middle bg-secondary text-white">رقم المادة</th>
+                                        <th colspan="3" class="bg-success text-white">الكمية خلال</th>
+                                        <th colspan="3" class="bg-danger text-white">الكمية بعد</th>
+                                        <th colspan="3" class="bg-primary text-white">الكمية الكلية</th>
+                                    </tr>
+                                    <tr class="bg-light">
+                                        <th>الكمية</th>
+                                        <th>القيمة</th>
+                                        <th>الخصم</th>
+                                        <th>الكمية</th>
+                                        <th>القيمة</th>
+                                        <th>الخصم</th>
+                                        <th>الكمية</th>
+                                        <th>القيمة</th>
+                                        <th>الخصم</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                                <tfoot class="bg-light font-weight-bold">
+                                    <tr>
+                                        <td>الإجمالي</td>
+                                        <td id="itemsTotQtyBtw" class="text-success">0</td>
+                                        <td id="itemsTotPriceBtw" class="text-success">0</td>
+                                        <td id="itemsTotDiscBtw" class="text-success">0</td>
+                                        <td id="itemsTotQtyAfter" class="text-danger">0</td>
+                                        <td id="itemsTotPriceAfter" class="text-danger">0</td>
+                                        <td id="itemsTotDiscAfter" class="text-danger">0</td>
+                                        <td id="itemsTotQty" class="text-primary">0</td>
+                                        <td id="itemsTotPrice" class="text-primary">0</td>
+                                        <td id="itemsTotDisc" class="text-primary">0</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Tab 2: Prices -->
+                    <div class="tab-pane fade detail-block detail-block-prices" id="pricesTab" role="tabpanel">
+                        <div class="detail-section-title"><i class="fas fa-tags"></i> أسعار المواد</div>
+                        <div class="table-responsive bg-white rounded shadow-sm details-scroll details-scroll-prices">
+                            <table class="table table-bordered table-hover text-center boss-table-sm mb-0" id="tblPrices">
+                                <thead class="thead-light">
+                                    <tr>
+                                        <th rowspan="2" class="align-middle bg-secondary text-white">السنة</th>
+                                        <th rowspan="2" class="align-middle bg-secondary text-white">رقم المادة</th>
+                                        <th rowspan="2" class="align-middle bg-warning text-dark">سعر البيع</th>
+                                        <th colspan="3" class="bg-success text-white">الكمية خلال</th>
+                                        <th colspan="3" class="bg-danger text-white">الكمية بعد</th>
+                                        <th colspan="3" class="bg-primary text-white">الكمية الكلية</th>
+                                    </tr>
+                                    <tr class="bg-light">
+                                        <th>الكمية</th>
+                                        <th>القيمة</th>
+                                        <th>الخصم</th>
+                                        <th>الكمية</th>
+                                        <th>القيمة</th>
+                                        <th>الخصم</th>
+                                        <th>الكمية</th>
+                                        <th>القيمة</th>
+                                        <th>الخصم</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                                <tfoot class="bg-light font-weight-bold">
+                                    <tr>
+                                        <td colspan="3">الإجمالي</td>
+                                        <td id="pricesTotQtyBtw" class="text-success">0</td>
+                                        <td id="pricesTotPriceBtw" class="text-success">0</td>
+                                        <td id="pricesTotDiscBtw" class="text-success">0</td>
+                                        <td id="pricesTotQtyAfter" class="text-danger">0</td>
+                                        <td id="pricesTotPriceAfter" class="text-danger">0</td>
+                                        <td id="pricesTotDiscAfter" class="text-danger">0</td>
+                                        <td id="pricesTotQty" class="text-primary">0</td>
+                                        <td id="pricesTotPrice" class="text-primary">0</td>
+                                        <td id="pricesTotDisc" class="text-primary">0</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Tab 3: Markets -->
+                    <div class="tab-pane fade detail-block detail-block-markets" id="marketsTab" role="tabpanel">
+                        <div class="detail-section-title"><i class="fas fa-store"></i> مبيعات الأسواق</div>
+                        <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2">
+                            <div class="market-selected-item">
+                                <i class="fas fa-barcode"></i>
+                                <span>المادة المختارة:</span>
+                                <strong id="selectedMarketItem">-</strong>
+                            </div>
+                            <div class="d-flex flex-wrap gap-2">
+                                <button type="button" class="btn btn-success btn-sm mx-1" onclick="loadMarkets('GET_MARKETS_WITH_SALES')">
+                                    <i class="fas fa-store"></i> الأسواق التي فيها مبيعات فقط
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm mx-1" onclick="loadMarkets('GET_MARKETS_WITHOUT_SALES')">
+                                    <i class="fas fa-store-slash"></i> الأسواق التي ليس فيها مبيعات فقط
+                                </button>
+                            </div>
+                        </div>
+                        <div class="table-responsive bg-white rounded shadow-sm details-scroll details-scroll-markets">
+                            <table class="table table-bordered table-hover text-center boss-table-sm mb-0" id="tblMarkets">
+                                <thead class="thead-light">
+                                    <tr>
+                                        <th rowspan="2" class="align-middle bg-secondary text-white">#</th>
+                                        <th rowspan="2" class="align-middle bg-secondary text-white">رقم السوق</th>
+                                        <th rowspan="2" class="align-middle bg-secondary text-white">اسم السوق</th>
+                                        <th colspan="3" class="bg-success text-white">خلال الاتفاقية</th>
+                                        <th colspan="3" class="bg-danger text-white">بعد الاتفاقية</th>
+                                        <th colspan="3" class="bg-primary text-white">الكلي</th>
+                                    </tr>
+                                    <tr class="bg-light">
+                                        <th>الكمية</th>
+                                        <th>القيمة</th>
+                                        <th>الخصم</th>
+                                        <th>الكمية</th>
+                                        <th>القيمة</th>
+                                        <th>الخصم</th>
+                                        <th>الكمية</th>
+                                        <th>القيمة</th>
+                                        <th>الخصم</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                                <tfoot class="bg-light font-weight-bold">
+                                    <tr>
+                                        <td colspan="3" class="text-right">الإجمالي / عدد الأسواق: <span id="marketCount" class="text-primary">0</span></td>
+                                        <td id="marketsTotQtyBtw" class="text-success">0</td>
+                                        <td id="marketsTotPriceBtw" class="text-success">0</td>
+                                        <td id="marketsTotDiscBtw" class="text-success">0</td>
+                                        <td id="marketsTotQtyAfter" class="text-danger">0</td>
+                                        <td id="marketsTotPriceAfter" class="text-danger">0</td>
+                                        <td id="marketsTotDiscAfter" class="text-danger">0</td>
+                                        <td id="marketsTotQty" class="text-primary">0</td>
+                                        <td id="marketsTotPrice" class="text-primary">0</td>
+                                        <td id="marketsTotDisc" class="text-primary">0</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
 </div>
 
 @section Scripts {
-<script>
-function highlightRow(row) {
-    document.querySelectorAll('.boss-table tbody tr.active-row').forEach(el => el.classList.remove('active-row'));
-    row.classList.add('active-row');
-}
-</script>
-<style>
-    .container{max-width:100%!important;width:100%!important;padding-left:15px!important;padding-right:15px!important;}
-    body{overflow-x:hidden;}
-    .boss-container{width:100%;max-width:100%;margin:0 auto;padding:20px;font-family:'Segoe UI',Tahoma,sans-serif;}
-    .boss-header{border-radius:16px;padding:30px 40px;text-align:center;margin-bottom:24px;color:#fff;}
-    .boss-header-icon{font-size:3rem;margin-bottom:12px;color:#fff;}
-    .boss-subtitle{margin:0;opacity:.95;}
-    .boss-card{background:#fff;border-radius:12px;box-shadow:0 2px 16px rgba(0,0,0,.08);margin-bottom:20px;border:1px solid #eee;overflow:hidden;}
-    .boss-card-header{background:#f8f9fa;border-bottom:2px solid #e9ecef;padding:14px 20px;font-weight:600;color:#2c3e50;}
-    .boss-card-body{padding:20px;}
-    .filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-bottom:20px;}
-    .filter-item label{display:block;margin-bottom:6px;font-weight:600;color:#333;}
-    .boss-select,.boss-input{width:100%;padding:8px 12px;border:1px solid #ddd;border-radius:8px;}
-    .boss-btn{padding:10px 24px;border:none;border-radius:8px;cursor:pointer;font-weight:700;transition:all .15s ease;}
-    .boss-btn:active{transform:translateY(1px);box-shadow:inset 0 2px 5px rgba(0,0,0,.18);}
-    .stats-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;}
-    .stat-box{background:#fff;border-radius:12px;padding:18px;text-align:center;border-top:4px solid;box-shadow:0 2px 12px rgba(0,0,0,.07);}
-    .stat-value{font-size:1.45rem;font-weight:700;line-height:1.25;}
-    .stat-label{color:#666;font-size:.92rem;}
-    .boss-table{width:100%;border-collapse:collapse;}
-    .boss-table th,.boss-table td{padding:12px;text-align:right;border-bottom:1px solid #eee;vertical-align:middle;}
-    .boss-table tbody tr{cursor:pointer;transition:background .15s ease;}
-    .boss-table tbody tr:hover{background:#fff8e1;}
-    .boss-table tbody tr.active-row{background:#fff3cd!important;box-shadow:inset 0 0 0 2px #f57f17;}
-    .boss-table tfoot tr{background:#fff8e1;font-weight:700;border-top:2px solid #f57f17;}
-    .boss-table tfoot td{border-bottom:0;}
-    .p-0{padding:0!important;}
-    .mb-3{margin-bottom:1rem;}
-    .num-cell{font-family:monospace;}
-    .price-cell{color:#2e7d32;font-weight:bold;}
-    .disc-cell{color:#c62828;font-weight:bold;}
-    .req{color:#c62828;}
-    .boss-alert{padding:12px 20px;border-radius:8px;margin-bottom:16px;}
-    .boss-alert-danger{background:#fde8e8;color:#c0392b;}
-</style>
+    <script>
+        let currentAgrNo = '';
+        let filterItemNo = '@Model.FilterItemNo';
+        let currentItemNo = filterItemNo;
+        let currentYear = '@Model.FilterYear';
+        let initialAgrNo = '@((!string.IsNullOrWhiteSpace(Model.FilterAgrNo) && Model.AgreementRows?.Count == 1) ? Model.AgreementRows[0].AgrNo : "")';
+
+        document.addEventListener('DOMContentLoaded', function () {
+            if (window.jQuery && jQuery.fn && jQuery.fn.select2) {
+                jQuery('.agr-company-search').select2({
+                    dir: 'rtl',
+                    width: '100%',
+                    allowClear: true,
+                    placeholder: function () {
+                        return jQuery(this).data('placeholder') || '-- اختر الشركة --';
+                    },
+                    language: {
+                        noResults: function () { return 'لا توجد نتائج'; },
+                        searching: function () { return 'جاري البحث...'; }
+                    }
+                });
+            }
+
+            if (initialAgrNo) {
+                openDetails(initialAgrNo, false, false);
+            }
+        });
+
+        function highlightRow(row) {
+            document.querySelectorAll('.boss-table tbody tr.active-row').forEach(el => el.classList.remove('active-row'));
+            row.classList.add('active-row');
+        }
+
+        function setDeepDetailsVisible(isVisible) {
+            $('.agr-details-panel .tab-pane').addClass('show active').show();
+        }
+
+        function openDetails(agrNo, loadAll, shouldScroll) {
+            currentAgrNo = agrNo;
+            currentItemNo = filterItemNo || '';
+            updateSelectedItemLabel();
+            document.getElementById('modalTitle').innerHTML = '<i class="fas fa-list-alt"></i> تفاصيل الاتفاقية رقم: ' + agrNo;
+            $('#detailsPanel').removeClass('d-none');
+            document.querySelectorAll('.boss-table tbody tr[data-agr-no]').forEach(el => {
+                el.classList.toggle('active-row', el.dataset.agrNo === agrNo);
+            });
+
+            const shouldLoadAll = loadAll === true;
+            setDeepDetailsVisible(shouldLoadAll);
+            resetPricesTable('اختر مادة من مبيعات المواد لعرض الأسعار.');
+            resetMarketsTable('اختر مادة من مبيعات المواد لعرض الأسواق.');
+            loadItems(shouldLoadAll);
+
+            if (shouldScroll !== false) {
+                document.getElementById('detailsPanel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        function formatNum(num, dec) {
+            if (num == null) return "0";
+            return num.toLocaleString(undefined, { minimumFractionDigits: dec, maximumFractionDigits: dec });
+        }
+
+        function escapeHtml(value) {
+            return $('<div/>').text(value == null ? '' : value).html();
+        }
+
+        function updateSelectedItemLabel() {
+            $('#selectedMarketItem').text(currentItemNo || '-');
+        }
+
+        function resetPricesTable(message) {
+            $('#tblPrices tbody').html(`<tr><td colspan="12" class="text-muted font-weight-bold p-4">${message || 'لا توجد بيانات'}</td></tr>`);
+            $('#pricesTotQtyBtw,#pricesTotPriceBtw,#pricesTotDiscBtw,#pricesTotQtyAfter,#pricesTotPriceAfter,#pricesTotDiscAfter,#pricesTotQty,#pricesTotPrice,#pricesTotDisc').text('0');
+        }
+
+        function resetMarketTotals() {
+            $('#marketCount,#marketsTotQtyBtw,#marketsTotPriceBtw,#marketsTotDiscBtw,#marketsTotQtyAfter,#marketsTotPriceAfter,#marketsTotDiscAfter,#marketsTotQty,#marketsTotPrice,#marketsTotDisc').text('0');
+        }
+
+        function resetMarketsTable(message) {
+            $('#tblMarkets tbody').html(`<tr><td colspan="12" class="text-muted font-weight-bold p-4">${message || 'لا توجد بيانات'}</td></tr>`);
+            resetMarketTotals();
+        }
+
+        function selectAgrItem(itemNo) {
+            if (!itemNo) return;
+            currentItemNo = itemNo;
+            updateSelectedItemLabel();
+            setDeepDetailsVisible(true);
+            $('#tblItems tbody tr').removeClass('active-detail-row');
+            $(`#tblItems tbody tr[data-item-code="${itemNo}"]`).addClass('active-detail-row');
+            loadPrices();
+            loadMarkets('GET_MARKETS_WITH_SALES');
+        }
+
+        function loadItems(autoSelectFirst) {
+            let tbody = $('#tblItems tbody');
+            tbody.html('<tr><td colspan="10"><i class="fas fa-spinner fa-spin"></i> جاري التحميل...</td></tr>');
+            $.post('/AgrItems/GetItemsTotals', { agrNo: currentAgrNo, itemNo: currentItemNo, year: currentYear }, function(res) {
+                tbody.empty();
+                if(res.success && res.data && res.data.length > 0) {
+                    let sumQtyBtw=0, sumPriceBtw=0, sumDiscBtw=0;
+                    let sumQtyAfter=0, sumPriceAfter=0, sumDiscAfter=0;
+                    let sumQty=0, sumPrice=0, sumDisc=0;
+                    res.data.forEach(r => {
+                        const itemCode = r.itemCode || '';
+                        sumQtyBtw += r.totQtyBtw; sumPriceBtw += r.totPriceBtw; sumDiscBtw += r.totDiscountBtw;
+                        sumQtyAfter += r.totQtyAfter; sumPriceAfter += r.totPriceAfter; sumDiscAfter += r.totDiscountAfter;
+                        sumQty += r.totQty; sumPrice += r.totPrice; sumDisc += r.totDiscount;
+
+                        tbody.append(`<tr class="agr-item-row" data-item-code="${escapeHtml(itemCode)}" onclick="selectAgrItem(this.dataset.itemCode)">
+                            <td class="font-weight-bold bg-light">
+                                <button type="button" class="item-no-link" data-item-code="${escapeHtml(itemCode)}" onclick="event.stopPropagation(); selectAgrItem(this.dataset.itemCode)">
+                                    ${escapeHtml(itemCode)}
+                                </button>
+                            </td>
+                            <td class="text-success">${formatNum(r.totQtyBtw,0)}</td><td class="text-success">${formatNum(r.totPriceBtw,2)}</td><td class="text-success">${formatNum(r.totDiscountBtw,2)}</td>
+                            <td class="text-danger">${formatNum(r.totQtyAfter,0)}</td><td class="text-danger">${formatNum(r.totPriceAfter,2)}</td><td class="text-danger">${formatNum(r.totDiscountAfter,2)}</td>
+                            <td class="text-primary font-weight-bold" style="background:#e6fffb;">${formatNum(r.totQty,0)}</td><td class="text-primary font-weight-bold" style="background:#e6fffb;">${formatNum(r.totPrice,2)}</td><td class="text-primary font-weight-bold" style="background:#e6fffb;">${formatNum(r.totDiscount,2)}</td>
+                        </tr>`);
+                    });
+                    if (currentItemNo) {
+                        $(`#tblItems tbody tr[data-item-code="${currentItemNo}"]`).addClass('active-detail-row');
+                    }
+                    $('#itemsTotQtyBtw').text(formatNum(sumQtyBtw,0));
+                    $('#itemsTotPriceBtw').text(formatNum(sumPriceBtw,2));
+                    $('#itemsTotDiscBtw').text(formatNum(sumDiscBtw,2));
+                    $('#itemsTotQtyAfter').text(formatNum(sumQtyAfter,0));
+                    $('#itemsTotPriceAfter').text(formatNum(sumPriceAfter,2));
+                    $('#itemsTotDiscAfter').text(formatNum(sumDiscAfter,2));
+                    $('#itemsTotQty').text(formatNum(sumQty,0));
+                    $('#itemsTotPrice').text(formatNum(sumPrice,2));
+                    $('#itemsTotDisc').text(formatNum(sumDisc,2));
+                } else {
+                    tbody.append(`<tr><td colspan="10" class="text-danger font-weight-bold p-4">${res.message || 'لا توجد بيانات'}</td></tr>`);
+                    $('#itemsTotQtyBtw,#itemsTotPriceBtw,#itemsTotDiscBtw,#itemsTotQtyAfter,#itemsTotPriceAfter,#itemsTotDiscAfter,#itemsTotQty,#itemsTotPrice,#itemsTotDisc').text('0');
+                }
+            }).fail(function() { tbody.html('<tr><td colspan="10" class="text-danger">حدث خطأ أثناء جلب البيانات</td></tr>'); });
+        }
+
+        function loadPrices() {
+            let tbody = $('#tblPrices tbody');
+            if (!currentItemNo) {
+                resetPricesTable('اختر مادة من جدول مبيعات المواد لعرض الأسعار.');
+                return;
+            }
+            tbody.html('<tr><td colspan="12"><i class="fas fa-spinner fa-spin"></i> جاري التحميل...</td></tr>');
+            $.post('/AgrItems/GetItemsPriceTotals', { agrNo: currentAgrNo, itemNo: currentItemNo, year: currentYear }, function(res) {
+                tbody.empty();
+                if(res.success && res.data && res.data.length > 0) {
+                    let sumQtyBtw=0, sumPriceBtw=0, sumDiscBtw=0;
+                    let sumQtyAfter=0, sumPriceAfter=0, sumDiscAfter=0;
+                    let sumQty=0, sumPrice=0, sumDisc=0;
+                    res.data.forEach(r => {
+                        sumQtyBtw += r.totQtyBtw; sumPriceBtw += r.totPriceBtw; sumDiscBtw += r.totDiscountBtw;
+                        sumQtyAfter += r.totQtyAfter; sumPriceAfter += r.totPriceAfter; sumDiscAfter += r.totDiscountAfter;
+                        sumQty += r.totQty; sumPrice += r.totPrice; sumDisc += r.totDiscount;
+
+                        tbody.append(`<tr>
+                            <td class="bg-light">${r.ofYear || ''}</td>
+                            <td class="font-weight-bold bg-light">${r.itemNo || ''}</td>
+                            <td class="text-warning font-weight-bold" style="background:#e0f2fe;">${formatNum(r.itemPrice,3)}</td>
+                            <td class="text-success">${formatNum(r.totQtyBtw,0)}</td><td class="text-success">${formatNum(r.totPriceBtw,2)}</td><td class="text-success">${formatNum(r.totDiscountBtw,2)}</td>
+                            <td class="text-danger">${formatNum(r.totQtyAfter,0)}</td><td class="text-danger">${formatNum(r.totPriceAfter,2)}</td><td class="text-danger">${formatNum(r.totDiscountAfter,2)}</td>
+                            <td class="text-primary font-weight-bold" style="background:#e6fffb;">${formatNum(r.totQty,0)}</td><td class="text-primary font-weight-bold" style="background:#e6fffb;">${formatNum(r.totPrice,2)}</td><td class="text-primary font-weight-bold" style="background:#e6fffb;">${formatNum(r.totDiscount,2)}</td>
+                        </tr>`);
+                    });
+                    $('#pricesTotQtyBtw').text(formatNum(sumQtyBtw,0));
+                    $('#pricesTotPriceBtw').text(formatNum(sumPriceBtw,2));
+                    $('#pricesTotDiscBtw').text(formatNum(sumDiscBtw,2));
+                    $('#pricesTotQtyAfter').text(formatNum(sumQtyAfter,0));
+                    $('#pricesTotPriceAfter').text(formatNum(sumPriceAfter,2));
+                    $('#pricesTotDiscAfter').text(formatNum(sumDiscAfter,2));
+                    $('#pricesTotQty').text(formatNum(sumQty,0));
+                    $('#pricesTotPrice').text(formatNum(sumPrice,2));
+                    $('#pricesTotDisc').text(formatNum(sumDisc,2));
+                } else {
+                    tbody.append(`<tr><td colspan="12" class="text-danger font-weight-bold p-4">${res.message || 'لا توجد بيانات'}</td></tr>`);
+                    $('#pricesTotQtyBtw,#pricesTotPriceBtw,#pricesTotDiscBtw,#pricesTotQtyAfter,#pricesTotPriceAfter,#pricesTotDiscAfter,#pricesTotQty,#pricesTotPrice,#pricesTotDisc').text('0');
+                }
+            }).fail(function() { tbody.html('<tr><td colspan="12" class="text-danger">حدث خطأ أثناء جلب البيانات</td></tr>'); });
+        }
+
+        function loadMarkets(actionType) {
+            let tbody = $('#tblMarkets tbody');
+            if (actionType !== 'GET_MARKETS_WITHOUT_SALES') actionType = 'GET_MARKETS_WITH_SALES';
+            if (!currentItemNo) {
+                resetMarketsTable('اختر مادة من جدول مبيعات المواد لعرض الأسواق.');
+                return;
+            }
+            updateSelectedItemLabel();
+            tbody.html('<tr><td colspan="12"><i class="fas fa-spinner fa-spin"></i> جاري التحميل...</td></tr>');
+
+            let endpoint = actionType === 'GET_MARKETS_WITH_SALES'
+                ? '/AgrItems/GetMarketsWithSales'
+                : '/AgrItems/GetMarketsWithoutSales';
+
+            $.post(endpoint, { agrNo: currentAgrNo, itemNo: currentItemNo, year: currentYear },
+                function(res) {
+                    tbody.empty();
+                    if (res.success && res.data && res.data.length > 0) {
+                        let sumQtyBtw=0, sumPriceBtw=0, sumDiscBtw=0;
+                        let sumQtyAfter=0, sumPriceAfter=0, sumDiscAfter=0;
+                        let sumQty=0, sumPrice=0, sumDisc=0;
+
+                        res.data.forEach((r,idx) => {
+                            sumQtyBtw += r.totQtyBtw || 0; sumPriceBtw += r.totPriceBtw || 0; sumDiscBtw += r.totDiscountBtw || 0;
+                            sumQtyAfter += r.totQtyAfter || 0; sumPriceAfter += r.totPriceAfter || 0; sumDiscAfter += r.totDiscountAfter || 0;
+                            sumQty += r.totQty || 0; sumPrice += r.totPrice || 0; sumDisc += r.totDiscount || 0;
+
+                            tbody.append(`<tr>
+                                <td class="text-muted">${idx+1}</td>
+                                <td class="text-center">${r.marketId || ''}</td>
+                                <td class="text-right font-weight-bold">${escapeHtml(r.marketName || '')}</td>
+                                <td class="text-success">${formatNum(r.totQtyBtw,0)}</td><td class="text-success">${formatNum(r.totPriceBtw,2)}</td><td class="text-success">${formatNum(r.totDiscountBtw,2)}</td>
+                                <td class="text-danger">${formatNum(r.totQtyAfter,0)}</td><td class="text-danger">${formatNum(r.totPriceAfter,2)}</td><td class="text-danger">${formatNum(r.totDiscountAfter,2)}</td>
+                                <td class="text-primary font-weight-bold" style="background:#e6fffb;">${formatNum(r.totQty,0)}</td><td class="text-primary font-weight-bold" style="background:#e6fffb;">${formatNum(r.totPrice,2)}</td><td class="text-primary font-weight-bold" style="background:#e6fffb;">${formatNum(r.totDiscount,2)}</td>
+                            </tr>`);
+                        });
+
+                        $('#marketCount').text(res.marketsCount || res.data.length);
+                        $('#marketsTotQtyBtw').text(formatNum(sumQtyBtw,0));
+                        $('#marketsTotPriceBtw').text(formatNum(sumPriceBtw,2));
+                        $('#marketsTotDiscBtw').text(formatNum(sumDiscBtw,2));
+                        $('#marketsTotQtyAfter').text(formatNum(sumQtyAfter,0));
+                        $('#marketsTotPriceAfter').text(formatNum(sumPriceAfter,2));
+                        $('#marketsTotDiscAfter').text(formatNum(sumDiscAfter,2));
+                        $('#marketsTotQty').text(formatNum(sumQty,0));
+                        $('#marketsTotPrice').text(formatNum(sumPrice,2));
+                        $('#marketsTotDisc').text(formatNum(sumDisc,2));
+                    } else {
+                        tbody.append(`<tr><td colspan="12" class="text-danger font-weight-bold p-4">${res.message || 'لا توجد بيانات'}</td></tr>`);
+                        resetMarketTotals();
+                    }
+                }
+            ).fail(function() { resetMarketsTable('حدث خطأ أثناء جلب البيانات'); });
+        }
+    </script>
+    <style>
+        .container {
+            max-width: 100% !important;
+            width: 100% !important;
+            padding-left: 15px !important;
+            padding-right: 15px !important;
+        }
+
+        body {
+            overflow-x: hidden;
+        }
+
+        .boss-container {
+            width: 100%;
+            max-width: 100%;
+            margin: 0 auto;
+            padding: 20px;
+            font-family: 'Segoe UI',Tahoma,sans-serif;
+        }
+
+        .boss-header {
+            border-radius: 16px;
+            padding: 30px 40px;
+            text-align: center;
+            margin-bottom: 24px;
+            color: #fff;
+        }
+
+        .boss-header-icon {
+            font-size: 3rem;
+            margin-bottom: 12px;
+            color: #fff;
+        }
+
+        .boss-subtitle {
+            margin: 0;
+            opacity: .95;
+        }
+
+        .boss-card {
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 2px 16px rgba(0,0,0,.08);
+            margin-bottom: 20px;
+            border: 1px solid #eee;
+            overflow: hidden;
+        }
+
+        .boss-card-header {
+            background: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+            padding: 14px 20px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .boss-card-body {
+            padding: 20px;
+        }
+
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit,minmax(240px,1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .filter-item label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .boss-select, .boss-input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+
+        .filter-item .select2-container {
+            width: 100% !important;
+            direction: rtl;
+        }
+
+        .filter-item .select2-container--default .select2-selection--single {
+            height: 39px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+
+            .filter-item .select2-container--default .select2-selection--single .select2-selection__rendered {
+                line-height: 37px;
+                padding-right: 12px;
+                padding-left: 32px;
+                text-align: right;
+                color: #333;
+            }
+
+            .filter-item .select2-container--default .select2-selection--single .select2-selection__arrow {
+                height: 37px;
+                left: 8px;
+                right: auto;
+            }
+
+            .filter-item .select2-container--default .select2-selection--single .select2-selection__clear {
+                float: left;
+                margin-left: 24px;
+                margin-right: 0;
+            }
+
+        .select2-dropdown {
+            direction: rtl;
+            text-align: right;
+        }
+
+        .select2-search--dropdown .select2-search__field {
+            direction: rtl;
+            text-align: right;
+            border-radius: 6px;
+            border: 1px solid #ddd;
+            padding: 7px 10px;
+        }
+
+        .select2-results__option {
+            text-align: right;
+        }
+
+        .boss-btn {
+            padding: 10px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 700;
+            transition: all .15s ease;
+        }
+
+            .boss-btn:active {
+                transform: translateY(1px);
+                box-shadow: inset 0 2px 5px rgba(0,0,0,.18);
+            }
+
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit,minmax(200px,1fr));
+            gap: 16px;
+        }
+
+        .stat-box {
+            background: #fff;
+            border-radius: 12px;
+            padding: 18px;
+            text-align: center;
+            border-top: 4px solid;
+            box-shadow: 0 2px 12px rgba(0,0,0,.07);
+        }
+
+        .stat-value {
+            font-size: 1.45rem;
+            font-weight: 700;
+            line-height: 1.25;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: .92rem;
+        }
+
+        .boss-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+            .boss-table th, .boss-table td {
+                padding: 12px;
+                text-align: right;
+                border-bottom: 1px solid #eee;
+                vertical-align: middle;
+            }
+
+            .boss-table tbody tr {
+                cursor: pointer;
+                transition: background .15s ease;
+            }
+
+                .boss-table tbody tr:hover {
+                    background: #f0fdfa;
+                }
+
+                .boss-table tbody tr.active-row {
+                    background: #dff7f4 !important;
+                    box-shadow: inset 4px 0 0 #1f6f78,0 8px 18px rgba(31,111,120,.18);
+                    animation: selectedRowPulse .45s ease;
+                }
+
+                    .boss-table tbody tr.active-row td {
+                        background: #dff7f4 !important;
+                    }
+
+        .agr-no-link {
+            border: 0;
+            background: transparent;
+            color: #0d47a1;
+            font-weight: 800;
+            text-decoration: underline;
+            cursor: pointer;
+            padding: 0;
+        }
+
+            .agr-no-link:hover {
+                color: #1f6f78;
+            }
+
+        .item-no-link {
+            border: 0;
+            background: transparent;
+            color: #0d47a1;
+            font-weight: 800;
+            text-decoration: underline;
+            cursor: pointer;
+            padding: 0;
+        }
+
+            .item-no-link:hover {
+                color: #1f6f78;
+            }
+
+        .boss-table-sm tbody tr.agr-item-row {
+            cursor: pointer;
+        }
+
+            .boss-table-sm tbody tr.agr-item-row:hover {
+                background: #f0fdfa;
+            }
+
+        .boss-table-sm tbody tr.active-detail-row {
+            background: #dff7f4 !important;
+            box-shadow: inset 4px 0 0 #1f6f78,0 8px 18px rgba(31,111,120,.18);
+            animation: selectedRowPulse .45s ease;
+        }
+
+            .boss-table-sm tbody tr.active-detail-row td {
+                background: #dff7f4 !important;
+            }
+
+        .boss-table tfoot tr {
+            background: #eef8f7;
+            font-weight: 700;
+            border-top: 2px solid #1f6f78;
+        }
+
+        .boss-table tfoot td {
+            border-bottom: 0;
+        }
+
+        .p-0 {
+            padding: 0 !important;
+        }
+
+        .mb-3 {
+            margin-bottom: 1rem;
+        }
+
+        .num-cell {
+            font-family: monospace;
+        }
+
+        .price-cell {
+            color: #2e7d32;
+            font-weight: bold;
+        }
+
+        .disc-cell {
+            color: #c62828;
+            font-weight: bold;
+        }
+
+        .req {
+            color: #c62828;
+        }
+
+        .boss-alert {
+            padding: 12px 20px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
+
+        .boss-alert-danger {
+            background: #fde8e8;
+            color: #c0392b;
+        }
+
+        .agr-details-panel {
+            border: 1px solid #b9dcda;
+        }
+
+        .agr-details-header {
+            background: linear-gradient(135deg,#1f6f78,#38a3a5) !important;
+            color: #fff !important;
+        }
+
+        .market-selected-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #eef8f7;
+            border: 1px solid #b9dcda;
+            border-radius: 8px;
+            padding: 7px 12px;
+            font-weight: 700;
+            color: #17494d;
+        }
+
+        .boss-tabs {
+            display: none !important;
+        }
+
+        .agr-details-grid {
+            display: grid;
+            grid-template-columns: minmax(0,1fr) minmax(0,.82fr);
+            gap: 14px;
+        }
+
+        .agr-details-panel .tab-content > .tab-pane {
+            display: block !important;
+            opacity: 1 !important;
+        }
+
+        .detail-block {
+            background: #f8fbfb;
+            border: 1px solid #d9e8e7;
+            border-radius: 8px;
+            padding: 12px;
+            min-width: 0;
+        }
+
+        .detail-block-markets {
+            grid-column: 1/-1;
+        }
+
+        .detail-section-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+            color: #17494d;
+            font-weight: 800;
+        }
+
+        .details-scroll {
+            overflow: auto;
+            border: 1px solid #d9e8e7;
+            border-radius: 8px;
+        }
+
+        .details-scroll-items {
+            max-height: 265px;
+        }
+
+        .details-scroll-prices {
+            max-height: 210px;
+        }
+
+        .details-scroll-markets {
+            max-height: 340px;
+        }
+
+        .details-scroll thead th {
+            position: sticky;
+            top: 0;
+            z-index: 3;
+        }
+
+        .details-scroll tfoot td {
+            position: sticky;
+            bottom: 0;
+            z-index: 2;
+            background: #eef8f7;
+        }
+
+        .agr-details-panel .bg-secondary {
+            background: #315b63 !important;
+        }
+
+        .agr-details-panel .bg-success {
+            background: #2f855a !important;
+        }
+
+        .agr-details-panel .bg-danger {
+            background: #8b3a3a !important;
+        }
+
+        .agr-details-panel .bg-primary {
+            background: #256b8f !important;
+        }
+
+        .agr-details-panel .bg-warning {
+            background: #dbeafe !important;
+            color: #17324d !important;
+        }
+
+        .agr-details-panel .text-warning {
+            color: #17494d !important;
+        }
+
+        .agr-details-panel .text-primary {
+            color: #1f5f7a !important;
+        }
+
+        .boss-table-sm th, .boss-table-sm td {
+            padding: 8px;
+            vertical-align: middle;
+            border-color: #dee2e6;
+        }
+
+        .boss-table-sm thead th {
+            border-bottom: 2px solid #ccc;
+        }
+
+        @@keyframes selectedRowPulse {
+            0% {
+                box-shadow: inset 0 0 0 #1f6f78,0 0 0 rgba(31,111,120,0);
+            }
+
+            100% {
+                box-shadow: inset 4px 0 0 #1f6f78,0 8px 18px rgba(31,111,120,.18);
+            }
+        }
+
+        @@media (max-width: 1200px) {
+            .agr-details-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .detail-block-markets {
+                grid-column: auto;
+            }
+        }
+    </style>
 }

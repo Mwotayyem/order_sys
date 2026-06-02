@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Configuration;
@@ -25,7 +25,8 @@ namespace MCE_Electronic_Orders.Controllers
             return View(vm);
         }
 
-        [HttpPost][ValidateAntiForgeryToken]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Index(AgrMarketAnalysisViewModel vm)
         {
             vm.Agreements = await LoadAgreementsAsync();
@@ -33,7 +34,7 @@ namespace MCE_Electronic_Orders.Controllers
 
             try
             {
-                vm.HeaderInfo  = await GetHeaderInfoAsync(vm.FilterAgrNo);
+                vm.HeaderInfo = await GetHeaderInfoAsync(vm.FilterAgrNo);
                 vm.SummaryRows = await GetSummaryAsync(vm.FilterAgrNo, vm.FilterYear);
             }
             catch (Exception ex) { ViewBag.Error = ex.Message; }
@@ -59,24 +60,24 @@ namespace MCE_Electronic_Orders.Controllers
             cmd.Parameters.Add("p_agr_no", OracleDbType.Varchar2).Value = agrNo;
             cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
             cmd.Parameters.Add("p_result", OracleDbType.Int32).Direction = ParameterDirection.Output;
-            cmd.Parameters.Add("p_msg",    OracleDbType.Varchar2, 4000).Direction = ParameterDirection.Output;
+            cmd.Parameters.Add("p_msg", OracleDbType.Varchar2, 4000).Direction = ParameterDirection.Output;
 
             using var rdr = await cmd.ExecuteReaderAsync();
             if (await rdr.ReadAsync())
                 return new AgrMarketHeaderRow
                 {
-                    AgrNo          = S(rdr,"AGRMNT_NO"),
-                    StartDate      = DT(rdr,"AGRMNT_START_DATE"),
-                    EndDate        = DT(rdr,"AGRMNT_END_DATE"),
-                    CompName       = S(rdr,"AGRMNT_COMP_NAME"),
-                    AgrItems       = I(rdr,"AGR_ITEMS"),
-                    TotAgrSales    = D(rdr,"TOT_AGR_SALES"),
-                    MinDateFrom    = DT(rdr,"MIN_DATE_FROM"),
-                    MaxDateTo      = DT(rdr,"MAX_DATE_TO"),
-                    MceTotSales    = D(rdr,"MCE_TOT_SALES"),
-                    MceTotSales1   = D(rdr,"MCE_TOT_SALES1"),
-                    AgrMcePercent  = S(rdr,"AGR_MCE_PERCENT"),
-                    AgrMcePercent1 = S(rdr,"AGR_MCE_PERCENT1")
+                    AgrNo = S(rdr, "AGRMNT_NO"),
+                    StartDate = DT(rdr, "AGRMNT_START_DATE"),
+                    EndDate = DT(rdr, "AGRMNT_END_DATE"),
+                    CompName = S(rdr, "AGRMNT_COMP_NAME"),
+                    AgrItems = I(rdr, "AGR_ITEMS"),
+                    TotAgrSales = D(rdr, "TOT_AGR_SALES"),
+                    MinDateFrom = DT(rdr, "MIN_DATE_FROM"),
+                    MaxDateTo = DT(rdr, "MAX_DATE_TO"),
+                    MceTotSales = D(rdr, "MCE_TOT_SALES"),
+                    MceTotSales1 = D(rdr, "MCE_TOT_SALES1"),
+                    AgrMcePercent = S(rdr, "AGR_MCE_PERCENT"),
+                    AgrMcePercent1 = S(rdr, "AGR_MCE_PERCENT1")
                 };
             return null;
         }
@@ -88,19 +89,19 @@ namespace MCE_Electronic_Orders.Controllers
             await con.OpenAsync();
             using var cmd = new OracleCommand("COMMDIV.GET_AGR_MARKET_ANALYSIS_SUMMARY", con) { CommandType = CommandType.StoredProcedure };
             cmd.Parameters.Add("p_agr_no", OracleDbType.Varchar2).Value = agrNo;
-            cmd.Parameters.Add("p_year",   OracleDbType.Int32).Value = year;
+            cmd.Parameters.Add("p_year", OracleDbType.Int32).Value = year;
             cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
             cmd.Parameters.Add("p_result", OracleDbType.Int32).Direction = ParameterDirection.Output;
-            cmd.Parameters.Add("p_msg",    OracleDbType.Varchar2, 4000).Direction = ParameterDirection.Output;
+            cmd.Parameters.Add("p_msg", OracleDbType.Varchar2, 4000).Direction = ParameterDirection.Output;
 
             using var rdr = await cmd.ExecuteReaderAsync();
             while (await rdr.ReadAsync())
                 list.Add(new AgrMarketSummaryRow
                 {
-                    FinalTier    = I(rdr, "FINAL_TIER"),
-                    ItemsCount   = I(rdr, "ITEMS_COUNT"),
+                    FinalTier = I(rdr, "FINAL_TIER"),
+                    ItemsCount = I(rdr, "ITEMS_COUNT"),
                     ItemsPercent = S(rdr, "ITEMS_PERCENT"),
-                    TotSales     = D(rdr, "TOT_SALES"),
+                    TotSales = D(rdr, "TOT_SALES"),
                     SalesPercent = S(rdr, "SALES_PERCENT")
                 });
             return list;
@@ -115,21 +116,22 @@ namespace MCE_Electronic_Orders.Controllers
             cmd.Parameters.Add("p_final_tier", OracleDbType.Int32).Value = finalTier;
             cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
             cmd.Parameters.Add("p_result", OracleDbType.Int32).Direction = ParameterDirection.Output;
-            cmd.Parameters.Add("p_msg",    OracleDbType.Varchar2, 4000).Direction = ParameterDirection.Output;
+            cmd.Parameters.Add("p_msg", OracleDbType.Varchar2, 4000).Direction = ParameterDirection.Output;
 
             using var rdr = await cmd.ExecuteReaderAsync();
             while (await rdr.ReadAsync())
                 list.Add(new AgrMarketTierXRow
                 {
                     FinalTier = I(rdr, "FINAL_TIER"),
-                    MarketId  = I(rdr, "MARKET_ID"),
-                    DateFrom  = DT(rdr, "DATE_FROM"),
-                    DateTo    = DT(rdr, "DATE_TO"),
+                    MarketId = I(rdr, "MARKET_ID"),
+                    MarketName = S(rdr, "MARKET_NAME"),
+                    DateFrom = DT(rdr, "DATE_FROM"),
+                    DateTo = DT(rdr, "DATE_TO"),
                     DaysCount = I(rdr, "DAYS_COUNT"),
-                    TotQty    = D(rdr, "TOT_QTY"),
-                    QtyDay    = D(rdr, "QTY_DAY"),
-                    TotPrice  = D(rdr, "TOT_PRICE"),
-                    JdDay     = D(rdr, "JD_DAY")
+                    TotQty = D(rdr, "TOT_QTY"),
+                    QtyDay = D(rdr, "QTY_DAY"),
+                    TotPrice = D(rdr, "TOT_PRICE"),
+                    JdDay = D(rdr, "JD_DAY")
                 });
             return list;
         }
@@ -147,9 +149,9 @@ namespace MCE_Electronic_Orders.Controllers
             return list;
         }
 
-        private string  S(DbDataReader r, string c) { try{int o=r.GetOrdinal(c);return r.IsDBNull(o)?"":r.GetValue(o)?.ToString();}catch{return "";} }
-        private decimal D(DbDataReader r, string c) { try{int o=r.GetOrdinal(c);return r.IsDBNull(o)?0:Convert.ToDecimal(r.GetValue(o));}catch{return 0;} }
-        private int     I(DbDataReader r, string c) { try{int o=r.GetOrdinal(c);return r.IsDBNull(o)?0:Convert.ToInt32(r.GetValue(o));}catch{return 0;} }
-        private DateTime? DT(DbDataReader r, string c) { try{int o=r.GetOrdinal(c);return r.IsDBNull(o)?(DateTime?)null:Convert.ToDateTime(r.GetValue(o));}catch{return null;} }
+        private string S(DbDataReader r, string c) { try { int o = r.GetOrdinal(c); return r.IsDBNull(o) ? "" : r.GetValue(o)?.ToString(); } catch { return ""; } }
+        private decimal D(DbDataReader r, string c) { try { int o = r.GetOrdinal(c); return r.IsDBNull(o) ? 0 : Convert.ToDecimal(r.GetValue(o)); } catch { return 0; } }
+        private int I(DbDataReader r, string c) { try { int o = r.GetOrdinal(c); return r.IsDBNull(o) ? 0 : Convert.ToInt32(r.GetValue(o)); } catch { return 0; } }
+        private DateTime? DT(DbDataReader r, string c) { try { int o = r.GetOrdinal(c); return r.IsDBNull(o) ? (DateTime?)null : Convert.ToDateTime(r.GetValue(o)); } catch { return null; } }
     }
 }
