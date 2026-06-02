@@ -2,7 +2,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace MCE_Electronic_Orders.Models.BossScreens
+namespace MCE_Electronic_Orders.Models.Analysis
 {
     // ══════════════════════════════════════════════════════════════════
     //  1. AGR MARKET ANALYSIS  –  تحليل الأسواق حسب اتفاقية

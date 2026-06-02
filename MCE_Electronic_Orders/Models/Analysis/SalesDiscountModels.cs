@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using System;
 using System.Collections.Generic;
 
-namespace MCE_Electronic_Orders.Models.BossScreens
+namespace MCE_Electronic_Orders.Models.Analysis
 {
     // ══════════════════════════════════════════════
     //  SHOW SALES DATA  –  بيانات مبيعات الأسواق

@@ -7,7 +7,7 @@ using System.Collections.Generic;
 using System.Data;
 using System.Data.Common;
 using System.Threading.Tasks;
-using MCE_Electronic_Orders.Models.BossScreens;
+using MCE_Electronic_Orders.Models.Analysis;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace MCE_Electronic_Orders.Controllers

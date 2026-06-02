@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Configuration;
-using MCE_Electronic_Orders.Models.BossScreens;
+using MCE_Electronic_Orders.Models.Analysis;
 using Oracle.ManagedDataAccess.Client;
 using System;
 using System.Collections.Generic;

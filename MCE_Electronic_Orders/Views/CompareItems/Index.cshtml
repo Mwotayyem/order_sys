@@ -1,45 +1,55 @@
-﻿@model MCE_Electronic_Orders.Models.BossScreens.AgrMarketsViewModel
+@model MCE_Electronic_Orders.Models.Analysis.CompareItemsViewModel
 @{
-    ViewData["Title"] = "تفاصيل أسواق الاتفاقية";
+    ViewData["Title"] = "مقارنة مواد الأسواق";
     Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var hasRows = Model.ItemRows != null && Model.ItemRows.Count > 0;
+    var compareTwoMarkets = Model.FilterMarket2.HasValue;
 }
 
-<div class="boss-container" dir="rtl">
-    <div class="boss-header">
-        <div class="boss-header-icon"><i class="fas fa-shopping-cart"></i></div>
-        <h1>تفاصيل أسواق الاتفاقية</h1>
-        <p class="boss-subtitle">استعراض الاتفاقيات ثم أسواق الاتفاقية ومواد كل سوق</p>
+<div class="analysis-container" dir="rtl">
+    <div class="analysis-header">
+        <div class="analysis-header-icon"><i class="fas fa-balance-scale"></i></div>
+        <h1>مقارنة مواد الأسواق</h1>
+        <p class="analysis-subtitle">تحليل أعلى أو أقل المواد مبيعاً ومقارنتها بين سوقين</p>
     </div>
 
-    <div class="boss-card">
-        <div class="boss-card-header"><i class="fas fa-filter"></i> فلاتر البحث</div>
-        <div class="boss-card-body">
+    <div class="analysis-card">
+        <div class="analysis-card-header"><i class="fas fa-filter"></i> فلاتر التحليل</div>
+        <div class="analysis-card-body">
             <form method="post">
                 @Html.AntiForgeryToken()
                 <div class="filter-grid">
                     <div class="filter-item">
-                        <label>الاتفاقية</label>
-                        <select asp-for="FilterAgrNo" asp-items="Model.Agreements" class="boss-select agr-agreement-search js-example-basic-single" data-placeholder="-- اختر الاتفاقية --">
-                            <option value="">-- اختر الاتفاقية --</option>
+                        <label>السوق الأول <span class="req">*</span></label>
+                        <select asp-for="FilterMarket1" asp-items="Model.Markets" class="analysis-select js-example-basic-single" required>
+                            <option value="">-- اختر السوق --</option>
                         </select>
                     </div>
                     <div class="filter-item">
-                        <label>رقم المادة</label>
-                        <input asp-for="FilterItemNo" type="number" class="boss-input" />
-                    </div>
-                    <div class="filter-item">
-                        <label>الشركة</label>
-                        <select asp-for="FilterCompCode" asp-items="Model.Companies" class="boss-select agr-company-search" data-placeholder="-- كل الشركات --">
-                            <option value="">-- كل الشركات --</option>
+                        <label>السوق الثاني</label>
+                        <select asp-for="FilterMarket2" asp-items="Model.Markets" class="analysis-select js-example-basic-single">
+                            <option value="">-- بدون مقارنة --</option>
                         </select>
                     </div>
                     <div class="filter-item">
                         <label>السنة <span class="req">*</span></label>
-                        <input asp-for="FilterYear" type="number" class="boss-input" min="2020" required />
+                        <input asp-for="FilterYear" type="number" class="analysis-input" min="2020" required />
+                    </div>
+                    <div class="filter-item">
+                        <label>عدد المواد</label>
+                        <input asp-for="NumberMaxSales" type="number" class="analysis-input" min="1" max="999999" />
+                    </div>
+                    <div class="filter-item">
+                        <label>نوع التحليل</label>
+                        <select asp-for="MnMx" class="analysis-select">
+                            <option value="1">الأكثر مبيعاً</option>
+                            <option value="2">الأقل مبيعاً</option>
+                        </select>
                     </div>
                 </div>
                 <div class="filter-actions">
-                    <button type="submit" class="boss-btn"><i class="fas fa-search"></i> تنفيذ الاستعلام</button>
+                    <button type="submit" class="analysis-btn"><i class="fas fa-search"></i> تنفيذ التحليل</button>
                 </div>
             </form>
         </div>
@@ -47,209 +57,73 @@
 
     @if (ViewBag.Error != null)
     {
-        <div class="boss-alert boss-alert-danger"><i class="fas fa-exclamation-circle"></i> @ViewBag.Error</div>
+        <div class="analysis-alert analysis-alert-danger"><i class="fas fa-exclamation-circle"></i> @ViewBag.Error</div>
     }
 
-    @if (Model.AgreementRows?.Count > 0)
-    {
-        var agrTotalQty = Model.AgreementRows.Sum(r => r.TotQty);
-        var agrTotalPrice = Model.AgreementRows.Sum(r => r.TotPrice);
-        var agrTotalDiscount = Model.AgreementRows.Sum(r => r.TotDiscount);
-        var agrTotalItems = Model.AgreementRows.Sum(r => r.ItemCount);
-
-        <div class="stats-bar mb-3">
-            <div class="stat-box"><div class="stat-value">@Model.AgreementRows.Count</div><div class="stat-label">عدد الاتفاقيات</div></div>
-            <div class="stat-box"><div class="stat-value">@agrTotalItems.ToString("N0")</div><div class="stat-label">عدد المواد</div></div>
-            <div class="stat-box"><div class="stat-value">@agrTotalPrice.ToString("N2")</div><div class="stat-label">إجمالي المبيعات</div></div>
-            <div class="stat-box"><div class="stat-value">@agrTotalDiscount.ToString("N2")</div><div class="stat-label">إجمالي الخصومات</div></div>
+    <div class="analysis-card">
+        <div class="analysis-card-header panel-title">
+            <span><i class="fas fa-cubes"></i> نتائج المقارنة</span>
+            @if (hasRows)
+            {
+                <span class="selected-pill">عدد المواد: <strong>@Model.ItemRows.Count</strong></span>
+            }
         </div>
-
-        <div class="boss-card">
-            <div class="boss-card-header panel-title">
-                <span><i class="fas fa-file-contract"></i> الاتفاقيات</span>
-                <input type="text" id="agreementsSearchInput" class="boss-input" style="width: 250px; padding: 4px 10px; font-weight: normal; font-size: 0.9rem;" placeholder="بحث في جدول الاتفاقيات..." onkeyup="filterAgreementsTable()" />
-            </div>
-            <div class="boss-card-body p-0">
-                <div class="table-scroll agreements-scroll">
-                    <table class="boss-table" id="agreementsTable">
-                        <thead>
-                            <tr>
-                                <th>الشركة</th>
-                                <th>الاتفاقية</th>
-                                <th>عدد المواد</th>
-                                <th>تاريخ البداية</th>
-                                <th>تاريخ النهاية</th>
-                                <th>صالحة إلى</th>
-                                <th>الهدف</th>
-                                <th>الكمية الكلية</th>
-                                <th>القيمة الكلية</th>
-                                <th>الخصم الكلي</th>
-                                <th>المدة</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var row in Model.AgreementRows)
-                            {
-                                var selectedClass = !string.IsNullOrWhiteSpace(Model.FilterAgrNo) && row.AgrNo == Model.FilterAgrNo ? "selected-row" : "";
-                                <tr class="agreement-row @selectedClass" data-agr-no="@row.AgrNo" onclick="selectAgreement('@row.AgrNo', this)">
-                                    <td class="num-cell">@row.CompCode</td>
-                                    <td>
-                                        <button type="button" class="link-button" onclick="event.stopPropagation(); selectAgreement('@row.AgrNo', this.closest('tr'))">
-                                            @row.AgrNo
-                                        </button>
-                                    </td>
-                                    <td class="num-cell">@row.ItemCount.ToString("N0")</td>
-                                    <td>@row.StartDate?.ToString("yyyy/MM/dd")</td>
-                                    <td>@row.EndDate?.ToString("yyyy/MM/dd")</td>
-                                    <td>@row.ValidTo?.ToString("yyyy/MM/dd")</td>
-                                    <td class="num-cell">@row.Target.ToString("N2")</td>
-                                    <td class="num-cell">@row.TotQty.ToString("N2")</td>
-                                    <td class="num-cell price-cell">@row.TotPrice.ToString("N2")</td>
-                                    <td class="num-cell disc-cell">@row.TotDiscount.ToString("N2")</td>
-                                    <td>@row.Period</td>
-                                </tr>
-                            }
-                        </tbody>
-                        <tfoot>
-                            <tr>
-                                <td colspan="2">الإجمالي</td>
-                                <td class="num-cell">@agrTotalItems.ToString("N0")</td>
-                                <td colspan="4"></td>
-                                <td class="num-cell">@agrTotalQty.ToString("N2")</td>
-                                <td class="num-cell price-cell">@agrTotalPrice.ToString("N2")</td>
-                                <td class="num-cell disc-cell">@agrTotalDiscount.ToString("N2")</td>
-                                <td></td>
-                            </tr>
-                        </tfoot>
-                    </table>
-                </div>
-            </div>
-        </div>
-    }
-
-    @{
-        var showMarkets = Model.MarketRows?.Count > 0;
-        var marketDisplay = showMarkets ? "" : "display:none;";
-        var selectedAgrLabel = !string.IsNullOrWhiteSpace(Model.FilterAgrNo) ? Model.FilterAgrNo : "-";
-        var marketQtyBtw = Model.MarketRows?.Sum(r => r.TotQtyBtw) ?? 0;
-        var marketPriceBtw = Model.MarketRows?.Sum(r => r.TotPriceBtw) ?? 0;
-        var marketDiscBtw = Model.MarketRows?.Sum(r => r.TotDiscountBtw) ?? 0;
-        var marketQtyAfter = Model.MarketRows?.Sum(r => r.TotQtyAfter) ?? 0;
-        var marketPriceAfter = Model.MarketRows?.Sum(r => r.TotPriceAfter) ?? 0;
-        var marketDiscAfter = Model.MarketRows?.Sum(r => r.TotDiscountAfter) ?? 0;
-        var marketQty = Model.MarketRows?.Sum(r => r.TotQty) ?? 0;
-        var marketPrice = Model.MarketRows?.Sum(r => r.TotPrice) ?? 0;
-        var marketDisc = Model.MarketRows?.Sum(r => r.TotDiscount) ?? 0;
-    }
-
-    <div id="marketsPanel" class="boss-card" style="@marketDisplay">
-        <div class="boss-card-header panel-title">
-            <span><i class="fas fa-store"></i> الأسواق</span>
-            <span class="selected-pill">الاتفاقية: <strong id="selectedAgreementLabel">@selectedAgrLabel</strong></span>
-        </div>
-        <div class="boss-card-body p-0">
-            <div class="table-scroll markets-scroll">
-                <table class="boss-table" id="marketsTable">
+        <div class="analysis-card-body p-0">
+            <div class="table-scroll">
+                <table class="analysis-table">
                     <thead>
                         <tr>
-                            <th rowspan="2">#</th>
-                            <th rowspan="2">رقم السوق</th>
-                            <th rowspan="2">السوق</th>
-                            <th colspan="3">خلال الاتفاقية</th>
-                            <th colspan="3">بعد الاتفاقية</th>
-                            <th colspan="3">الكلي</th>
-                            <th rowspan="2">المواد</th>
-                        </tr>
-                        <tr>
-                            <th>الكمية</th><th>القيمة</th><th>الخصم</th>
-                            <th>الكمية</th><th>القيمة</th><th>الخصم</th>
-                            <th>الكمية</th><th>القيمة</th><th>الخصم</th>
+                            <th>#</th>
+                            <th>رقم المادة</th>
+                            <th>اسم المادة</th>
+                            <th>مبيعات السوق الأول</th>
+                            @if (compareTwoMarkets)
+                            {
+                                <th>مبيعات السوق الثاني</th>
+                                <th>الفرق</th>
+                            }
                         </tr>
                     </thead>
                     <tbody>
-                        @if (showMarkets)
+                        @if (hasRows)
                         {
-                            var idx = 0;
-                            foreach (var row in Model.MarketRows)
+                            foreach (var row in Model.ItemRows)
                             {
-                                idx++;
+                                var diff = row.Sales1 - row.Sales2;
                                 <tr>
-                                    <td class="text-muted">@idx</td>
-                                    <td class="num-cell">@row.MarketId</td>
-                                    <td><strong>@row.MarketName</strong></td>
-                                    <td class="num-cell">@row.TotQtyBtw.ToString("N2")</td>
-                                    <td class="num-cell price-cell">@row.TotPriceBtw.ToString("N2")</td>
-                                    <td class="num-cell disc-cell">@row.TotDiscountBtw.ToString("N2")</td>
-                                    <td class="num-cell">@row.TotQtyAfter.ToString("N2")</td>
-                                    <td class="num-cell price-cell">@row.TotPriceAfter.ToString("N2")</td>
-                                    <td class="num-cell disc-cell">@row.TotDiscountAfter.ToString("N2")</td>
-                                    <td class="num-cell">@row.TotQty.ToString("N2")</td>
-                                    <td class="num-cell price-cell">@row.TotPrice.ToString("N2")</td>
-                                    <td class="num-cell disc-cell">@row.TotDiscount.ToString("N2")</td>
-                                    <td>
-                                        <button type="button" class="btn-detail" onclick='loadMarketItems(@row.MarketId, @Html.Raw(System.Text.Json.JsonSerializer.Serialize(row.MarketName)), this)'>
-                                            <i class="fas fa-cubes"></i> المواد
-                                        </button>
-                                    </td>
+                                    <td class="num-cell">@row.RowNum</td>
+                                    <td class="num-cell">@row.ItemNo</td>
+                                    <td><strong>@row.ItemDesc</strong></td>
+                                    <td class="num-cell sales-cell">@row.Sales1.ToString("N2")</td>
+                                    @if (compareTwoMarkets)
+                                    {
+                                        <td class="num-cell sales-cell">@row.Sales2.ToString("N2")</td>
+                                        <td class="num-cell @(diff >= 0 ? "pos-cell" : "neg-cell")">@diff.ToString("N2")</td>
+                                    }
                                 </tr>
                             }
                         }
+                        else
+                        {
+                            <tr>
+                                <td colspan="@(compareTwoMarkets ? 6 : 4)" class="empty-cell">لا توجد نتائج للعرض</td>
+                            </tr>
+                        }
                     </tbody>
-                    <tfoot>
-                        <tr>
-                            <td colspan="3">الإجمالي / عدد الأسواق: <span id="marketsCount">@(Model.MarketRows?.Count ?? 0)</span></td>
-                            <td id="marketsTotQtyBtw" class="num-cell">@marketQtyBtw.ToString("N2")</td>
-                            <td id="marketsTotPriceBtw" class="num-cell price-cell">@marketPriceBtw.ToString("N2")</td>
-                            <td id="marketsTotDiscBtw" class="num-cell disc-cell">@marketDiscBtw.ToString("N2")</td>
-                            <td id="marketsTotQtyAfter" class="num-cell">@marketQtyAfter.ToString("N2")</td>
-                            <td id="marketsTotPriceAfter" class="num-cell price-cell">@marketPriceAfter.ToString("N2")</td>
-                            <td id="marketsTotDiscAfter" class="num-cell disc-cell">@marketDiscAfter.ToString("N2")</td>
-                            <td id="marketsTotQty" class="num-cell">@marketQty.ToString("N2")</td>
-                            <td id="marketsTotPrice" class="num-cell price-cell">@marketPrice.ToString("N2")</td>
-                            <td id="marketsTotDisc" class="num-cell disc-cell">@marketDisc.ToString("N2")</td>
-                            <td></td>
-                        </tr>
-                    </tfoot>
                 </table>
             </div>
-        </div>
-    </div>
-
-    <div id="itemsPanel" class="boss-card" style="display:none;">
-        <div class="boss-card-header panel-title">
-            <span><i class="fas fa-boxes"></i> مواد السوق</span>
-            <span class="selected-pill">السوق: <strong id="marketName"></strong></span>
-        </div>
-        <div class="boss-card-body p-0">
-            <div id="itemsContent"></div>
         </div>
     </div>
 </div>
 
 @section Scripts {
 <script>
-    let currentAgrNo = '@(Model.FilterAgrNo ?? "")';
-    const currentYear = Number('@Model.FilterYear') || 0;
-    const filterItemNo = '@Model.FilterItemNo';
-
     document.addEventListener('DOMContentLoaded', function () {
         if (window.jQuery && jQuery.fn && jQuery.fn.select2) {
-            jQuery('.agr-agreement-search').select2({
+            jQuery('.js-example-basic-single').select2({
                 dir: 'rtl',
                 width: '100%',
                 allowClear: true,
-                placeholder: function () { return jQuery(this).data('placeholder') || '-- اختر الاتفاقية --'; },
-                language: {
-                    noResults: function () { return 'لا توجد نتائج'; },
-                    searching: function () { return 'جاري البحث...'; }
-                }
-            });
-
-            jQuery('.agr-company-search').select2({
-                dir: 'rtl',
-                width: '100%',
-                allowClear: true,
-                placeholder: function () { return jQuery(this).data('placeholder') || '-- كل الشركات --'; },
                 language: {
                     noResults: function () { return 'لا توجد نتائج'; },
                     searching: function () { return 'جاري البحث...'; }
@@ -257,328 +131,42 @@
             });
         }
     });
-
-    function selectAgreement(agrNo, row) {
-        currentAgrNo = agrNo;
-        document.getElementById('selectedAgreementLabel').innerText = agrNo;
-        document.getElementById('marketsPanel').style.display = 'block';
-        document.getElementById('itemsPanel').style.display = 'none';
-
-        document.querySelectorAll('#agreementsTable tbody tr').forEach(el => el.classList.remove('selected-row'));
-        if (row) row.classList.add('selected-row');
-
-        setMarketsLoading();
-
-        fetch('/AgrMarkets/GetAgreementMarkets', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
-            },
-            body: JSON.stringify({
-                agrNo: agrNo,
-                itemNo: filterItemNo ? Number(filterItemNo) : null,
-                year: currentYear
-            })
-        })
-        .then(r => r.json())
-        .then(data => {
-            if (!data.success) {
-                renderMarketsMessage(data.message || 'حدث خطأ أثناء جلب الأسواق');
-                return;
-            }
-            renderMarkets(data.rows || []);
-        })
-        .catch(err => renderMarketsMessage(err.message || err));
-    }
-
-    function setMarketsLoading() {
-        document.querySelector('#marketsTable tbody').innerHTML = '<tr><td colspan="13" class="loading-block"><i class="fas fa-spinner fa-spin"></i> جاري تحميل الأسواق...</td></tr>';
-        resetMarketTotals();
-    }
-
-    function renderMarketsMessage(message) {
-        document.querySelector('#marketsTable tbody').innerHTML = `<tr><td colspan="13" class="text-danger font-weight-bold p-4">${escapeHtml(message)}</td></tr>`;
-        resetMarketTotals();
-    }
-
-    function renderMarkets(rows) {
-        const tbody = document.querySelector('#marketsTable tbody');
-        tbody.innerHTML = '';
-
-        let totals = emptyTotals();
-        rows.forEach((r, idx) => {
-            addTotals(totals, r);
-            const marketName = r.marketName || '';
-            tbody.insertAdjacentHTML('beforeend', `<tr>
-                <td class="text-muted">${idx + 1}</td>
-                <td class="num-cell">${r.marketId || ''}</td>
-                <td><strong>${escapeHtml(marketName)}</strong></td>
-                <td class="num-cell">${formatNumber(r.totQtyBtw)}</td>
-                <td class="num-cell price-cell">${formatNumber(r.totPriceBtw)}</td>
-                <td class="num-cell disc-cell">${formatNumber(r.totDiscountBtw)}</td>
-                <td class="num-cell">${formatNumber(r.totQtyAfter)}</td>
-                <td class="num-cell price-cell">${formatNumber(r.totPriceAfter)}</td>
-                <td class="num-cell disc-cell">${formatNumber(r.totDiscountAfter)}</td>
-                <td class="num-cell">${formatNumber(r.totQty)}</td>
-                <td class="num-cell price-cell">${formatNumber(r.totPrice)}</td>
-                <td class="num-cell disc-cell">${formatNumber(r.totDiscount)}</td>
-                <td><button type="button" class="btn-detail" onclick="loadMarketItems(${Number(r.marketId || 0)}, '${escapeJs(marketName)}', this)"><i class="fas fa-cubes"></i> المواد</button></td>
-            </tr>`);
-        });
-
-        if (!rows.length) {
-            tbody.innerHTML = '<tr><td colspan="13" class="text-muted font-weight-bold p-4">لا توجد بيانات أسواق</td></tr>';
-        }
-
-        writeMarketTotals(totals, rows.length);
-    }
-
-    function loadMarketItems(marketId, marketDesc, button) {
-        if (!currentAgrNo) {
-            alert('اختر اتفاقية أولاً');
-            return;
-        }
-
-        const panel = document.getElementById('itemsPanel');
-        const content = document.getElementById('itemsContent');
-
-        document.querySelectorAll('.btn-detail.is-loading, .btn-detail.is-active').forEach(btn => {
-            btn.classList.remove('is-loading', 'is-active');
-            btn.disabled = false;
-            if (btn.dataset.originalHtml) btn.innerHTML = btn.dataset.originalHtml;
-        });
-        document.querySelectorAll('#marketsTable tbody tr.selected-row').forEach(row => row.classList.remove('selected-row'));
-
-        if (button) {
-            button.dataset.originalHtml = button.dataset.originalHtml || button.innerHTML;
-            button.classList.add('is-loading', 'is-active');
-            button.disabled = true;
-            button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري التحميل...';
-            button.closest('tr')?.classList.add('selected-row');
-        }
-
-        document.getElementById('marketName').innerText = marketDesc;
-        panel.style.display = 'block';
-        content.innerHTML = '<div class="loading-block"><i class="fas fa-spinner fa-spin"></i> جاري تحميل المواد...</div>';
-
-        fetch('/AgrMarkets/GetMarketItems', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
-            },
-            body: JSON.stringify({ agrNo: currentAgrNo, year: currentYear, marketId })
-        })
-        .then(r => r.json())
-        .then(data => {
-            if (!data.success) {
-                content.innerHTML = `<div class="boss-alert boss-alert-danger">${escapeHtml(data.message || 'حدث خطأ أثناء جلب المواد')}</div>`;
-                return;
-            }
-            renderItems(data.rows || []);
-        })
-        .catch(err => {
-            content.innerHTML = `<div class="boss-alert boss-alert-danger">${escapeHtml(err.message || err)}</div>`;
-        })
-        .finally(() => {
-            if (button) {
-                button.classList.remove('is-loading');
-                button.disabled = false;
-                if (button.dataset.originalHtml) button.innerHTML = button.dataset.originalHtml;
-            }
-        });
-    }
-
-    function renderItems(rows) {
-        let totals = emptyTotals();
-        let body = '';
-
-        rows.forEach(r => {
-            addTotals(totals, r);
-            body += `<tr>
-                <td class="num-cell">${escapeHtml(r.itemCode)}</td>
-                <td><strong>${escapeHtml(r.itemDesc)}</strong></td>
-                <td class="num-cell">${formatNumber(r.totQtyBtw)}</td>
-                <td class="num-cell price-cell">${formatNumber(r.totPriceBtw)}</td>
-                <td class="num-cell disc-cell">${formatNumber(r.totDiscountBtw)}</td>
-                <td class="num-cell">${formatNumber(r.totQtyAfter)}</td>
-                <td class="num-cell price-cell">${formatNumber(r.totPriceAfter)}</td>
-                <td class="num-cell disc-cell">${formatNumber(r.totDiscountAfter)}</td>
-                <td class="num-cell">${formatNumber(r.totQty)}</td>
-                <td class="num-cell price-cell">${formatNumber(r.totPrice)}</td>
-                <td class="num-cell disc-cell">${formatNumber(r.totDiscount)}</td>
-            </tr>`;
-        });
-
-        if (!body) {
-            body = '<tr><td colspan="11" class="text-muted font-weight-bold p-4">لا توجد مواد لهذا السوق</td></tr>';
-        }
-
-        document.getElementById('itemsContent').innerHTML = `<div class="table-scroll items-scroll">
-            <table class="boss-table">
-                <thead>
-                    <tr>
-                        <th rowspan="2">رقم المادة</th>
-                        <th rowspan="2">المادة</th>
-                        <th colspan="3">خلال الاتفاقية</th>
-                        <th colspan="3">بعد الاتفاقية</th>
-                        <th colspan="3">الكلي</th>
-                    </tr>
-                    <tr>
-                        <th>الكمية</th><th>القيمة</th><th>الخصم</th>
-                        <th>الكمية</th><th>القيمة</th><th>الخصم</th>
-                        <th>الكمية</th><th>القيمة</th><th>الخصم</th>
-                    </tr>
-                </thead>
-                <tbody>${body}</tbody>
-                <tfoot>
-                    <tr>
-                        <td colspan="2">الإجمالي</td>
-                        <td class="num-cell">${formatNumber(totals.totQtyBtw)}</td>
-                        <td class="num-cell price-cell">${formatNumber(totals.totPriceBtw)}</td>
-                        <td class="num-cell disc-cell">${formatNumber(totals.totDiscountBtw)}</td>
-                        <td class="num-cell">${formatNumber(totals.totQtyAfter)}</td>
-                        <td class="num-cell price-cell">${formatNumber(totals.totPriceAfter)}</td>
-                        <td class="num-cell disc-cell">${formatNumber(totals.totDiscountAfter)}</td>
-                        <td class="num-cell">${formatNumber(totals.totQty)}</td>
-                        <td class="num-cell price-cell">${formatNumber(totals.totPrice)}</td>
-                        <td class="num-cell disc-cell">${formatNumber(totals.totDiscount)}</td>
-                    </tr>
-                </tfoot>
-            </table>
-        </div>`;
-    }
-
-    function emptyTotals() {
-        return {
-            totQtyBtw: 0, totPriceBtw: 0, totDiscountBtw: 0,
-            totQtyAfter: 0, totPriceAfter: 0, totDiscountAfter: 0,
-            totQty: 0, totPrice: 0, totDiscount: 0
-        };
-    }
-
-    function addTotals(totals, row) {
-        totals.totQtyBtw += Number(row.totQtyBtw || 0);
-        totals.totPriceBtw += Number(row.totPriceBtw || 0);
-        totals.totDiscountBtw += Number(row.totDiscountBtw || 0);
-        totals.totQtyAfter += Number(row.totQtyAfter || 0);
-        totals.totPriceAfter += Number(row.totPriceAfter || 0);
-        totals.totDiscountAfter += Number(row.totDiscountAfter || 0);
-        totals.totQty += Number(row.totQty || 0);
-        totals.totPrice += Number(row.totPrice || 0);
-        totals.totDiscount += Number(row.totDiscount || 0);
-    }
-
-    function resetMarketTotals() {
-        writeMarketTotals(emptyTotals(), 0);
-    }
-
-    function writeMarketTotals(totals, count) {
-        document.getElementById('marketsCount').innerText = count;
-        document.getElementById('marketsTotQtyBtw').innerText = formatNumber(totals.totQtyBtw);
-        document.getElementById('marketsTotPriceBtw').innerText = formatNumber(totals.totPriceBtw);
-        document.getElementById('marketsTotDiscBtw').innerText = formatNumber(totals.totDiscountBtw);
-        document.getElementById('marketsTotQtyAfter').innerText = formatNumber(totals.totQtyAfter);
-        document.getElementById('marketsTotPriceAfter').innerText = formatNumber(totals.totPriceAfter);
-        document.getElementById('marketsTotDiscAfter').innerText = formatNumber(totals.totDiscountAfter);
-        document.getElementById('marketsTotQty').innerText = formatNumber(totals.totQty);
-        document.getElementById('marketsTotPrice').innerText = formatNumber(totals.totPrice);
-        document.getElementById('marketsTotDisc').innerText = formatNumber(totals.totDiscount);
-    }
-
-    function formatNumber(value) {
-        return Number(value || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-
-    function escapeHtml(value) {
-        const div = document.createElement('div');
-        div.textContent = value == null ? '' : value;
-        return div.innerHTML;
-    }
-
-    function escapeJs(value) {
-        return String(value || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, ' ');
-    }
-
-    function filterAgreementsTable() {
-        const input = document.getElementById("agreementsSearchInput");
-        if (!input) return;
-        const filter = input.value.toLowerCase();
-        const tbody = document.querySelector("#agreementsTable tbody");
-        if (!tbody) return;
-        const trs = tbody.getElementsByTagName("tr");
-
-        for (let i = 0; i < trs.length; i++) {
-            const rowText = trs[i].textContent || trs[i].innerText;
-            if (rowText.toLowerCase().indexOf(filter) > -1) {
-                trs[i].style.display = "";
-            } else {
-                trs[i].style.display = "none";
-            }
-        }
-    }
 </script>
 <style>
     .container{max-width:100%!important;width:100%!important;padding-left:15px!important;padding-right:15px!important;}
     body{overflow-x:hidden;background:#f4f7f7;}
-    .boss-container{width:100%;max-width:100%;margin:0 auto;padding:20px;font-family:'Segoe UI',Tahoma,sans-serif;}
-    .boss-header{border-radius:14px;padding:24px 34px;text-align:center;margin-bottom:18px;color:#fff;background:linear-gradient(135deg,#1f6f78,#38a3a5);}
-    .boss-header-icon{font-size:2.4rem;margin-bottom:8px;}
-    .boss-subtitle{margin:0;opacity:.95;}
-    .boss-card{background:#fff;border-radius:10px;box-shadow:0 2px 14px rgba(0,0,0,.07);margin-bottom:16px;border:1px solid #d9e8e7;overflow:hidden;}
-    .boss-card-header{background:#f8fbfb;border-bottom:1px solid #d9e8e7;padding:12px 18px;font-weight:800;color:#17494d;}
-    .boss-card-body{padding:18px;}
-    .filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-bottom:16px;}
+    .analysis-container{width:100%;max-width:100%;margin:0 auto;padding:20px;font-family:'Segoe UI',Tahoma,sans-serif;}
+    .analysis-header{border-radius:12px;padding:24px 34px;text-align:center;margin-bottom:18px;color:#fff;background:linear-gradient(135deg,#1f6f78,#38a3a5);}
+    .analysis-header-icon{font-size:2.3rem;margin-bottom:8px;}
+    .analysis-subtitle{margin:0;opacity:.95;}
+    .analysis-card{background:#fff;border-radius:8px;box-shadow:0 2px 14px rgba(0,0,0,.07);margin-bottom:16px;border:1px solid #d9e8e7;overflow:hidden;}
+    .analysis-card-header{background:#f8fbfb;border-bottom:1px solid #d9e8e7;padding:12px 18px;font-weight:800;color:#17494d;}
+    .analysis-card-body{padding:18px;}
+    .filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:16px;}
     .filter-item label{display:block;margin-bottom:6px;font-weight:700;color:#243b3d;}
-    .boss-select,.boss-input{width:100%;padding:8px 12px;border:1px solid #cfdede;border-radius:8px;background:#fff;}
-    .boss-btn{padding:10px 24px;border:none;border-radius:8px;cursor:pointer;background:#1f6f78;color:#fff;font-weight:800;transition:all .15s ease;}
-    .boss-btn:hover{background:#17494d;}
-    .boss-btn:active{transform:translateY(1px);box-shadow:inset 0 2px 5px rgba(0,0,0,.18);}
-    .stats-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;}
-    .stat-box{background:#fff;border-radius:10px;padding:14px;text-align:center;border-top:4px solid #1f6f78;box-shadow:0 1px 10px rgba(0,0,0,.06);}
-    .stat-value{font-size:1.25rem;font-weight:800;color:#17494d;}
-    .stat-label{color:#667;font-size:.9rem;}
+    .analysis-select,.analysis-input{width:100%;padding:8px 12px;border:1px solid #cfdede;border-radius:8px;background:#fff;}
+    .analysis-btn{padding:10px 24px;border:none;border-radius:8px;cursor:pointer;background:#1f6f78;color:#fff;font-weight:800;transition:all .15s ease;}
+    .analysis-btn:hover{background:#17494d;}
     .panel-title{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
     .selected-pill{background:#eef8f7;border:1px solid #b9dcda;border-radius:999px;padding:5px 12px;color:#17494d;}
-    .table-scroll{overflow:auto;}
-    .agreements-scroll{max-height:360px;}
-    .markets-scroll{max-height:380px;}
-    .items-scroll{max-height:360px;}
-    .boss-table{width:100%;border-collapse:collapse;min-width:1120px;}
-    .boss-table th,.boss-table td{padding:9px 10px;text-align:right;border:1px solid #dbe6e5;vertical-align:middle;}
-    .boss-table thead th{background:#315b63;color:#fff;position:sticky;top:0;z-index:3;text-align:center;}
-    .boss-table tbody tr{cursor:pointer;transition:background .15s ease,box-shadow .15s ease;}
-    .boss-table tbody tr:hover{background:#f0fdfa;}
-    .boss-table tbody tr.selected-row{background:#dff7f4!important;box-shadow:inset 4px 0 0 #1f6f78,0 8px 18px rgba(31,111,120,.16);animation:selectedRowPulse .45s ease;}
-    .boss-table tbody tr.selected-row td{background:#dff7f4!important;}
-    .boss-table tfoot td{background:#eef8f7;font-weight:800;position:sticky;bottom:0;z-index:2;}
+    .table-scroll{overflow:auto;max-height:620px;}
+    .analysis-table{width:100%;border-collapse:collapse;min-width:860px;}
+    .analysis-table th,.analysis-table td{padding:10px 12px;text-align:right;border:1px solid #dbe6e5;vertical-align:middle;}
+    .analysis-table thead th{background:#315b63;color:#fff;position:sticky;top:0;z-index:2;text-align:center;}
+    .analysis-table tbody tr:hover{background:#f0fdfa;}
     .num-cell{font-family:Consolas,'Courier New',monospace;text-align:left!important;direction:ltr;}
-    .price-cell{color:#176b43;font-weight:800;}
-    .disc-cell{color:#a13838;font-weight:800;}
-    .link-button{border:0;background:transparent;color:#0d47a1;font-weight:900;text-decoration:underline;cursor:pointer;padding:0;}
-    .link-button:hover{color:#1f6f78;}
-    .btn-detail{background:#eef8f7;border:1px solid #b9dcda;color:#17494d;padding:6px 12px;border-radius:7px;cursor:pointer;transition:all .18s ease;font-weight:800;white-space:nowrap;}
-    .btn-detail:hover{background:#1f6f78;color:#fff;transform:translateY(-1px);}
-    .btn-detail:active,.btn-detail.is-active{transform:translateY(1px);box-shadow:inset 0 2px 6px rgba(0,0,0,.18);background:#17494d;color:#fff;}
-    .btn-detail.is-loading{opacity:.9;cursor:wait;}
-    .loading-block{padding:24px;text-align:center;color:#1f6f78;font-weight:800;}
-    .boss-alert{padding:12px 18px;border-radius:8px;background:#e8f4fd;color:#1a5276;margin:12px 0;}
-    .boss-alert-danger{background:#fde8e8;color:#c0392b;}
+    .sales-cell{color:#176b43;font-weight:800;}
+    .pos-cell{color:#176b43;font-weight:800;}
+    .neg-cell{color:#a13838;font-weight:800;}
+    .empty-cell{padding:24px!important;text-align:center!important;color:#667;font-weight:800;}
+    .analysis-alert{padding:12px 18px;border-radius:8px;background:#e8f4fd;color:#1a5276;margin:12px 0;}
+    .analysis-alert-danger{background:#fde8e8;color:#c0392b;}
     .req{color:#c62828;}
     .p-0{padding:0!important;}
-    .mb-3{margin-bottom:1rem;}
     .filter-item .select2-container{width:100%!important;direction:rtl;}
     .filter-item .select2-container--default .select2-selection--single{height:39px;border:1px solid #cfdede;border-radius:8px;}
     .filter-item .select2-container--default .select2-selection--single .select2-selection__rendered{line-height:37px;padding-right:12px;padding-left:32px;text-align:right;color:#333;}
     .filter-item .select2-container--default .select2-selection--single .select2-selection__arrow{height:37px;left:8px;right:auto;}
-    .filter-item .select2-container--default .select2-selection--single .select2-selection__clear{float:left;margin-left:24px;margin-right:0;}
     .select2-dropdown{direction:rtl;text-align:right;}
-    .select2-search--dropdown .select2-search__field{direction:rtl;text-align:right;border-radius:6px;border:1px solid #cfdede;padding:7px 10px;}
-    .select2-results__option{text-align:right;}
-    @@keyframes selectedRowPulse{
-        0%{box-shadow:inset 0 0 0 #1f6f78,0 0 0 rgba(31,111,120,0);}
-        100%{box-shadow:inset 4px 0 0 #1f6f78,0 8px 18px rgba(31,111,120,.16);}
-    }
 </style>
 }
