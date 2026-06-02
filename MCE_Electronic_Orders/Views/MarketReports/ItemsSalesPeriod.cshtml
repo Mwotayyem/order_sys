@@ -4,7 +4,15 @@
 }
 
 <style>
+    .print-header {
+        display: none;
+    }
+
     @@media print {
+        .print-header {
+            display: block !important;
+        }
+
         .card-header, form, .btn, .alert,
         header, footer, .sidebar, .navbar {
             display: none !important;
@@ -75,6 +83,18 @@
     </div>
 
     <div class="card-body">
+
+        <!-- قسم ترويسة الطباعة (يظهر فقط عند طباعة التقرير) -->
+        <div class="print-header text-center mb-4" style="direction: rtl;">
+            <h3 style="font-weight: bold; margin-bottom: 5px; font-size: 1.6rem;">المؤسسة الاستهلاكية العسكرية</h3>
+            <h4 style="margin-bottom: 10px; font-size: 1.3rem;">@Model.BranchName</h4>
+            <h5 style="font-weight: bold; text-decoration: underline; margin-bottom: 8px; font-size: 1.2rem;">كشف مبيعات المواد لفترة</h5>
+            <p style="margin-bottom: 0; font-size: 1rem;">
+                من تاريخ: <strong>@Model.StartDate.ToString("yyyy-MM-dd")</strong> &nbsp;&nbsp;
+                إلى تاريخ: <strong>@Model.EndDate.ToString("yyyy-MM-dd")</strong>
+            </p>
+            <hr style="border-top: 2px solid #000; margin-top: 15px; margin-bottom: 20px;" />
+        </div>
 
         <form method="post" asp-action="ItemsSalesPeriod">
 
@@ -308,7 +328,6 @@
                             <th>الباركود</th>
                             <th>الكمية</th>
                             <th>السعر</th>
-                            <th>الإجمالي</th>
                         </tr>
                     </thead>
 
@@ -316,7 +335,6 @@
 
                         @{
                             int rowNum = 1;
-                            decimal grandTotal = 0m;
                         }
 
                         @foreach (System.Data.DataRow row in Model.ReportData.Rows)
@@ -328,9 +346,6 @@
                             var price = row["ITEMPRICE"] != DBNull.Value
                             ? Convert.ToDecimal(row["ITEMPRICE"])
                             : 0m;
-
-                            var rowTotal = qty * price;
-                            grandTotal += rowTotal;
 
                             var qtyClass = qty >= 0
                             ? "text-success"
@@ -353,22 +368,9 @@
 
                                     @price.ToString("N3")
                                 </td>
-
-                                <td class="text-center fw-bold"
-                                    style="direction:ltr;">
-
-                                    @rowTotal.ToString("N3")
-                                </td>
                             </tr>
                         }
                     </tbody>
-
-                    <tfoot class="table-dark">
-                        <tr>
-                            <td colspan="6" class="text-end fw-bold">الإجمالي الكلي</td>
-                            <td class="text-center fw-bold" style="direction:ltr;">@grandTotal.ToString("N3")</td>
-                        </tr>
-                    </tfoot>
                 </table>
             </div>
         }

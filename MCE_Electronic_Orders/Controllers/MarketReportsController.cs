@@ -1927,6 +1927,7 @@ ORDER BY
         public string SortOrder { get; set; } = "desc";
         public List<SelectListItem> ItemsList { get; set; } = new();
         public DataTable ReportData { get; set; }
+        public string BranchName { get; set; }
     }
 
     public class ItemsQtyTranQueryViewModel
