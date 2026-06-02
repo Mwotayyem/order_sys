@@ -313,16 +313,36 @@ namespace MCE_Electronic_Orders.Controllers
             return Json(list);
         }
 
+        private string GetBranchName(string branchId)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(branchId)) return "";
+                string sql = $"SELECT Bra_Descr FROM ORION.SYS_BRANCH WHERE ORION.GetBranchNo(Bra_Code) = {branchId} AND Bra_Main <> 0";
+                using (var conn = new OracleConnection(_connectionString))
+                using (var cmd = new OracleCommand(sql, conn))
+                {
+                    conn.Open();
+                    var result = cmd.ExecuteScalar();
+                    return result != null ? result.ToString() : "";
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error getting branch name: {ex.Message}");
+                return "";
+            }
+        }
         [HttpGet]
         public async Task<IActionResult> ItemsSalesPeriod(
-     DateTime? startDate,
-     DateTime? endDate,
-     List<string> itemCode,
-     decimal? qty1,
-     decimal? qty2,
-     int? topN,
-     string sortOrder,
-     bool isSearch = false)
+      DateTime? startDate,
+      DateTime? endDate,
+      List<string> itemCode,
+      decimal? qty1,
+      decimal? qty2,
+      int? topN,
+      string sortOrder,
+      bool isSearch = false)
         {
             var model = new ItemsSalesPeriodViewModel();
             var user = await _userManager.GetUserAsync(HttpContext.User);
@@ -334,6 +354,8 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 _connectionString = BuildDynamicConnectionString(marketIp);
             }
+
+            model.BranchName = GetBranchName(branchId);
 
             if (itemCode != null && itemCode.Count > 0)
                 model.ItemsList = GetSelectedItemsList(_connectionString, itemCode);
