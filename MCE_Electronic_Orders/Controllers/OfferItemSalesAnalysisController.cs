@@ -6,6 +6,7 @@ using Oracle.ManagedDataAccess.Client;
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -307,10 +308,10 @@ namespace MCE_Electronic_Orders.Controllers
                     command.Parameters.Add("P_BRANCH", OracleDbType.Varchar2).Value = branchList;
 
                     command.Parameters.Add("P_FROM_DATE", OracleDbType.Date).Value =
-                        DateTime.Parse(searchModel.FromDate);
+                        ParseSearchDate(searchModel.FromDate, nameof(searchModel.FromDate));
 
                     command.Parameters.Add("P_TO_DATE", OracleDbType.Date).Value =
-                        DateTime.Parse(searchModel.ToDate);
+                        ParseSearchDate(searchModel.ToDate, nameof(searchModel.ToDate));
 
                     command.Parameters.Add("P_OFFER_ID", OracleDbType.Varchar2).Value = offerList;
 
@@ -411,6 +412,25 @@ namespace MCE_Electronic_Orders.Controllers
                 return string.Empty;
 
             return string.Join(",", values.Where(x => x > 0).Distinct());
+        }
+
+        private static DateTime ParseSearchDate(string dateValue, string fieldName)
+        {
+            if (string.IsNullOrWhiteSpace(dateValue))
+                throw new ArgumentException($"'{fieldName}' is required.");
+
+            var acceptedFormats = new[] { "dd/MM/yyyy", "d/M/yyyy", "yyyy-MM-dd", "MM/dd/yyyy", "M/d/yyyy" };
+            if (DateTime.TryParseExact(
+                    dateValue.Trim(),
+                    acceptedFormats,
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.None,
+                    out var parsedDate))
+            {
+                return parsedDate;
+            }
+
+            throw new ArgumentException($"Invalid {fieldName} format. Expected dd/MM/yyyy.");
         }
         // ============================================================
         // POST: ExportToExcel

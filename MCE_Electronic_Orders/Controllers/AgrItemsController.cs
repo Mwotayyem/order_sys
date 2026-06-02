@@ -59,7 +59,7 @@ namespace MCE_Electronic_Orders.Controllers
             if (!vm.FilterItemNo.HasValue && !procCompCode.HasValue)
                 return list;
 
-            using var cmd = new OracleCommand("ADMIN_MCE.GET_AGREEMENTS_FULL", con)
+            using var cmd = new OracleCommand("COMMDIV.GET_AGREEMENTS_FULL", con)
             {
                 BindByName = true,
                 CommandType = CommandType.StoredProcedure
@@ -89,7 +89,7 @@ namespace MCE_Electronic_Orders.Controllers
                     Period = S(rdr, "PERIOD")
                 });
             rdr.Close();
-            CheckOracleResult(cmd, "ADMIN_MCE.GET_AGREEMENTS_FULL");
+            CheckOracleResult(cmd, "COMMDIV.GET_AGREEMENTS_FULL");
 
             if (!string.IsNullOrWhiteSpace(requestedAgrNo))
                 list = list.FindAll(r => string.Equals(r.AgrNo?.Trim(), requestedAgrNo, StringComparison.OrdinalIgnoreCase));
