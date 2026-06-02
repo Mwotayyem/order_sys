@@ -328,6 +328,7 @@
                             <th>الباركود</th>
                             <th>الكمية</th>
                             <th>السعر</th>
+                            <th>المجموع</th>
                         </tr>
                     </thead>
 
@@ -335,6 +336,9 @@
 
                         @{
                             int rowNum = 1;
+                            decimal totalQty = 0m;
+                            decimal totalPriceSum = 0m;
+                            decimal grandTotal = 0m;
                         }
 
                         @foreach (System.Data.DataRow row in Model.ReportData.Rows)
@@ -347,7 +351,17 @@
                             ? Convert.ToDecimal(row["ITEMPRICE"])
                             : 0m;
 
+                            var itemTotal = qty * price;
+
+                            totalQty += qty;
+                            totalPriceSum += price;
+                            grandTotal += itemTotal;
+
                             var qtyClass = qty >= 0
+                            ? "text-success"
+                            : "text-danger";
+
+                            var totalClass = itemTotal >= 0
                             ? "text-success"
                             : "text-danger";
 
@@ -368,9 +382,24 @@
 
                                     @price.ToString("N3")
                                 </td>
+
+                                <td class="text-center fw-bold @totalClass"
+                                    style="direction:ltr;">
+
+                                    @itemTotal.ToString("N3")
+                                </td>
                             </tr>
                         }
                     </tbody>
+
+                    <tfoot class="table-dark fw-bold">
+                        <tr>
+                            <td colspan="4" class="text-center">المجموع الإجمالي</td>
+                            <td class="text-center" style="direction:ltr;">@totalQty.ToString("N3")</td>
+                            <td class="text-center" style="direction:ltr;">@totalPriceSum.ToString("N3")</td>
+                            <td class="text-center" style="direction:ltr;">@grandTotal.ToString("N3")</td>
+                        </tr>
+                    </tfoot>
                 </table>
             </div>
         }
