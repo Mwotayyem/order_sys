@@ -692,13 +692,13 @@
                         }
 
                         <!-- الأرصدة -->
-                        @if (User.Identity.IsAuthenticated && (User.IsInRole("view_balances") || User.IsInRole("admin")))
+                     @*    @if (User.Identity.IsAuthenticated && (User.IsInRole("view_balances") || User.IsInRole("admin")))
                         {
                             <li class="nav-item">
                                 <a class="nav-link" asp-controller="Item_Transactions" asp-action="Index">الأرصدة</a>
                             </li>
                         }
-
+ *@
 
                         <!-- مراقبة نقاط البيع -->
                         @if (User.Identity.IsAuthenticated && User.IsInRole("admin"))

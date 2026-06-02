@@ -313,16 +313,39 @@ namespace MCE_Electronic_Orders.Controllers
             return Json(list);
         }
 
+        private string GetBranchName(string branchId)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(branchId)) return "";
+                if (!int.TryParse(branchId, out int br)) return "";
+
+                string sql = "SELECT BRA_DESCR FROM ORION.SYS_BRANCH WHERE BRA_NUMBER = :br AND ROWNUM = 1";
+                using (var conn = new OracleConnection(_connectionString))
+                using (var cmd = new OracleCommand(sql, conn))
+                {
+                    cmd.Parameters.Add("br", OracleDbType.Int32).Value = br;
+                    conn.Open();
+                    var result = cmd.ExecuteScalar();
+                    return result != null ? result.ToString() : "";
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error getting branch name: {ex.Message}");
+                return "";
+            }
+        }
         [HttpGet]
         public async Task<IActionResult> ItemsSalesPeriod(
-     DateTime? startDate,
-     DateTime? endDate,
-     List<string> itemCode,
-     decimal? qty1,
-     decimal? qty2,
-     int? topN,
-     string sortOrder,
-     bool isSearch = false)
+      DateTime? startDate,
+      DateTime? endDate,
+      List<string> itemCode,
+      decimal? qty1,
+      decimal? qty2,
+      int? topN,
+      string sortOrder,
+      bool isSearch = false)
         {
             var model = new ItemsSalesPeriodViewModel();
             var user = await _userManager.GetUserAsync(HttpContext.User);
@@ -334,6 +357,8 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 _connectionString = BuildDynamicConnectionString(marketIp);
             }
+
+            model.BranchName = GetBranchName(branchId);
 
             if (itemCode != null && itemCode.Count > 0)
                 model.ItemsList = GetSelectedItemsList(_connectionString, itemCode);
@@ -1927,6 +1952,7 @@ ORDER BY
         public string SortOrder { get; set; } = "desc";
         public List<SelectListItem> ItemsList { get; set; } = new();
         public DataTable ReportData { get; set; }
+        public string BranchName { get; set; }
     }
 
     public class ItemsQtyTranQueryViewModel
