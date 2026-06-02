@@ -38,9 +38,14 @@
 <div class="card shadow mb-4">
     <div class="card-header py-3 d-flex justify-content-between align-items-center">
         <h6 class="m-0 font-weight-bold text-primary">@ViewData["Title"]</h6>
-        <button type="button" class="btn btn-info btn-sm" onclick="window.print();">
-            <i class="fas fa-print"></i> طباعة
-        </button>
+        <div class="d-flex gap-2">
+            <button type="button" id="exportExcelBtn" class="btn btn-success btn-sm">
+                <i class="fas fa-file-excel"></i> تصدير إلى Excel
+            </button>
+            <button type="button" class="btn btn-info btn-sm" onclick="window.print();">
+                <i class="fas fa-print"></i> طباعة
+            </button>
+        </div>
     </div>
     <div class="card-body">
 
@@ -196,3 +201,83 @@
         }
     </div>
 </div>
+
+@section Scripts {
+    <script src="~/js/xlsx.full.min.js"></script>
+    <script>
+        document.getElementById('exportExcelBtn').addEventListener('click', function () {
+
+            // جمع كل مجموعات العروض
+            var offerCards = document.querySelectorAll('.card.mb-3.border-primary');
+            if (!offerCards || offerCards.length === 0) {
+                alert('لا توجد بيانات للتصدير');
+                return;
+            }
+
+            var wb = XLSX.utils.book_new();
+            var ws_data = [];
+
+            // عنوان التقرير
+            ws_data.push(['تقرير عروض الأصناف']);
+            ws_data.push(['تاريخ التصدير:', new Date().toLocaleDateString('ar-SA')]);
+            ws_data.push([]);
+
+            offerCards.forEach(function (card) {
+                // سطر معلومات العرض من الـ card-header
+                var headerSpan = card.querySelector('.card-header span:first-child');
+                var headerText = headerSpan ? headerSpan.innerText.trim().replace(/\s+/g, ' ') : '';
+                var countBadge = card.querySelector('.badge');
+                var countText = countBadge ? countBadge.innerText.trim() : '';
+
+                // فاصل وعنوان المجموعة
+                ws_data.push([headerText, countText]);
+
+                // قراءة الجدول
+                var table = card.querySelector('table');
+                if (!table) return;
+
+                // الأعمدة (headers)
+                var headers = [];
+                table.querySelectorAll('thead th').forEach(function (th) {
+                    headers.push(th.innerText.trim());
+                });
+                ws_data.push(headers);
+
+                // البيانات
+                table.querySelectorAll('tbody tr').forEach(function (tr) {
+                    var row = [];
+                    tr.querySelectorAll('td').forEach(function (td, colIndex) {
+                        var text = td.innerText.trim();
+                        // محاولة تحويل الأرقام
+                        var cleanText = text.replace(/[^0-9.-]/g, '');
+                        var num = parseFloat(cleanText);
+                        if (!isNaN(num) && cleanText !== '' && !/[\u0600-\u06FF]/.test(text)) {
+                            row.push(num);
+                        } else {
+                            row.push(text);
+                        }
+                    });
+                    ws_data.push(row);
+                });
+
+                // صف فارغ فاصل بين العروض
+                ws_data.push([]);
+            });
+
+            var ws = XLSX.utils.aoa_to_sheet(ws_data);
+
+            // ضبط عرض الأعمدة تلقائياً
+            var colWidths = [];
+            ws_data.forEach(function (row) {
+                row.forEach(function (cell, i) {
+                    var len = cell ? cell.toString().length : 10;
+                    colWidths[i] = Math.max(colWidths[i] || 10, len + 2);
+                });
+            });
+            ws['!cols'] = colWidths.map(function (w) { return { wch: w }; });
+
+            XLSX.utils.book_append_sheet(wb, ws, 'عروض الأصناف');
+            XLSX.writeFile(wb, 'تقرير_عروض_الأصناف.xlsx');
+        });
+    </script>
+}
