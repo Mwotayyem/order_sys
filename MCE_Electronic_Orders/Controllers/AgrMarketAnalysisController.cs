@@ -87,7 +87,7 @@ namespace MCE_Electronic_Orders.Controllers
             var list = new List<AgrMarketSummaryRow>();
             using var con = new OracleConnection(_conn);
             await con.OpenAsync();
-            using var cmd = new OracleCommand("COMMDIV.GET_AGR_MARKET_ANALYSIS_SUMMARY", con) { CommandType = CommandType.StoredProcedure };
+            using var cmd = new OracleCommand("COMMDIV.GET_AGR_MARKET_ANALYSIS_SUM", con) { CommandType = CommandType.StoredProcedure };
             cmd.Parameters.Add("p_agr_no", OracleDbType.Varchar2).Value = agrNo;
             cmd.Parameters.Add("p_year", OracleDbType.Int32).Value = year;
             cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
