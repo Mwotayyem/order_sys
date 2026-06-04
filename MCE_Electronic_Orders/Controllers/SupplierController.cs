@@ -1,4 +1,4 @@
-﻿namespace MCE_Electronic_Orders.Controllers
+namespace MCE_Electronic_Orders.Controllers
 {
     using ClosedXML.Excel;
     using Microsoft.AspNetCore.Authorization;
@@ -1114,7 +1114,7 @@
                                 {
                                     ReciptNo = reader["RECIPT_NO"]?.ToString() ?? "",
                                     ItemCode = reader["ITEM_CODE"]?.ToString() ?? "",
-                                    ItemQty = reader["ITEM_QTY"] != DBNull.Value ? Convert.ToInt32(reader["ITEM_QTY"]) : 0,
+                                    ItemQty = reader["ITEM_QTY"] != DBNull.Value ? Convert.ToDecimal(reader["ITEM_QTY"]) : 0,
                                     SalePrice = reader["ITEM_SALE_PRICE"] != DBNull.Value ? Convert.ToDecimal(reader["ITEM_SALE_PRICE"]) : 0,
                                     AqabaPrice = reader["ITEM_AQABA_PRICE"] != DBNull.Value ? Convert.ToDecimal(reader["ITEM_AQABA_PRICE"]) : 0,
                                     R_ID = reader["R_ID"]?.ToString() ?? "",
