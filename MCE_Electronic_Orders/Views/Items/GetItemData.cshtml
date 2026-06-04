@@ -535,6 +535,7 @@
             <form asp-action="SearchItems" method="get" onsubmit="showLoader()">
                 <div class="search-row">
                     <label for="groupSelect">اختر المجموعة:</label>
+                    <input type="text" id="groupSearchInput" onkeyup="filterGroups()" placeholder="ابحث في المجموعات..." style="width: 200px;" autocomplete="off" />
                     <select id="groupSelect" name="selectedGroup" required>
                         <option value="">-- اختر المجموعة --</option>
                         @if (Model?.Groups != null)
@@ -1038,6 +1039,29 @@
     <script>
         function showLoader() {
             document.getElementById('loader1').style.display = 'block';
+        }
+
+        function filterGroups() {
+            var input, filter, select, options, i, txtValue;
+            input = document.getElementById("groupSearchInput");
+            filter = input.value.toUpperCase();
+            select = document.getElementById("groupSelect");
+            options = select.getElementsByTagName("option");
+            
+            for (i = 1; i < options.length; i++) {
+                txtValue = options[i].textContent || options[i].innerText;
+                if (txtValue.toUpperCase().indexOf(filter) > -1) {
+                    options[i].style.display = "";
+                    options[i].hidden = false;
+                } else {
+                    options[i].style.display = "none";
+                    options[i].hidden = true;
+                }
+            }
+            
+            if (select.selectedIndex > 0 && options[select.selectedIndex].hidden) {
+                select.value = "";
+            }
         }
 
         function showSearchSection(type) {
