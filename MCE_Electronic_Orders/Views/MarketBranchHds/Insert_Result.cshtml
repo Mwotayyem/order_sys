@@ -260,6 +260,14 @@
         const form = this;
         const saveButton = document.getElementById('saveResultBtn');
         const originalText = saveButton.value;
+        const fileInput = document.getElementById('fileInput');
+        const capturedImageData = document.getElementById('capturedImageData').value;
+
+        if ((!fileInput.files || fileInput.files.length === 0) && !capturedImageData) {
+            alert('يجب إرفاق صورة نتيجة الفحص المخبري قبل الحفظ');
+            return;
+        }
+
         const formData = new FormData(form);
         saveButton.disabled = true;
         saveButton.value = 'جاري الحفظ...';
@@ -267,7 +275,7 @@
         $.ajax({
             url: $(form).attr('action'),
             type: 'POST',
-            data: formData,GET_ENTRY_DOCUMENT_INQUIRY
+            data: formData,
             processData: false,
             contentType: false,
             success: function (response) {

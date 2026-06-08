@@ -707,6 +707,7 @@ AND J_NNN IS NOT NULL";
                 batchNo = d.BatchNo,
                 storeid = d.Storeid,
                 tesT_RESULT = d.TEST_RESULT,
+                hasLapDocu = HasLabDocument(d.Seq),
                 checkItem_Examined = d.CheckItem_Examined
             }).ToList();
 
@@ -1606,10 +1607,6 @@ AND J_NNN IS NOT NULL";
                                               join h in _context.StoreCheckItemsHds on i.Captureno equals h.Captureno
                                               where h.Flag == curr_flag
                                               select i).ToList();
-            foreach (var item in query)
-            {
-                item.HasLapDocu = HasLabDocument(item.Seq);
-            }
 
             var header = _context.StoreCheckItemsHds.Where(c => c.Flag == curr_flag).OrderByDescending(v => v.Captureno).ToList();
 
@@ -2060,7 +2057,12 @@ AND J_NNN IS NOT NULL";
                     }
                 }
 
-                if (lapDocuBytes != null && lapDocuBytes.Length > 0)
+                if (lapDocuBytes == null || lapDocuBytes.Length == 0)
+                {
+                    return Json(new { success = false, message = "يجب إرفاق صورة نتيجة الفحص المخبري قبل الحفظ" });
+                }
+
+                if (lapDocuBytes.Length > 0)
                 {
                     var connStr = _configuration.GetConnectionString("DefaultConnection");
                     using (var conn = new OracleConnection(connStr))
