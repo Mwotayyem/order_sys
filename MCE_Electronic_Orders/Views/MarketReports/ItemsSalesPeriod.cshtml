@@ -534,7 +534,7 @@
             $selectAllCheckbox.on('change', function () {
                 var isChecked = $(this).prop('checked');
                 var $searchChecks = $('.item-checkbox-search');
-                
+
                 // 1. تحديث حالة Checkboxes للبحث دفعة واحدة
                 $searchChecks.prop('checked', isChecked);
 
@@ -544,12 +544,12 @@
                         $selectedSection.find('.item-checkbox-selected')
                             .map(function () { return $(this).val(); }).get()
                     );
-                    
+
                     var htmlBuffer = [];
                     $searchChecks.each(function () {
                         var val = $(this).val();
                         var text = $(this).closest('.item-checkbox-container').data('text');
-                        
+
                         if (!selectedVals.has(val)) {
                             var html =
                                 '<div class="form-check item-checkbox-container mb-1" data-value="' + val + '" data-text="' + text + '">' +
@@ -561,7 +561,7 @@
                             htmlBuffer.push(html);
                         }
                     });
-                    
+
                     if (htmlBuffer.length > 0) {
                         $selectedSection.append(htmlBuffer.join(''));
                     }
@@ -572,7 +572,7 @@
                         var val = $(this).val();
                         $selectedSection.find('div[data-value="' + val + '"]').remove();
                     });
-                    
+
                     if ($selectedSection.find('.item-checkbox-selected').length === 0) {
                         $selectedSection.hide();
                     }

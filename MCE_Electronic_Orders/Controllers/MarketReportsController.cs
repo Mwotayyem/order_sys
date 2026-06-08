@@ -225,7 +225,7 @@ namespace MCE_Electronic_Orders.Controllers
             return list;
         }
 
-     
+        [HttpGet]
         [HttpGet]
         public async Task<IActionResult> SearchItemsForPeriod(string q)
         {
@@ -728,7 +728,7 @@ namespace MCE_Electronic_Orders.Controllers
             return dt;
         }
 
-        public async Task<IActionResult> ItemsOffersItems (
+        public async Task<IActionResult> ItemsOffersItems(
             string offerStatus, // "Active" or "Expired"
             int? year,
             bool detailedView,
