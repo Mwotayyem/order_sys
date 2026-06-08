@@ -485,7 +485,8 @@ namespace MCE_Electronic_Orders.Controllers
                 using var cmd = new OracleCommand("ORION.GET_ITEMS_SALES_PERIOD", conn)
                 {
                     CommandType = CommandType.StoredProcedure,
-                    CommandTimeout = 120
+                    CommandTimeout = 120,
+                    BindByName = true
                 };
 
                 cmd.Parameters.Add("p_start_date", OracleDbType.Date).Value =
