@@ -50,6 +50,8 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "بلد المنشأ")]
         public string OriginCountry { get; set; }
         public string BatchNo { get; set; }
+        [NotMapped]
+        public bool HasLapDocu { get; set; }
         public virtual StoreCheckItemsHd CapturenoNavigation { get; set; }
         public virtual ICollection<StoreCheckItemsReceivedDtl> StoreCheckItemsReceivedDtls { get; set; }
         public long? LAPRESULT { get; set; }

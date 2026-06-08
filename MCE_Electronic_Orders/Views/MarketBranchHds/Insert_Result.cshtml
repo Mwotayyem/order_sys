@@ -1,4 +1,4 @@
-@model MCE_Electronic_Orders.Models.Mixed_Check_Hd_Dtl
+﻿@model MCE_Electronic_Orders.Models.Mixed_Check_Hd_Dtl
 @using Microsoft.AspNet.Identity
 
 @{
@@ -147,7 +147,7 @@
         </div>
 
         <div class="d-flex gap-2 mt-3">
-            <input type="submit" value="حفظ النتيجة" class="btn btn-success" />
+            <input type="submit" id="saveResultBtn" value="حفظ النتيجة" class="btn btn-success" />
             <input type="button" onclick="closewindow()" value="إغلاق" class="btn btn-secondary" />
         </div>
     </form>
@@ -257,19 +257,39 @@
 
     document.getElementById('myForm').addEventListener('submit', function (e) {
         e.preventDefault();
-        const formData = new FormData(this);
+        const form = this;
+        const saveButton = document.getElementById('saveResultBtn');
+        const originalText = saveButton.value;
+        const formData = new FormData(form);
+        saveButton.disabled = true;
+        saveButton.value = 'جاري الحفظ...';
+
         $.ajax({
-            url: $(this).attr('action'),
+            url: $(form).attr('action'),
             type: 'POST',
-            data: formData,
+            data: formData,GET_ENTRY_DOCUMENT_INQUIRY
             processData: false,
             contentType: false,
-            success: function () {
-                alert('تمت الإضافة بنجاح');
-                closeAndReloadParent();
+            success: function (response) {
+                if (response && response.success) {
+                    alert(response.message || 'تمت الإضافة بنجاح');
+                    closeAndReloadParent();
+                    return;
+                }
+
+                alert((response && response.message) || 'حدث خطأ أثناء الإضافة');
+                saveButton.disabled = false;
+                saveButton.value = originalText;
             },
-            error: function () {
-                alert('حدث خطأ أثناء الإضافة');
+            error: function (xhr) {
+                var message = 'حدث خطأ أثناء الإضافة';
+                if (xhr.responseJSON && xhr.responseJSON.message) {
+                    message = xhr.responseJSON.message;
+                }
+
+                alert(message);
+                saveButton.disabled = false;
+                saveButton.value = originalText;
             }
         });
     });

@@ -1606,6 +1606,11 @@ AND J_NNN IS NOT NULL";
                                               join h in _context.StoreCheckItemsHds on i.Captureno equals h.Captureno
                                               where h.Flag == curr_flag
                                               select i).ToList();
+            foreach (var item in query)
+            {
+                item.HasLapDocu = HasLabDocument(item.Seq);
+            }
+
             var header = _context.StoreCheckItemsHds.Where(c => c.Flag == curr_flag).OrderByDescending(v => v.Captureno).ToList();
 
             //for (int i = 0; i < header.Count; i++)
@@ -1626,6 +1631,45 @@ AND J_NNN IS NOT NULL";
 
             return View(model);
 
+        }
+
+        private bool HasLabDocument(long? seq)
+        {
+            if (!seq.HasValue)
+                return false;
+
+            try
+            {
+                var connStr = _configuration.GetConnectionString("DefaultConnection");
+                using (var conn = new Oracle.ManagedDataAccess.Client.OracleConnection(connStr))
+                {
+                    conn.Open();
+                    using (var cmd = conn.CreateCommand())
+                    {
+                        cmd.CommandText = "COMMDIV.SP_GET_LAP_DOCU";
+                        cmd.CommandType = CommandType.StoredProcedure;
+                        cmd.Parameters.Add(new Oracle.ManagedDataAccess.Client.OracleParameter("P_SEQ", Oracle.ManagedDataAccess.Client.OracleDbType.Decimal) { Value = seq.Value });
+
+                        var outBlobParam = new Oracle.ManagedDataAccess.Client.OracleParameter("P_LAP_DOCU", Oracle.ManagedDataAccess.Client.OracleDbType.Blob);
+                        outBlobParam.Direction = ParameterDirection.Output;
+                        cmd.Parameters.Add(outBlobParam);
+
+                        cmd.ExecuteNonQuery();
+
+                        if (outBlobParam.Value != null && outBlobParam.Value != DBNull.Value)
+                        {
+                            var blob = (Oracle.ManagedDataAccess.Types.OracleBlob)outBlobParam.Value;
+                            return !blob.IsNull && blob.Length > 0;
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                return false;
+            }
+
+            return false;
         }
 
 
@@ -1972,37 +2016,48 @@ AND J_NNN IS NOT NULL";
         [HttpPost]
         public IActionResult update(Mixed_Check_Hd_Dtl DTL, Mixed_Check_Hd_Dtl MHD, IFormFile LapDocuFile, string CapturedImageData)
         {
-            StoreCheckItemsDtl result_update = _context.StoreCheckItemsDtls.FirstOrDefault(x => x.Seq == DTL.Seq && x.Captureno == DTL.Captureno && x.BatchNo == DTL.BatchNo);
-            if (result_update != null)
+            try
             {
-                result_update.TEST_RESULT = DTL.TEST_RESULT;
-                result_update.RESULT_BOOKNO = DTL.RESULT_BOOKNO;
-                result_update.RESULT_NOTE = DTL.RESULT_NOTE;
-                result_update.ResultBookDate = DTL.ResultBookDate;
+                StoreCheckItemsDtl result_update = _context.StoreCheckItemsDtls.FirstOrDefault(x => x.Seq == DTL.Seq && x.Captureno == DTL.Captureno && x.BatchNo == DTL.BatchNo);
+                if (result_update == null)
+                {
+                    return Json(new { success = false, message = "رقم التشغيلة مختلف أو لم يتم العثور على المادة" });
+                }
 
-                _context.Update(result_update);
-                _context.SaveChanges();
-
-                // ===== حفظ وثيقة الفحص (LAP_DOCU) باستخدام البروسيجر =====
                 byte[] lapDocuBytes = null;
-
-                var lapDocuFile = Request.Form.Files["LapDocuFile"];
-                var capturedImageData = Request.Form["CapturedImageData"].ToString();
+                var lapDocuFile = LapDocuFile ?? Request.Form.Files["LapDocuFile"];
+                var capturedImageData = !string.IsNullOrWhiteSpace(CapturedImageData)
+                    ? CapturedImageData
+                    : Request.Form["CapturedImageData"].ToString();
 
                 if (lapDocuFile != null && lapDocuFile.Length > 0)
                 {
+                    const long maxFileSize = 10 * 1024 * 1024;
+                    if (lapDocuFile.Length > maxFileSize)
+                    {
+                        return Json(new { success = false, message = "حجم وثيقة الفحص يجب أن لا يتجاوز 10MB" });
+                    }
+
                     using (var ms = new System.IO.MemoryStream())
                     {
                         lapDocuFile.CopyTo(ms);
                         lapDocuBytes = ms.ToArray();
                     }
                 }
-                else if (!string.IsNullOrEmpty(capturedImageData))
+                else if (!string.IsNullOrWhiteSpace(capturedImageData))
                 {
-                    var base64 = capturedImageData;
+                    var base64 = capturedImageData.Trim();
                     if (base64.Contains(","))
                         base64 = base64.Substring(base64.IndexOf(',') + 1);
-                    lapDocuBytes = Convert.FromBase64String(base64);
+
+                    try
+                    {
+                        lapDocuBytes = Convert.FromBase64String(base64);
+                    }
+                    catch (FormatException)
+                    {
+                        return Json(new { success = false, message = "صيغة صورة الفحص غير صحيحة، يرجى اختيار الصورة مرة أخرى" });
+                    }
                 }
 
                 if (lapDocuBytes != null && lapDocuBytes.Length > 0)
@@ -2023,7 +2078,14 @@ AND J_NNN IS NOT NULL";
                         }
                     }
                 }
-                // ==========================================================
+
+                result_update.TEST_RESULT = DTL.TEST_RESULT;
+                result_update.RESULT_BOOKNO = DTL.RESULT_BOOKNO;
+                result_update.RESULT_NOTE = DTL.RESULT_NOTE;
+                result_update.ResultBookDate = DTL.ResultBookDate;
+
+                _context.Update(result_update);
+                _context.SaveChanges();
 
                 // Get the corresponding header record
                 var header = _context.StoreCheckItemsHds.FirstOrDefault(h => h.Captureno == result_update.Captureno);
@@ -2055,14 +2117,12 @@ AND J_NNN IS NOT NULL";
                     }
                 }
 
-                ViewBag.Message = "تم الحفظ بنجاح";
+                return Json(new { success = true, message = "تم حفظ نتيجة الفحص بنجاح" });
             }
-            else
+            catch (Exception ex)
             {
-                        ViewBag.Message = "رقم التشغيلة مختلف";
+                return Json(new { success = false, message = "حدث خطأ أثناء الإضافة: " + ex.Message });
             }
-
-            return View("Insert_Result", Get_Header_Detailss(MHD));
         }
 
         private void AddRowToMOH(StoreCheckItemsDtl dtl, StoreCheckItemsHd hd)

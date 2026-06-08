@@ -1,6 +1,7 @@
 ﻿@{
     ViewData["Title"] = "قائمة الفواتير والمستندات";
     var canPrintCommitteeReport = User.IsInRole("print_committee_report");
+    var canViewBillImage = User.IsInRole("view_entry_document_bill_image") || User.IsInRole("admin");
 }
 
 <style>
@@ -85,6 +86,22 @@
             color: white;
         }
 
+    .btn-image {
+        background-color: #0f766e;
+        color: white;
+        border: none;
+        padding: 6px 14px;
+        border-radius: 7px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: bold;
+    }
+
+        .btn-image:hover {
+            background-color: #115e59;
+            color: white;
+        }
+
     /* Modal Styling */
     .modal-content {
         border-radius: 10px;
@@ -100,6 +117,15 @@
     .modal-title {
         font-weight: bold;
         color: #2c3e50;
+    }
+
+    #billImagePreview {
+        max-width: 100%;
+        max-height: 78vh;
+        object-fit: contain;
+        background: #f8f9fa;
+        border: 1px solid #dfe5ea;
+        border-radius: 8px;
     }
 
     .page-header {
@@ -186,7 +212,28 @@
                 </div>
             </div>
             <div class="modal-footer">
+                <button type="button" class="btn-image d-none" id="detailsImageButton" onclick="showCurrentDetailsBillImage()">
+                    <i class="fas fa-image me-1"></i>عرض صورة الفاتورة المخزنة
+                </button>
                 <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal" data-dismiss="modal" onclick="closeDetailsModal()">إغلاق</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="imageModal" tabindex="-1" aria-hidden="true" dir="rtl">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-image me-2"></i>صورة فاتورة الشركة رقم: <span id="imageBillNum"></span>
+                </h5>
+                <button type="button" class="btn-close m-0" data-bs-dismiss="modal" data-dismiss="modal" onclick="closeImageModal()" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center">
+                <div id="imageLoading" class="py-4">جاري تحميل الصورة...</div>
+                <div id="imageError" class="alert alert-warning d-none">لا يمكن عرض صورة الفاتورة.</div>
+                <img id="billImagePreview" class="d-none" alt="صورة فاتورة الشركة">
             </div>
         </div>
     </div>
@@ -197,6 +244,9 @@
     <script src="~/js/sweetalert2.all.min.js"></script>
     <script>
         const canPrintCommitteeReport = @Html.Raw(Json.Serialize(canPrintCommitteeReport));
+        const canViewBillImage = @Html.Raw(Json.Serialize(canViewBillImage));
+        let currentDetailsBillNum = '';
+        let currentDetailsHasBillImage = false;
 
         $(document).ready(function() {
             loadDocumentList();
@@ -234,7 +284,7 @@
                                     <td>${doc.docDate}</td>
                                     <td>
                                         <div class="d-flex justify-content-center align-items-center gap-1">
-                                            <button class="btn-details" onclick="showDetails(${doc.docNum})">
+                                            <button class="btn-details" onclick="showDetails(${doc.docNum}, '${safeAttr(doc.billNum)}', ${doc.hasBillImage ? 'true' : 'false'})">
                                                 <i class="fas fa-eye me-1"></i>التفاصيل
                                             </button>
                                             <button class="btn btn-sm btn-success" onclick="saveDocument(${doc.docNum})" style="border-radius: 8px; font-weight: bold; padding: 6px 12px;">
@@ -340,8 +390,11 @@
         }
 
         // جلب وعرض التفاصيل عند الضغط على زر "التفاصيل"
-        function showDetails(docNum) {
+        function showDetails(docNum, billNum, hasBillImage) {
             $('#modalDocNum').text(docNum);
+            currentDetailsBillNum = billNum || docNum;
+            currentDetailsHasBillImage = !!hasBillImage;
+            $('#detailsImageButton').toggleClass('d-none', !(canViewBillImage && currentDetailsHasBillImage));
             const tbody = $('#itemsTable tbody');
             tbody.html('<tr><td colspan="5">جاري التحميل...</td></tr>');
 
@@ -424,8 +477,43 @@
             window.open('/EntryDocument/PrintCommitteeReport?docNum=' + encodeURIComponent(docNum), '_blank');
         }
 
+        function showCurrentDetailsBillImage() {
+            const docNum = $('#modalDocNum').text();
+            if (!docNum || !currentDetailsHasBillImage) {
+                return;
+            }
+
+            showBillImage(docNum, currentDetailsBillNum);
+        }
+
+        function showBillImage(docNum, billNum) {
+            $('#imageBillNum').text(billNum || docNum);
+            $('#imageLoading').removeClass('d-none');
+            $('#imageError').addClass('d-none');
+            $('#billImagePreview').addClass('d-none').removeAttr('src');
+
+            showModalById('imageModal');
+
+            const imageUrl = '/EntryDocument/GetBillImage?docNum=' + encodeURIComponent(docNum) + '&v=' + Date.now();
+            $('#billImagePreview')
+                .off('load error')
+                .on('load', function () {
+                    $('#imageLoading').addClass('d-none');
+                    $('#billImagePreview').removeClass('d-none');
+                })
+                .on('error', function () {
+                    $('#imageLoading').addClass('d-none');
+                    $('#imageError').removeClass('d-none');
+                })
+                .attr('src', imageUrl);
+        }
+
         function closeDetailsModal() {
             hideModalById('detailsModal');
+        }
+
+        function closeImageModal() {
+            hideModalById('imageModal');
         }
 
         function showModalById(id) {
@@ -463,6 +551,15 @@
             $('#' + id).removeClass('show').hide();
             $('.modal-backdrop').remove();
             $('body').removeClass('modal-open').css('padding-right', '');
+        }
+
+        function safeAttr(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
         }
     </script>
 }

@@ -480,11 +480,14 @@
                         var Check_Button      = `<button class='btn btn-success preview' onclick='openCreateCheckPopup(${item.seq}, ${item.captureno}, ${item.resultid}, ${item.itemqty})'>معاينة</button>`;
                         var Receive_Button    = `<button class='btn btn-primary received' onclick='openCreatePopup(${item.seq}, ${item.captureno}, ${item.resultid}, ${item.itemqty})'>استلام</button>`;
 
-                        var Result_Button = item.batchNo
+                        var hasLapDocu = item.hasLapDocu === true || item.hasLapDocu === 1 || item.hasLapDocu === "true";
+                        var canEditLabResult = item.batchNo && (!item.tesT_RESULT || !hasLapDocu);
+
+                        var Result_Button = canEditLabResult
                             ? `<button class='btn btn-primary received' onclick='openResultPopup(${item.seq}, ${item.captureno}, ${item.resultid}, ${item.itemqty})'>ادخال النتيجة</button>`
                             : "";
 
-                        var Inspect_Doc_Button = item.batchNo
+                        var Inspect_Doc_Button = item.batchNo && hasLapDocu
                             ? `<button class='btn btn-info ms-1' style="color:white;font-size:12px;" onclick='inspectLabDoc("${item.itemno}", ${item.captureno})'><i class="fas fa-file-image"></i> استعلام عن الفحص</button>`
                             : "";
 
@@ -524,10 +527,10 @@
                         if (isAdmin || Role === "examin_comm") {
                             if (item.tesT_RESULT === 2) {
                                 colPreview = "<td>نتيجة الفحص المخبري ناجح</td>";
-                                colResult  = `<td>نتيجة الفحص المخبري ناجح ${Inspect_Doc_Button}</td>`;
+                                colResult  = `<td>نتيجة الفحص المخبري ناجح ${Inspect_Doc_Button} ${Result_Button}</td>`;
                             } else if (item.tesT_RESULT === 1) {
                                 colPreview = `<td>${Check_Button}</td>`;
-                                colResult  = `<td>نتيجة الفحص المخبري راسب ${Inspect_Doc_Button}</td>`;
+                                colResult  = `<td>نتيجة الفحص المخبري راسب ${Inspect_Doc_Button} ${Result_Button}</td>`;
                             } else {
                                 colPreview = `<td>${Check_Button}</td>`;
                                 colResult  = `<td>${Result_Button} ${Inspect_Doc_Button}</td>`;

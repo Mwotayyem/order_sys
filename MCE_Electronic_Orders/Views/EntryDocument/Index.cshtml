@@ -606,14 +606,60 @@
                 const reader = new FileReader();
                 reader.onload = function(e) {
                     const result = e.target.result || '';
-                    const commaIndex = result.indexOf(',');
-                    resolve(commaIndex >= 0 ? result.substring(commaIndex + 1) : result);
+                    normalizeBillImage(result, resolve, reject);
                 };
                 reader.onerror = function() {
                     reject('تعذر قراءة صورة الفاتورة');
                 };
                 reader.readAsDataURL(file);
             });
+        }
+
+        function normalizeBillImage(dataUrl, resolve, reject) {
+            const image = new Image();
+
+            image.onload = function() {
+                const maxDimension = 1800;
+                let width = image.naturalWidth || image.width;
+                let height = image.naturalHeight || image.height;
+
+                if (!width || !height) {
+                    reject('تعذر معالجة صورة الفاتورة');
+                    return;
+                }
+
+                if (width > maxDimension || height > maxDimension) {
+                    const scale = Math.min(maxDimension / width, maxDimension / height);
+                    width = Math.round(width * scale);
+                    height = Math.round(height * scale);
+                }
+
+                const canvas = document.createElement('canvas');
+                canvas.width = width;
+                canvas.height = height;
+
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, width, height);
+                ctx.drawImage(image, 0, 0, width, height);
+
+                const normalizedDataUrl = canvas.toDataURL('image/jpeg', 0.82);
+                const commaIndex = normalizedDataUrl.indexOf(',');
+                const base64 = commaIndex >= 0 ? normalizedDataUrl.substring(commaIndex + 1) : normalizedDataUrl;
+
+                if ((base64.length * 3 / 4) > 10 * 1024 * 1024) {
+                    reject('حجم صورة الفاتورة بعد المعالجة يجب أن لا يتجاوز 10MB');
+                    return;
+                }
+
+                resolve(base64);
+            };
+
+            image.onerror = function() {
+                reject('صيغة صورة الفاتورة غير مدعومة، الرجاء إعادة حفظها كصورة JPG أو PNG');
+            };
+
+            image.src = dataUrl;
         }
 
         function u1Save() {

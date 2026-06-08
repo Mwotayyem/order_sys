@@ -80,6 +80,7 @@ namespace MCE_Electronic_Orders.Helpers
                 { "inquiry_market_materials", "استعلام عن مواد الأسواق" },
                 { "market_analysis", "تحليل الأسواق" },
                 { "supply_inv", "رفع كمية البيع المؤقتة" },
+                { "market_sys_settings", "إعدادات السوق" },
                 { "upload_installment_items", "رفع مواد اقساط" },
 
                 // التقارير والاستعلامات

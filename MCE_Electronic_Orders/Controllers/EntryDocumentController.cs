@@ -512,7 +512,7 @@ namespace MCE_Electronic_Orders.Controllers
         [HttpGet("GetDocumentListAPI")]
         public async Task<IActionResult> GetDocumentListAPI()
         {
-            var result = new List<object>();
+            var result = new List<Dictionary<string, object>>();
             try
             {
                 using var conn = new OracleConnection(_connectionString);
@@ -521,16 +521,36 @@ namespace MCE_Electronic_Orders.Controllers
                 cmd.CommandType = CommandType.StoredProcedure;
                 cmd.Parameters.Add("p_flag", OracleDbType.Decimal).Value = 1;
                 cmd.Parameters.Add("p_result", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
-                using var reader = await cmd.ExecuteReaderAsync();
-                while (await reader.ReadAsync())
+                using (var reader = await cmd.ExecuteReaderAsync())
                 {
-                    result.Add(new
+                    while (await reader.ReadAsync())
                     {
-                        docNum = !reader.IsDBNull(0) ? reader.GetValue(0).ToString() : "",
-                        billNum = !reader.IsDBNull(1) ? reader.GetValue(1).ToString() : "",
-                        compName = !reader.IsDBNull(2) ? reader.GetValue(2).ToString() : "",
-                        docDate = !reader.IsDBNull(3) ? Convert.ToDateTime(reader.GetValue(3)).ToString("yyyy-MM-dd") : ""
-                    });
+                        result.Add(new Dictionary<string, object>
+                        {
+                            ["docNum"] = !reader.IsDBNull(0) ? reader.GetValue(0).ToString() : "",
+                            ["billNum"] = !reader.IsDBNull(1) ? reader.GetValue(1).ToString() : "",
+                            ["compName"] = !reader.IsDBNull(2) ? reader.GetValue(2).ToString() : "",
+                            ["docDate"] = !reader.IsDBNull(3) ? Convert.ToDateTime(reader.GetValue(3)).ToString("yyyy-MM-dd") : ""
+                        });
+                    }
+                }
+
+                foreach (var doc in result)
+                {
+                    if (!decimal.TryParse(doc["docNum"]?.ToString(), out var docNum))
+                    {
+                        doc["hasBillImage"] = false;
+                        continue;
+                    }
+
+                    using var imageCmd = new OracleCommand(@"
+                        SELECT CASE WHEN BILL_IMAGE IS NULL THEN 0 ELSE 1 END
+                        FROM ARMYINV.ENTRY_DOCUMENT
+                        WHERE DOC_NUM = :p_doc_num", conn);
+                    imageCmd.BindByName = true;
+                    imageCmd.Parameters.Add("p_doc_num", OracleDbType.Decimal).Value = docNum;
+                    var hasImage = await imageCmd.ExecuteScalarAsync();
+                    doc["hasBillImage"] = hasImage != null && hasImage != DBNull.Value && Convert.ToInt32(hasImage) == 1;
                 }
 
                 return Json(new { success = true, data = result });
@@ -589,7 +609,7 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 using var conn = new OracleConnection(_connectionString);
                 await conn.OpenAsync();
-                using var cmd = new OracleCommand("ARMYINV.GET_ENTRY_DOCUMENT_INQUIRY_BY_BILL", conn);
+                using var cmd = new OracleCommand("ARMYINV.GET_ENTRY_DOCUMENT_INQUIRY", conn);
                 cmd.CommandType = CommandType.StoredProcedure;
                 cmd.BindByName = true;
                 cmd.Parameters.Add("p_bill_num", OracleDbType.Decimal).Value = billNum.Value;
