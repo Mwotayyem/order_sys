@@ -63,6 +63,7 @@ namespace MCE_Electronic_Orders
             services.Configure<FormOptions>(options =>
             {
                 options.ValueLengthLimit = int.MaxValue;
+                options.ValueCountLimit = int.MaxValue; // ✅ دعم 1000+ حقل (itemCode) في الـ Form
                 options.MultipartBodyLengthLimit = 524288000; // 500 MB - لدعم رفع كميات كبيرة من الصور
                 options.MultipartHeadersLengthLimit = int.MaxValue;
                 options.BufferBodyLengthLimit = int.MaxValue;

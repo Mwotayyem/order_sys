@@ -407,7 +407,7 @@ namespace MCE_Electronic_Orders.Controllers
             return View(model);
         }
 
-        // ✅ POST يستقبل الداتا ويعمل redirect للـ GET
+        // ✅ POST يستقبل الداتا ويعالجها مباشرةً بدون Redirect (لتفادي حد طول الـ URL عند 1000+ مادة)
         [HttpPost]
         [ValidateAntiForgeryToken]
         [ActionName("ItemsSalesPeriod")]
@@ -423,37 +423,50 @@ namespace MCE_Electronic_Orders.Controllers
             var user = await _userManager.GetUserAsync(HttpContext.User);
             if (user == null) return RedirectToAction("Login", "Account");
 
-            // بناء الـ query string يدوياً لأن itemCode قائمة
-            var queryParams = new RouteValueDictionary();
+            string branchId = user.BRANCHID;
+            string marketIp = GetMarketIpAddress(branchId);
+            if (!string.IsNullOrEmpty(marketIp))
+                _connectionString = BuildDynamicConnectionString(marketIp);
 
-            if (startDate.HasValue)
-                queryParams["startDate"] = startDate.Value.ToString("yyyy-MM-dd");
+            if (!startDate.HasValue) startDate = DateTime.Today;
+            if (!endDate.HasValue) endDate = DateTime.Today;
 
-            if (endDate.HasValue)
-                queryParams["endDate"] = endDate.Value.ToString("yyyy-MM-dd");
+            var model = new ItemsSalesPeriodViewModel();
+            model.BranchName = GetBranchName(branchId);
+            model.StartDate = startDate.Value;
+            model.EndDate = endDate.Value;
+            model.ItemCode = itemCode ?? new List<string>();
+            model.Qty1 = qty1;
+            model.Qty2 = qty2;
+            model.TopN = topN;
+            model.SortOrder = sortOrder ?? "desc";
 
-            if (qty1.HasValue)
-                queryParams["qty1"] = qty1.Value;
+            model.ItemsList = model.ItemCode.Count > 0
+                ? GetSelectedItemsList(_connectionString, model.ItemCode)
+                : new List<SelectListItem>();
 
-            if (qty2.HasValue)
-                queryParams["qty2"] = qty2.Value;
-
-            if (topN.HasValue)
-                queryParams["topN"] = topN.Value;
-
-            queryParams["sortOrder"] = sortOrder ?? "desc";
-            queryParams["isSearch"] = true;
-
-            // بناء URL مع itemCode متعدد يدوياً
-            var baseUrl = Url.Action("ItemsSalesPeriod", "MarketReports", queryParams);
-
-            if (itemCode != null && itemCode.Count > 0)
+            try
             {
-                var itemParams = string.Join("&", itemCode.Select(c => $"itemCode={Uri.EscapeDataString(c)}"));
-                baseUrl = baseUrl + "&" + itemParams;
+                string itemCodeStr = model.ItemCode.Count > 0
+                    ? string.Join(",", model.ItemCode)
+                    : null;
+
+                model.ReportData = GetItemsSalesPeriodData(
+                    startDate.Value,
+                    endDate.Value,
+                    itemCodeStr,
+                    qty1,
+                    qty2,
+                    topN,
+                    model.SortOrder
+                );
+            }
+            catch (Exception ex)
+            {
+                ModelState.AddModelError("", $"حدث خطأ: {ex.Message}");
             }
 
-            return Redirect(baseUrl);
+            return View("ItemsSalesPeriod", model);
         }
 
         private DataTable GetItemsSalesPeriodData(
@@ -1643,7 +1656,14 @@ ORDER BY
                     rowIdx++;
                 }
 
-                ws.Columns().AdjustToContents();
+                // ✅ تحديد عرض الأعمدة يدوياً بدلاً من AdjustToContents()
+                // (AdjustToContents تعتمد على System.Drawing غير مدعوم على Linux)
+                double[] colWidths = (reportType == "Details")
+                    ? new double[] { 6, 14, 16, 14, 35, 18, 18, 12, 12, 14, 14, 12, 16, 14 }
+                    : new double[] { 6, 14, 16, 14, 35, 18, 18, 12, 12, 14, 14, 12 };
+
+                for (int c = 0; c < colWidths.Length; c++)
+                    ws.Column(c + 1).Width = colWidths[c];
 
                 using (var stream = new MemoryStream())
                 {

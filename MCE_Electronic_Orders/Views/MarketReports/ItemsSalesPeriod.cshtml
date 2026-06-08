@@ -96,12 +96,8 @@
             <hr style="border-top: 2px solid #000; margin-top: 15px; margin-bottom: 20px;" />
         </div>
 
-        <form method="get" asp-action="ItemsSalesPeriod">
-
-
-         
-
-            <input type="hidden" name="isSearch" value="true" />
+        <form method="post" asp-action="ItemsSalesPeriod">
+            @Html.AntiForgeryToken()
 
             <div class="row mb-3">
 
