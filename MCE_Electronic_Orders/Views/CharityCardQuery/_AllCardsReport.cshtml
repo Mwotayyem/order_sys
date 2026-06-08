@@ -45,20 +45,20 @@
                                 <td class="text-center">@item.CountOut.ToString("N0")</td>
                                 <td class="text-end">@item.SumOut.ToString("N2")</td>
                                 <td class="text-center">@item.CountIn.ToString("N0")</td>
-                                <td class="text-end">@item.SumIn.ToString("N2")</td>
+                                <td class="text-end">@item.SumIn.ToString("N3")</td>
                                 <td class="text-center">@((item.CountOut - item.CountIn).ToString("N0"))</td>
-                                <td class="text-end">@((item.SumOut - item.SumIn).ToString("N2"))</td>
+                                <td class="text-end">@((item.SumOut - item.SumIn).ToString("N3"))</td>
                             </tr>
                         }
                         
                         <tr class="table-info fw-bold">
                             <td colspan="2" class="text-center">الإجمالي</td>
                             <td class="text-center">@totalCountOut.ToString("N0")</td>
-                            <td class="text-end">@totalSumOut.ToString("N2")</td>
+                            <td class="text-end">@totalSumOut.ToString("N3")</td>
                             <td class="text-center">@totalCountIn.ToString("N0")</td>
-                            <td class="text-end">@totalSumIn.ToString("N2")</td>
+                            <td class="text-end">@totalSumIn.ToString("N3")</td>
                             <td class="text-center">@((totalCountOut - totalCountIn).ToString("N0"))</td>
-                            <td class="text-end">@((totalSumOut - totalSumIn).ToString("N2"))</td>
+                            <td class="text-end">@((totalSumOut - totalSumIn).ToString("N3"))</td>
                         </tr>
                     }
                     else

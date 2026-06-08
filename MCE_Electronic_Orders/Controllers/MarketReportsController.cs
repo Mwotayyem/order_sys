@@ -225,7 +225,7 @@ namespace MCE_Electronic_Orders.Controllers
             return list;
         }
 
-        [HttpGet]
+     
         [HttpGet]
         public async Task<IActionResult> SearchItemsForPeriod(string q)
         {
@@ -384,10 +384,14 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 try
                 {
+                    string itemCodeStr = model.ItemCode.Count > 0
+                        ? string.Join(",", model.ItemCode)
+                        : null;
+
                     model.ReportData = GetItemsSalesPeriodData(
                         startDate.Value,
                         endDate.Value,
-                        model.ItemCode,
+                        itemCodeStr,
                         qty1,
                         qty2,
                         topN,
@@ -443,10 +447,14 @@ namespace MCE_Electronic_Orders.Controllers
 
             try
             {
+                string itemCodeStr = model.ItemCode.Count > 0
+                    ? string.Join(",", model.ItemCode)
+                    : null;
+
                 model.ReportData = GetItemsSalesPeriodData(
                     startDate.Value,
                     endDate.Value,
-                    model.ItemCode,
+                    itemCodeStr,
                     qty1,
                     qty2,
                     topN,
@@ -462,61 +470,6 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         private DataTable GetItemsSalesPeriodData(
-            DateTime startDate,
-            DateTime endDate,
-            List<string> itemCodes,
-            decimal? qty1,
-            decimal? qty2,
-            int? topN,
-            string sortOrder)
-        {
-            var dt = new DataTable();
-
-            if (itemCodes == null || itemCodes.Count == 0)
-            {
-                return ExecuteGetItemsSalesPeriodProcedure(startDate, endDate, null, qty1, qty2, topN, sortOrder);
-            }
-
-            // Chunk the items to avoid long database strings/limits (Oracle CLOB parameter limits or network packet limits)
-            const int chunkSize = 900;
-            var chunks = new List<List<string>>();
-            for (int i = 0; i < itemCodes.Count; i += chunkSize)
-            {
-                chunks.Add(itemCodes.GetRange(i, Math.Min(chunkSize, itemCodes.Count - i)));
-            }
-
-            foreach (var chunk in chunks)
-            {
-                string chunkStr = string.Join(",", chunk);
-                // We pass null for topN in procedure calls, and sort & topN globally in memory afterwards
-                var chunkDt = ExecuteGetItemsSalesPeriodProcedure(startDate, endDate, chunkStr, qty1, qty2, null, sortOrder);
-                if (dt.Columns.Count == 0)
-                {
-                    dt = chunkDt.Clone();
-                }
-                dt.Merge(chunkDt);
-            }
-
-            // Global sort in C# on merged results
-            string order = !string.IsNullOrEmpty(sortOrder) ? sortOrder.ToUpper() : "DESC";
-            dt.DefaultView.Sort = "ITEMQTY " + order;
-            dt = dt.DefaultView.ToTable();
-
-            // Global Top N filter on merged results
-            if (topN.HasValue && topN.Value > 0 && dt.Rows.Count > topN.Value)
-            {
-                var topDt = dt.Clone();
-                for (int i = 0; i < topN.Value; i++)
-                {
-                    topDt.ImportRow(dt.Rows[i]);
-                }
-                dt = topDt;
-            }
-
-            return dt;
-        }
-
-        private DataTable ExecuteGetItemsSalesPeriodProcedure(
             DateTime startDate,
             DateTime endDate,
             string itemCode,
@@ -542,6 +495,7 @@ namespace MCE_Electronic_Orders.Controllers
                 cmd.Parameters.Add("p_end_date", OracleDbType.Date).Value =
                     endDate.Date;
 
+                // ✅ Clob لدعم 1000+ صنف
                 var itemParam = cmd.Parameters.Add("p_item_code", OracleDbType.Clob);
                 itemParam.Value = !string.IsNullOrEmpty(itemCode)
                     ? (object)itemCode
@@ -570,7 +524,7 @@ namespace MCE_Electronic_Orders.Controllers
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error in ExecuteGetItemsSalesPeriodProcedure: {ex.Message}");
+                Console.WriteLine($"Error in GetItemsSalesPeriodData: {ex.Message}");
                 throw;
             }
             return dt;
