@@ -96,9 +96,10 @@
             <hr style="border-top: 2px solid #000; margin-top: 15px; margin-bottom: 20px;" />
         </div>
 
-        <form method="post" asp-action="ItemsSalesPeriod">
+        <form method="get" asp-action="ItemsSalesPeriod">
 
-            @Html.AntiForgeryToken()
+
+         
 
             <input type="hidden" name="isSearch" value="true" />
 
@@ -403,7 +404,7 @@
                 </table>
             </div>
         }
-        else if (Context.Request.Query.ContainsKey("isSearch"))
+        else if (Model.ReportData != null)
         {
             <div class="alert alert-warning text-center">
                 لا توجد بيانات مطابقة للشروط

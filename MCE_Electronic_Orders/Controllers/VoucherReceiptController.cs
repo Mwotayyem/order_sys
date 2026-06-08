@@ -152,8 +152,7 @@ namespace MCE_Electronic_Orders.Controllers
         {
             // ✅ جلب المستخدم
             AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
-            if (currentUser == null)
-                return RedirectToAction("Login", "Account");
+            if (currentUser == null) return RedirectToAction("Login", "Account");
 
             string branchId = currentUser.BRANCHID;
 
@@ -171,6 +170,25 @@ namespace MCE_Electronic_Orders.Controllers
             string dat1Str = DateTime.Now.AddMonths(-1).ToString("dd/MM/yyyy");
             string dat2Str = DateTime.Now.AddHours(-10).ToString("dd/MM/yyyy HH:mm:ss");
 
+            // ✅ دالة مساعدة لتحويل OracleDecimal بأمان
+            static int SafeOracleInt(object val)
+            {
+                if (val == null || val is DBNull) return 0;
+                if (val is Oracle.ManagedDataAccess.Types.OracleDecimal od)
+                    return od.IsNull ? 0 : (int)od.Value;
+                // fallback للحالات غير المتوقعة
+                return Convert.ToInt32(val);
+            }
+
+            // ✅ دالة مساعدة لقراءة OracleString بأمان
+            static string SafeOracleString(object val, string defaultVal = "UNKNOWN")
+            {
+                if (val == null || val is DBNull) return defaultVal;
+                if (val is Oracle.ManagedDataAccess.Types.OracleString os)
+                    return os.IsNull ? defaultVal : os.Value;
+                return val.ToString() ?? defaultVal;
+            }
+
             try
             {
                 using var conn = new OracleConnection(_dynamicConnOrion);
@@ -181,22 +199,18 @@ namespace MCE_Electronic_Orders.Controllers
                     CommandType = CommandType.StoredProcedure
                 };
 
-                // ✅ IN
+                // ✅ IN Parameter
                 cmd.Parameters.Add("p_branch_id", OracleDbType.Varchar2).Value = branchId;
 
-                // ✅ OUT
+                // ✅ OUT Parameters
                 var pRowsInserted = new OracleParameter("p_rows_inserted", OracleDbType.Int32)
                 { Direction = ParameterDirection.Output };
-
                 var pDiffBefore = new OracleParameter("p_diff_before", OracleDbType.Int32)
                 { Direction = ParameterDirection.Output };
-
                 var pDiffAfter = new OracleParameter("p_diff_after", OracleDbType.Int32)
                 { Direction = ParameterDirection.Output };
-
                 var pGroupCount = new OracleParameter("p_group_count", OracleDbType.Int32)
                 { Direction = ParameterDirection.Output };
-
                 var pMessage = new OracleParameter("p_message", OracleDbType.Varchar2, 500)
                 { Direction = ParameterDirection.Output };
 
@@ -208,19 +222,30 @@ namespace MCE_Electronic_Orders.Controllers
 
                 await cmd.ExecuteNonQueryAsync();
 
-                // ✅ قراءة النتائج مع الحماية من DBNull
-                string message = pMessage.Value is DBNull ? "UNKNOWN" : pMessage.Value.ToString();
-                int rowsInserted = pRowsInserted.Value is DBNull ? 0 : Convert.ToInt32(pRowsInserted.Value.ToString());
-                int diffBefore = pDiffBefore.Value is DBNull ? 0 : Convert.ToInt32(pDiffBefore.Value.ToString());
-                int diffAfter = pDiffAfter.Value is DBNull ? 0 : Convert.ToInt32(pDiffAfter.Value.ToString());
-                int groupCount = pGroupCount.Value is DBNull ? 0 : Convert.ToInt32(pGroupCount.Value.ToString());
+                // ✅ قراءة النتائج بأمان مع تسجيل القيم الخام للتشخيص
+                string rawMessage = pMessage.Value?.GetType().Name ?? "null";
+                string rawRowsInserted = pRowsInserted.Value?.GetType().Name ?? "null";
+
+                string message = SafeOracleString(pMessage.Value, "UNKNOWN");
+                int rowsInserted = SafeOracleInt(pRowsInserted.Value);
+                int diffBefore = SafeOracleInt(pDiffBefore.Value);
+                int diffAfter = SafeOracleInt(pDiffAfter.Value);
+                int groupCount = SafeOracleInt(pGroupCount.Value);
+
+                // ✅ رسالة تشخيص تظهر أنواع القيم الفعلية القادمة من Oracle
+                TempData["DebugInfo"] =
+                    $"🔍 [DEBUG] أنواع القيم من Oracle:\n" +
+                    $"  p_message      → Type: {rawMessage}      | Value: '{message}'\n" +
+                    $"  p_rows_inserted→ Type: {rawRowsInserted} | Value: {rowsInserted}\n" +
+                    $"  p_diff_before  → Type: {pDiffBefore.Value?.GetType().Name ?? "null"} | Value: {diffBefore}\n" +
+                    $"  p_diff_after   → Type: {pDiffAfter.Value?.GetType().Name ?? "null"} | Value: {diffAfter}\n" +
+                    $"  p_group_count  → Type: {pGroupCount.Value?.GetType().Name ?? "null"} | Value: {groupCount}";
 
                 // ✅ استدعاء RunNotEquale_Voucher حسب الحالة
                 if (message == "NO_NEW_WITH_DIFF")
                 {
                     RunNotEquale_Voucher(branchId, dat1Str, dat2Str);
                 }
-
                 if (message == "SUCCESS" && diffAfter > 0)
                 {
                     RunNotEquale_Voucher(branchId, dat1Str, dat2Str);
@@ -232,9 +257,9 @@ namespace MCE_Electronic_Orders.Controllers
                     "SUCCESS" =>
                         $"✅ تمت العملية بنجاح\n" +
                         $"📊 عدد مجموعات الفواتير : {groupCount}\n" +
-                        $"➕ تم إدراج             : {rowsInserted} سجل\n" +
-                        $"⚠️ فروقات قبل الإدراج  : {diffBefore}\n" +
-                        $"⚠️ فروقات بعد الإدراج  : {diffAfter}",
+                        $"➕ تم إدراج : {rowsInserted} سجل\n" +
+                        $"⚠️ فروقات قبل الإدراج : {diffBefore}\n" +
+                        $"⚠️ فروقات بعد الإدراج : {diffAfter}",
 
                     "NO_NEW_WITH_DIFF" =>
                         $"⚠️ لا توجد فواتير جديدة، لكن توجد فروقات: {diffBefore} فاتورة. الفرع: {branchId}",
@@ -257,21 +282,66 @@ namespace MCE_Electronic_Orders.Controllers
             }
             catch (OracleException oex)
             {
+                // ✅ رسالة Oracle مفصّلة مع رقم الخطأ والمكان
                 TempData["Message"] = oex.Number switch
                 {
                     2019 => "❌ خطأ: Database Link غير موجود أو غير صحيح.",
                     1 => "⚠️ تم منع تكرار بيانات (Duplicate Key).",
                     _ => $"❌ خطأ Oracle [{oex.Number}]: {oex.Message}"
                 };
+
+                TempData["DebugInfo"] =
+                    $"🔴 [OracleException]\n" +
+                    $"  Number  : {oex.Number}\n" +
+                    $"  Message : {oex.Message}\n" +
+                    $"  Source  : {oex.Source}\n" +
+                    $"  Proc    : ORION.LOAD_STORE_INVOICE\n" +
+                    $"  Branch  : {branchId}";
+            }
+            catch (FormatException fex)
+            {
+                // ✅ هذا هو الخطأ الأصلي - تحويل قيمة Oracle فشل
+                TempData["Message"] =
+                    $"❌ خطأ في تحويل البيانات القادمة من Oracle.\n" +
+                    $"السبب: {fex.Message}";
+
+                TempData["DebugInfo"] =
+                    $"🔴 [FormatException] - الخطأ الأصلي الذي كنت تواجهه!\n" +
+                    $"  المشكلة : فشل Convert.ToInt32() على قيمة OracleDecimal\n" +
+                    $"  Message : {fex.Message}\n" +
+                    $"  Source  : {fex.Source}\n" +
+                    $"  Stack   :\n{fex.StackTrace}";
+            }
+            catch (InvalidCastException icex)
+            {
+                // ✅ خطأ casting على أنواع Oracle
+                TempData["Message"] =
+                    $"❌ خطأ في نوع البيانات القادمة من Oracle.\n" +
+                    $"السبب: {icex.Message}";
+
+                TempData["DebugInfo"] =
+                    $"🔴 [InvalidCastException]\n" +
+                    $"  المشكلة : نوع القيمة غير متوقع من Oracle Parameter\n" +
+                    $"  Message : {icex.Message}\n" +
+                    $"  Source  : {icex.Source}\n" +
+                    $"  Stack   :\n{icex.StackTrace}";
             }
             catch (Exception ex)
             {
-                TempData["Message"] = $"❌ خطأ غير متوقع: {ex.Message}";
+                // ✅ أي خطأ آخر مع تفاصيل كاملة
+                TempData["Message"] =
+                    $"❌ خطأ غير متوقع: {ex.Message}";
+
+                TempData["DebugInfo"] =
+                    $"🔴 [Exception] النوع: {ex.GetType().Name}\n" +
+                    $"  Message        : {ex.Message}\n" +
+                    $"  InnerException : {ex.InnerException?.Message ?? "لا يوجد"}\n" +
+                    $"  Source         : {ex.Source}\n" +
+                    $"  Stack          :\n{ex.StackTrace}";
             }
 
             return RedirectToAction("Index");
-        }
-        // 📌 دالة حفظ بيانات الفاتورة
+        }        // 📌 دالة حفظ بيانات الفاتورة
         // POST: VoucherReceipt/ProcessInvoiceReceipt - معدل حسب كود VB
         [HttpPost]
         public async Task<IActionResult> ProcessInvoiceReceipt([FromForm] List<string> selectedVouchers)
