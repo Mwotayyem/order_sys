@@ -325,24 +325,6 @@ namespace MCE_Electronic_Orders.Controllers
                             var row = new OfferItemSalesAnalysisViewModel();
                             var errs = new System.Text.StringBuilder();
 
-                            // ✅ مؤقت للتشخيص
-                            if (results.Count == 0)
-                            {
-                                var debugInfo = new System.Text.StringBuilder();
-                                foreach (string col in new[] { "MceShare", "CompanyShare", "ReturnValue", "Quantity", "OfferPrice" })
-                                {
-                                    try
-                                    {
-                                        int ord = reader.GetOrdinal(col);
-                                        var v = reader.GetValue(ord);
-                                        debugInfo.Append($"{col}={v?.GetType()?.Name}({v})|");
-                                    }
-                                    catch { }
-                                }
-                                Response.Headers["X-Debug-Types"] = debugInfo.ToString();
-                            }
-                            // ===== نهاية الكود المؤقت =====
-
                             try
                             {
                                 row.ItemNo = SafeGetString(reader, "ItemNo", errs);
@@ -521,9 +503,6 @@ namespace MCE_Electronic_Orders.Controllers
                 if (reader.IsDBNull(ordinal)) return 0;
 
                 var val = reader.GetValue(ordinal);
-
-                // ✅ سطر مؤقت للتشخيص — احذفه بعد الحل
-                _logger.LogWarning("COL:{C} TYPE:{T} VAL:{V}", colName, val?.GetType()?.FullName, val);
 
                 if (val is Oracle.ManagedDataAccess.Types.OracleDecimal oraDecimal)
                 {
