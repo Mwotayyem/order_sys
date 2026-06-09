@@ -215,7 +215,7 @@
                                     <th class="text-center">السعر القديم</th>
                                     <th class="text-center">فرق السعر</th>
                                     <th class="text-center">الإجمالي</th>
-                                    <th class="text-center">المستخدم</th>
+                                    <th class="text-center">رقم الفاتورة </th>
                                     <th class="text-center">ملاحظات</th>
                                 </tr>
                             </thead>
@@ -624,7 +624,7 @@
                                         <td class="text-center">${parseFloat(item.VDTT_Old_PRICE || 0).toFixed(3)}</td>
                                         <td class="text-center">${parseFloat(item.VDTT_PRICE_difference || 0).toFixed(3)}</td>
                                         <td class="text-center">${parseFloat(item.VDTT_TotalRow || 0).toFixed(3)}</td>
-                                        <td class="text-center">${item.VCHT_BY || ''}</td>
+                                        <td class="text-center">${item.VCHT_Branch_INVOICE_NO || ''}</td>
                                         <td class="text-center">${item.VCHT_NOTES || ''}</td>
                                     </tr>`;
                                 });
@@ -706,4 +706,4 @@
             padding: 15px !important;
         }
     </style>
-}0
+}
