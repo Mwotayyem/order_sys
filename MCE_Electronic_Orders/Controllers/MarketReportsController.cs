@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json.Linq;
 using Oracle.ManagedDataAccess.Client;
@@ -225,36 +226,41 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         [HttpGet]
+        [HttpGet]
         public async Task<IActionResult> SearchItemsForPeriod(string q)
         {
             var list = new List<object>();
-            if (string.IsNullOrEmpty(q)) return Json(list);
+
+            if (string.IsNullOrEmpty(q))
+                return Json(list);
 
             try
             {
                 var user = await _userManager.GetUserAsync(HttpContext.User);
                 string branchId = user.BRANCHID;
+
                 string marketIp = GetMarketIpAddress(branchId);
                 string branchConn = _connectionString;
-                if (!string.IsNullOrEmpty(marketIp)) branchConn = BuildDynamicConnectionString(marketIp);
+
+                if (!string.IsNullOrEmpty(marketIp))
+                    branchConn = BuildDynamicConnectionString(marketIp);
 
                 using (var conn = new OracleConnection(branchConn))
                 {
                     conn.Open();
 
-                    // 1. Search by Item Code or Name
+                    // 1. Search by Item Code or Name (ALL RESULTS)
                     string sqlItems = @"
-                        SELECT ITEMNO, ITEMNAME 
-                        FROM (
-                            SELECT ITEMNO, ITEMNAME 
-                            FROM ORION.ITEMSDATA 
-                            WHERE ITEMNO LIKE :q OR ITEMNAME LIKE :q
-                        ) WHERE ROWNUM <= 50";
+                SELECT ITEMNO, ITEMNAME 
+                FROM ORION.ITEMSDATA 
+                WHERE ITEMNO LIKE :q 
+                   OR ITEMNAME LIKE :q";
 
                     using (var cmd = new OracleCommand(sqlItems, conn))
                     {
                         cmd.BindByName = true;
                         cmd.Parameters.Add("q", $"%{q}%");
+
                         using (var dr = cmd.ExecuteReader())
                         {
                             while (dr.Read())
@@ -269,27 +275,29 @@ namespace MCE_Electronic_Orders.Controllers
                         }
                     }
 
-                    // 2. Search by Agreement Number (using the new query provided)
+                    // 2. Search by Agreement Number
                     string sqlAgreements = @"
-                        SELECT DISTINCT I.ITM_CODE, I.ITM_NAME 
-                        FROM ORION.IN_ITEMS_AGGREMANT AG
-                        JOIN ORION.IN_ITEMS I ON AG.AGG_ITEMNO = I.ITM_CODE
-                        JOIN ORION.IN_BRANCH_ITEMS B ON AG.AGG_ITEMNO = B.IB_ITEM
-                        JOIN ORION.IN_ITEMS_UPC UP ON B.IB_ITEM = UP.IB_ITEM
-                        WHERE AG.AGG_AGRMNT_NO = :q
-                        AND AG.AGG_ENDATE >= SYSDATE
-                        AND AG.AGG_STATUS = 1";
+                SELECT DISTINCT I.ITM_CODE, I.ITM_NAME 
+                FROM ORION.IN_ITEMS_AGGREMANT AG
+                JOIN ORION.IN_ITEMS I ON AG.AGG_ITEMNO = I.ITM_CODE
+                JOIN ORION.IN_BRANCH_ITEMS B ON AG.AGG_ITEMNO = B.IB_ITEM
+                JOIN ORION.IN_ITEMS_UPC UP ON B.IB_ITEM = UP.IB_ITEM
+                WHERE AG.AGG_AGRMNT_NO = :q
+                  AND AG.AGG_ENDATE >= SYSDATE
+                  AND AG.AGG_STATUS = 1";
 
                     using (var cmd = new OracleCommand(sqlAgreements, conn))
                     {
                         cmd.BindByName = true;
                         cmd.Parameters.Add("q", q);
+
                         using (var dr = cmd.ExecuteReader())
                         {
                             while (dr.Read())
                             {
                                 string code = dr["ITM_CODE"].ToString();
-                                // Avoid duplicates
+
+                                // avoid duplicates
                                 if (!list.Any(x => ((dynamic)x).value == code))
                                 {
                                     list.Add(new
@@ -312,7 +320,6 @@ namespace MCE_Electronic_Orders.Controllers
 
             return Json(list);
         }
-
         private string GetBranchName(string branchId)
         {
             try
@@ -338,14 +345,14 @@ namespace MCE_Electronic_Orders.Controllers
         }
         [HttpGet]
         public async Task<IActionResult> ItemsSalesPeriod(
-      DateTime? startDate,
-      DateTime? endDate,
-      List<string> itemCode,
-      decimal? qty1,
-      decimal? qty2,
-      int? topN,
-      string sortOrder,
-      bool isSearch = false)
+     DateTime? startDate,
+     DateTime? endDate,
+     List<string> itemCode,
+     decimal? qty1,
+     decimal? qty2,
+     int? topN,
+     string sortOrder,
+     bool isSearch = false)
         {
             var model = new ItemsSalesPeriodViewModel();
             var user = await _userManager.GetUserAsync(HttpContext.User);
@@ -354,16 +361,9 @@ namespace MCE_Electronic_Orders.Controllers
             string branchId = user.BRANCHID;
             string marketIp = GetMarketIpAddress(branchId);
             if (!string.IsNullOrEmpty(marketIp))
-            {
                 _connectionString = BuildDynamicConnectionString(marketIp);
-            }
 
             model.BranchName = GetBranchName(branchId);
-
-            if (itemCode != null && itemCode.Count > 0)
-                model.ItemsList = GetSelectedItemsList(_connectionString, itemCode);
-            else
-                model.ItemsList = new List<SelectListItem>();
 
             if (!startDate.HasValue) startDate = DateTime.Today;
             if (!endDate.HasValue) endDate = DateTime.Today;
@@ -375,6 +375,10 @@ namespace MCE_Electronic_Orders.Controllers
             model.Qty2 = qty2;
             model.TopN = topN;
             model.SortOrder = sortOrder ?? "desc";
+
+            model.ItemsList = model.ItemCode.Count > 0
+                ? GetSelectedItemsList(_connectionString, model.ItemCode)
+                : new List<SelectListItem>();
 
             if (isSearch)
             {
@@ -403,7 +407,9 @@ namespace MCE_Electronic_Orders.Controllers
             return View(model);
         }
 
+        // ✅ POST يستقبل الداتا ويعالجها مباشرةً بدون Redirect (لتفادي حد طول الـ URL عند 1000+ مادة)
         [HttpPost]
+        [ValidateAntiForgeryToken]
         [ActionName("ItemsSalesPeriod")]
         public async Task<IActionResult> ItemsSalesPeriodPost(
             DateTime? startDate,
@@ -412,42 +418,96 @@ namespace MCE_Electronic_Orders.Controllers
             decimal? qty1,
             decimal? qty2,
             int? topN,
-            string sortOrder,
-            bool isSearch = false)
+            string sortOrder)
         {
-            return await ItemsSalesPeriod(startDate, endDate, itemCode, qty1, qty2, topN, sortOrder, isSearch);
+            var user = await _userManager.GetUserAsync(HttpContext.User);
+            if (user == null) return RedirectToAction("Login", "Account");
+
+            string branchId = user.BRANCHID;
+            string marketIp = GetMarketIpAddress(branchId);
+            if (!string.IsNullOrEmpty(marketIp))
+                _connectionString = BuildDynamicConnectionString(marketIp);
+
+            if (!startDate.HasValue) startDate = DateTime.Today;
+            if (!endDate.HasValue) endDate = DateTime.Today;
+
+            var model = new ItemsSalesPeriodViewModel();
+            model.BranchName = GetBranchName(branchId);
+            model.StartDate = startDate.Value;
+            model.EndDate = endDate.Value;
+            model.ItemCode = itemCode ?? new List<string>();
+            model.Qty1 = qty1;
+            model.Qty2 = qty2;
+            model.TopN = topN;
+            model.SortOrder = sortOrder ?? "desc";
+
+            model.ItemsList = model.ItemCode.Count > 0
+                ? GetSelectedItemsList(_connectionString, model.ItemCode)
+                : new List<SelectListItem>();
+
+            try
+            {
+                string itemCodeStr = model.ItemCode.Count > 0
+                    ? string.Join(",", model.ItemCode)
+                    : null;
+
+                model.ReportData = GetItemsSalesPeriodData(
+                    startDate.Value,
+                    endDate.Value,
+                    itemCodeStr,
+                    qty1,
+                    qty2,
+                    topN,
+                    model.SortOrder
+                );
+            }
+            catch (Exception ex)
+            {
+                ModelState.AddModelError("", $"حدث خطأ: {ex.Message}");
+            }
+
+            return View("ItemsSalesPeriod", model);
         }
 
         private DataTable GetItemsSalesPeriodData(
-            DateTime startDate,
-            DateTime endDate,
-            string itemCode,
-            decimal? qty1,
-            decimal? qty2,
-            int? topN,
-            string sortOrder)
+      DateTime startDate,
+      DateTime endDate,
+      string itemCode,
+      decimal? qty1,
+      decimal? qty2,
+      int? topN,
+      string sortOrder)
         {
             var dt = new DataTable();
+            Oracle.ManagedDataAccess.Types.OracleClob oraClob = null;
+
             try
             {
                 using var conn = new OracleConnection(_connectionString);
                 using var cmd = new OracleCommand("ORION.GET_ITEMS_SALES_PERIOD", conn)
                 {
                     CommandType = CommandType.StoredProcedure,
-                    CommandTimeout = 120
+                    CommandTimeout = 120,
+                    BindByName = true
                 };
 
-                cmd.Parameters.Add("p_start_date", OracleDbType.Date).Value =
-                    startDate.Date;
+                cmd.Parameters.Add("p_start_date", OracleDbType.Date).Value = startDate.Date;
+                cmd.Parameters.Add("p_end_date", OracleDbType.Date).Value = endDate.Date;
 
-                cmd.Parameters.Add("p_end_date", OracleDbType.Date).Value =
-                    endDate.Date;
+                // ✅ افتح الاتصال قبل إنشاء OracleClob
+                conn.Open();
 
-                // VARCHAR2 يقبل حتى 32767 حرف في PL/SQL — كافي لمئات الأصناف
-                var itemParam = cmd.Parameters.Add("p_item_code", OracleDbType.Varchar2, 32767);
-                itemParam.Value = !string.IsNullOrEmpty(itemCode)
-                    ? (object)itemCode
-                    : DBNull.Value;
+                var itemParam = cmd.Parameters.Add("p_item_code", OracleDbType.Clob);
+                if (!string.IsNullOrEmpty(itemCode))
+                {
+                    oraClob = new Oracle.ManagedDataAccess.Types.OracleClob(conn);
+                    oraClob.Write(itemCode.ToCharArray(), 0, itemCode.Length);
+                    itemParam.Value = oraClob;
+                }
+                else
+                {
+                    itemParam.Value = DBNull.Value;
+                }
 
                 cmd.Parameters.Add("p_qty1", OracleDbType.Decimal).Value =
                     qty1.HasValue ? (object)qty1.Value : DBNull.Value;
@@ -466,7 +526,6 @@ namespace MCE_Electronic_Orders.Controllers
                 var cursorParam = cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor);
                 cursorParam.Direction = ParameterDirection.Output;
 
-                conn.Open();
                 using var da = new OracleDataAdapter(cmd);
                 da.Fill(dt);
             }
@@ -475,8 +534,15 @@ namespace MCE_Electronic_Orders.Controllers
                 Console.WriteLine($"Error in GetItemsSalesPeriodData: {ex.Message}");
                 throw;
             }
+            finally
+            {
+                oraClob?.Dispose();
+            }
+
             return dt;
         }
+
+
         public async Task<IActionResult> ItemsQtyTranQuery(
             List<string> selectedStores,
             string itemCode,
@@ -673,7 +739,7 @@ namespace MCE_Electronic_Orders.Controllers
             return dt;
         }
 
-        public async Task<IActionResult> ItemsOffersItems (
+        public async Task<IActionResult> ItemsOffersItems(
             string offerStatus, // "Active" or "Expired"
             int? year,
             bool detailedView,
@@ -1602,7 +1668,14 @@ ORDER BY
                     rowIdx++;
                 }
 
-                ws.Columns().AdjustToContents();
+                // ✅ تحديد عرض الأعمدة يدوياً بدلاً من AdjustToContents()
+                // (AdjustToContents تعتمد على System.Drawing غير مدعوم على Linux)
+                double[] colWidths = (reportType == "Details")
+                    ? new double[] { 6, 14, 16, 14, 35, 18, 18, 12, 12, 14, 14, 12, 16, 14 }
+                    : new double[] { 6, 14, 16, 14, 35, 18, 18, 12, 12, 14, 14, 12 };
+
+                for (int c = 0; c < colWidths.Length; c++)
+                    ws.Column(c + 1).Width = colWidths[c];
 
                 using (var stream = new MemoryStream())
                 {

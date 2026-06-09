@@ -97,10 +97,7 @@
         </div>
 
         <form method="post" asp-action="ItemsSalesPeriod">
-
             @Html.AntiForgeryToken()
-
-            <input type="hidden" name="isSearch" value="true" />
 
             <div class="row mb-3">
 
@@ -314,7 +311,19 @@
                 <strong>@Model.ReportData.Rows.Count</strong>
                 صنف
             </div>
+            @if (TempData["DebugInfo"] != null)
+            {
+                <div class="alert alert-info py-1" style="font-size:12px;">
+                    <strong>Debug:</strong> @TempData["DebugInfo"]
+                </div>
+            }
 
+            @if (TempData["ErrorDetails"] != null)
+            {
+                <div class="alert alert-danger py-1" style="font-size:12px;">
+                    <strong>خطأ:</strong> @TempData["ErrorDetails"]
+                </div>
+            }
             <div class="table-responsive">
 
                 <table class="table table-bordered table-striped table-hover table-sm">
@@ -403,7 +412,7 @@
                 </table>
             </div>
         }
-        else if (Context.Request.Query.ContainsKey("isSearch"))
+        else if (Model.ReportData != null)
         {
             <div class="alert alert-warning text-center">
                 لا توجد بيانات مطابقة للشروط
@@ -535,30 +544,54 @@
 
             // اختيار الكل لنتائج البحث
             $selectAllCheckbox.on('change', function () {
-
                 var isChecked = $(this).prop('checked');
+                var $searchChecks = $('.item-checkbox-search');
 
-                $('.item-checkbox-search').each(function () {
+                // 1. تحديث حالة Checkboxes للبحث دفعة واحدة
+                $searchChecks.prop('checked', isChecked);
 
-                    var val = $(this).val();
+                // 2. تجميع العناصر التي سنقوم بإضافتها أو إزالتها
+                if (isChecked) {
+                    var selectedVals = new Set(
+                        $selectedSection.find('.item-checkbox-selected')
+                            .map(function () { return $(this).val(); }).get()
+                    );
 
-                    var text = $(this)
-                        .closest('.item-checkbox-container')
-                        .data('text');
+                    var htmlBuffer = [];
+                    $searchChecks.each(function () {
+                        var val = $(this).val();
+                        var text = $(this).closest('.item-checkbox-container').data('text');
 
-                    if (isChecked) {
+                        if (!selectedVals.has(val)) {
+                            var html =
+                                '<div class="form-check item-checkbox-container mb-1" data-value="' + val + '" data-text="' + text + '">' +
+                                    '<input class="form-check-input item-checkbox-selected" type="checkbox" name="itemCode" value="' + val + '" id="selected_chk_' + val + '" checked>' +
+                                    '<label class="form-check-label text-truncate d-inline-block w-100" for="selected_chk_' + val + '" style="font-size:0.9rem;text-align:right;" title="' + text + '">' +
+                                        text +
+                                    '</label>' +
+                                '</div>';
+                            htmlBuffer.push(html);
+                        }
+                    });
 
-                        $(this).prop('checked', true);
-
-                        selectItem(val, text);
+                    if (htmlBuffer.length > 0) {
+                        $selectedSection.append(htmlBuffer.join(''));
                     }
-                    else {
+                    $selectedSection.show();
+                } else {
+                    // إزالة العناصر التي في نتائج البحث من القائمة المختارة دفعة واحدة
+                    $searchChecks.each(function () {
+                        var val = $(this).val();
+                        $selectedSection.find('div[data-value="' + val + '"]').remove();
+                    });
 
-                        $(this).prop('checked', false);
-
-                        unselectItem(val);
+                    if ($selectedSection.find('.item-checkbox-selected').length === 0) {
+                        $selectedSection.hide();
                     }
-                });
+                }
+
+                // 3. تحديث واجهة المستخدم مرة واحدة في النهاية
+                updateButtonText();
             });
 
             // تحديث حالة اختيار الكل
@@ -632,16 +665,18 @@
 
                             if (data && data.length > 0) {
 
-                                var selectedVals =
+                                var selectedVals = new Set(
                                     $selectedSection.find('.item-checkbox-selected')
                                         .map(function () {
                                             return $(this).val();
-                                        }).get();
+                                        }).get()
+                                );
+
+                                var htmlBuffer = [];
 
                                 data.forEach(function (item) {
 
-                                    var isChecked =
-                                        selectedVals.indexOf(item.value) > -1;
+                                    var isChecked = selectedVals.has(item.value);
 
                                     var chkHtml =
                                         '<div class="form-check item-checkbox-container mb-1" data-value="' + item.value + '" data-text="' + item.text + '">' +
@@ -651,8 +686,10 @@
                                             '</label>' +
                                         '</div>';
 
-                                    $searchResults.append(chkHtml);
+                                    htmlBuffer.push(chkHtml);
                                 });
+
+                                $searchResults.append(htmlBuffer.join(''));
 
                                 $selectAllContainer.css('display', 'flex');
 
