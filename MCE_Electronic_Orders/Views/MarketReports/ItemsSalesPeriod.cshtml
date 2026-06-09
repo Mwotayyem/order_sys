@@ -311,7 +311,19 @@
                 <strong>@Model.ReportData.Rows.Count</strong>
                 صنف
             </div>
+            @if (TempData["DebugInfo"] != null)
+            {
+                <div class="alert alert-info py-1" style="font-size:12px;">
+                    <strong>Debug:</strong> @TempData["DebugInfo"]
+                </div>
+            }
 
+            @if (TempData["ErrorDetails"] != null)
+            {
+                <div class="alert alert-danger py-1" style="font-size:12px;">
+                    <strong>خطأ:</strong> @TempData["ErrorDetails"]
+                </div>
+            }
             <div class="table-responsive">
 
                 <table class="table table-bordered table-striped table-hover table-sm">

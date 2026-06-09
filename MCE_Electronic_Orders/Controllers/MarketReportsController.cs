@@ -470,15 +470,17 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         private DataTable GetItemsSalesPeriodData(
-            DateTime startDate,
-            DateTime endDate,
-            string itemCode,
-            decimal? qty1,
-            decimal? qty2,
-            int? topN,
-            string sortOrder)
+      DateTime startDate,
+      DateTime endDate,
+      string itemCode,
+      decimal? qty1,
+      decimal? qty2,
+      int? topN,
+      string sortOrder)
         {
             var dt = new DataTable();
+            Oracle.ManagedDataAccess.Types.OracleClob oraClob = null;
+
             try
             {
                 using var conn = new OracleConnection(_connectionString);
@@ -489,17 +491,23 @@ namespace MCE_Electronic_Orders.Controllers
                     BindByName = true
                 };
 
-                cmd.Parameters.Add("p_start_date", OracleDbType.Date).Value =
-                    startDate.Date;
+                cmd.Parameters.Add("p_start_date", OracleDbType.Date).Value = startDate.Date;
+                cmd.Parameters.Add("p_end_date", OracleDbType.Date).Value = endDate.Date;
 
-                cmd.Parameters.Add("p_end_date", OracleDbType.Date).Value =
-                    endDate.Date;
+                // ✅ افتح الاتصال قبل إنشاء OracleClob
+                conn.Open();
 
-                // ✅ Clob لدعم 1000+ صنف
                 var itemParam = cmd.Parameters.Add("p_item_code", OracleDbType.Clob);
-                itemParam.Value = !string.IsNullOrEmpty(itemCode)
-                    ? (object)itemCode
-                    : DBNull.Value;
+                if (!string.IsNullOrEmpty(itemCode))
+                {
+                    oraClob = new Oracle.ManagedDataAccess.Types.OracleClob(conn);
+                    oraClob.Write(itemCode.ToCharArray(), 0, itemCode.Length);
+                    itemParam.Value = oraClob;
+                }
+                else
+                {
+                    itemParam.Value = DBNull.Value;
+                }
 
                 cmd.Parameters.Add("p_qty1", OracleDbType.Decimal).Value =
                     qty1.HasValue ? (object)qty1.Value : DBNull.Value;
@@ -518,7 +526,6 @@ namespace MCE_Electronic_Orders.Controllers
                 var cursorParam = cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor);
                 cursorParam.Direction = ParameterDirection.Output;
 
-                conn.Open();
                 using var da = new OracleDataAdapter(cmd);
                 da.Fill(dt);
             }
@@ -527,9 +534,13 @@ namespace MCE_Electronic_Orders.Controllers
                 Console.WriteLine($"Error in GetItemsSalesPeriodData: {ex.Message}");
                 throw;
             }
+            finally
+            {
+                oraClob?.Dispose();
+            }
+
             return dt;
         }
-
 
 
         public async Task<IActionResult> ItemsQtyTranQuery(
