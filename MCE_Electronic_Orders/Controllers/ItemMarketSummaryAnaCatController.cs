@@ -57,7 +57,6 @@ namespace MCE_Electronic_Orders.Controllers
         public async Task<IActionResult> Index(ItemMarketSummaryAnaCatViewModel vm)
         {
             await PopulateAsync(vm);
-            if (string.IsNullOrEmpty(vm.FilterAgrNo)) return View(vm);
 
             // ── Procedure 1: GET_ANALYSIS_CAT_TOTALS (CNT_BLOCK) ──────────────
             try
@@ -132,7 +131,8 @@ namespace MCE_Electronic_Orders.Controllers
             await con.OpenAsync();
 
             using var cmd = new OracleCommand("COMMDIV.GET_ANALYSIS_CAT_TOTALS", con)
-            { CommandType = CommandType.StoredProcedure };
+                { CommandType = CommandType.StoredProcedure };
+            cmd.CommandTimeout = 120;
 
             // IN parameters
             cmd.Parameters.Add("p_market_id", OracleDbType.Int32).Value =
@@ -200,7 +200,8 @@ namespace MCE_Electronic_Orders.Controllers
         {
             var list = new List<ItemMarketSummaryAnaCatRow>();
             using var cmd = new OracleCommand("COMMDIV.GET_ANALYSIS_CAT_SUMMARY", con)
-            { CommandType = CommandType.StoredProcedure };
+                { CommandType = CommandType.StoredProcedure };
+            cmd.CommandTimeout = 120;
 
             // IN parameters
             cmd.Parameters.Add("p_market_id", OracleDbType.Int32).Value =
@@ -251,7 +252,8 @@ namespace MCE_Electronic_Orders.Controllers
         {
             var list = new List<ItemMarketSummaryAnaCatTierXRow>();
             using var cmd = new OracleCommand("COMMDIV.GET_TIERX_DATA", con)
-            { CommandType = CommandType.StoredProcedure };
+                { CommandType = CommandType.StoredProcedure };
+            cmd.CommandTimeout = 120;
 
             // IN parameters
             cmd.Parameters.Add("p_market_id", OracleDbType.Int32).Value =
