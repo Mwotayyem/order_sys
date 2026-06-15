@@ -1,4 +1,4 @@
-namespace MCE_Electronic_Orders.Controllers
+﻿namespace MCE_Electronic_Orders.Controllers
 {
     using ClosedXML.Excel;
     using Microsoft.AspNetCore.Authorization;
@@ -43,6 +43,17 @@ namespace MCE_Electronic_Orders.Controllers
         private string GetConnectionString()
         {
             return _configuration.GetConnectionString("DefaultConnection");
+        }
+
+        private static bool StoreAllowsExpiredAgreements(string storeNo)
+        {
+            var normalizedStoreNo = (storeNo ?? string.Empty).Trim().TrimStart('0');
+            if (string.IsNullOrEmpty(normalizedStoreNo))
+            {
+                return false;
+            }
+
+            return normalizedStoreNo != "17" && normalizedStoreNo != "1000";
         }
 
         [Authorize(Roles = "store_dispensing,admin")]
@@ -479,6 +490,7 @@ namespace MCE_Electronic_Orders.Controllers
         {
             try
             {
+                var allowExpiredAgreement = StoreAllowsExpiredAgreements(storeNo);
                 string sql = @"
                     SELECT 
                         (SELECT COUNT(*) FROM ARMYGEN.SYSTEMF WHERE SYS_MINOR = :itemCode) AS IS_EXIST_IN_SYSTEM,
@@ -486,13 +498,13 @@ namespace MCE_Electronic_Orders.Controllers
                          INNER JOIN ARMYINV.MASTER_REQ mr ON mr.REQ_LINKNO = rf.RF1_LINKNO
                          WHERE rf.RF1_STNO = :itemCode 
                          AND mr.REQ_SUPPLIER = :supplierNo
-                         AND trunc(mr.REQ_ENDATE) >= trunc(SYSDATE)) AS IS_LINKED_TO_SUPPLIER,
+                         AND (:allowExpiredAgreement = 1 OR trunc(mr.REQ_ENDATE) >= trunc(SYSDATE))) AS IS_LINKED_TO_SUPPLIER,
                         (SELECT COUNT(*) FROM COMMDIV.AGREEMENT_ITEMS ai
                          INNER JOIN COMMDIV.AGREEMENTS ag ON ag.AGRMNT_NO = ai.AGRMNT_NO
                          WHERE ai.ITEM_CODE = :itemCode
                          AND ag.AGRMNT_COMP_CODE = :supplierNo
                          AND ag.STATUS = 1 
-                         AND trunc(ag.AGRMNT_END_DATE) >= trunc(SYSDATE)) AS HAS_VALID_AGREEMENT,
+                         AND (:allowExpiredAgreement = 1 OR trunc(ag.AGRMNT_END_DATE) >= trunc(SYSDATE))) AS HAS_VALID_AGREEMENT,
                         (SELECT COUNT(*) FROM COMMDIV.ITEMS_MARKET im
                          WHERE im.MARKET_ID = :marketNo
                          AND im.AGR_NO IN (
@@ -505,7 +517,7 @@ namespace MCE_Electronic_Orders.Controllers
                          )) AS IS_LINKED_TO_MARKET,
                         (SELECT COUNT(*) FROM JEHADJ.MOH moh
                          WHERE moh.SYS_MINOR = :itemCode
-                         AND trunc(moh.J_EXDATE) >= trunc(SYSDATE)
+                         AND (:allowExpiredAgreement = 1 OR trunc(moh.J_EXDATE) >= trunc(SYSDATE))
                          AND moh.J_LINLKNO IN (
                             SELECT ai.AGRMNT_NO 
                             FROM COMMDIV.AGREEMENT_ITEMS ai
@@ -530,6 +542,7 @@ namespace MCE_Electronic_Orders.Controllers
                     cmd.Parameters.Add("supplierNo", supplierId);
                     cmd.Parameters.Add("storeNo", storeNo);
                     cmd.Parameters.Add("marketNo", marketNo);
+                    cmd.Parameters.Add("allowExpiredAgreement", OracleDbType.Int32).Value = allowExpiredAgreement ? 1 : 0;
 
                     using (var reader = await cmd.ExecuteReaderAsync())
                     {

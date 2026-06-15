@@ -93,6 +93,11 @@ namespace MCE_Electronic_Orders.Controllers
                 worksheet.Cell(1, nextCol++).Value = "الفرق بالأيام";
 
                 // ✅ تنسيق العناوين
+                if (isLateReceipts)
+                {
+                    worksheet.Cell(1, nextCol++).Value = "TOTAL_PRICE";
+                }
+
                 var headerRange = worksheet.Range(1, 1, 1, nextCol - 1);
                 headerRange.Style.Font.Bold = true;
                 headerRange.Style.Fill.BackgroundColor = XLColor.LightBlue;
@@ -125,6 +130,11 @@ namespace MCE_Electronic_Orders.Controllers
                     }
                     
                     worksheet.Cell(row, nextDataCol++).Value = item.DIFF;
+                    if (isLateReceipts)
+                    {
+                        worksheet.Cell(row, nextDataCol++).Value = item.TOTAL_PRICE;
+                    }
+
                     row++;
                 }
 
@@ -235,7 +245,8 @@ namespace MCE_Electronic_Orders.Controllers
                                     NOTES = GetSafeString(reader, "NOTES"),
                                     MARKET_NAME = GetSafeString(reader, "MARKET_NAME"), // الحقل الجديد
                                     COMP_NAME = GetSafeString(reader, "COMP_NAME"),     // الحقل الجديد
-                                    DIFF = reader["DAYS_LATE"] != DBNull.Value ? Convert.ToInt32(reader["DAYS_LATE"]) : 0
+                                    DIFF = reader["DAYS_LATE"] != DBNull.Value ? Convert.ToInt32(reader["DAYS_LATE"]) : 0,
+                                    TOTAL_PRICE = GetSafeDecimal(reader, "TOTAL_PRICE")
                                 });
                             }
                         }

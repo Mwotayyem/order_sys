@@ -1,4 +1,4 @@
-@model MCE_Electronic_Orders.Models.SarfModel
+﻿@model MCE_Electronic_Orders.Models.SarfModel
 
 @{
     ViewData["Title"] = "تقرير الوصولات المتأخرة";
@@ -91,8 +91,12 @@
                                         @if (!Model.IsLateReceipts)
                                         {
                                             <th> رقم فاتورة</th>
-                                            <th>إجمالي السعر</th>
+                                            <th>قيمة الوصل</th>
                                             <th>الإجراءات</th>
+                                        }
+                                        @if (Model.IsLateReceipts)
+                                        {
+                                            <th>TOTAL_PRICE</th>
                                         }
                                     </tr>
                                 </thead>
@@ -131,6 +135,10 @@
                                                         </button>
                                                     }
                                                 </td>
+                                            }
+                                            @if (Model.IsLateReceipts)
+                                            {
+                                                <td>@item.TOTAL_PRICE.ToString("N2")</td>
                                             }
                                         </tr>
                                     }

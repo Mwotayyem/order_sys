@@ -32,10 +32,10 @@
 
             <div class="ana-filter-group">
                 <label class="ana-filter-label" for="FilterAgrNo">
-                    الاتفاقية <span class="ana-required">*</span>
+                    الاتفاقية
                 </label>
-                <select id="FilterAgrNo" asp-for="FilterAgrNo" asp-items="Model.Agreements" class="ana-input js-example-basic-single" required>
-                    <option value="">-- اختر الاتفاقية --</option>
+                <select id="FilterAgrNo" asp-for="FilterAgrNo" asp-items="Model.Agreements" class="ana-input js-example-basic-single">
+                    <option value="">الكل</option>
                 </select>
             </div>
 
@@ -115,12 +115,6 @@
                             </div>
                         </div>
                     </div>
-                    @if (Model.CategoryRows?.Count > 0)
-                    {
-                        <button type="button" class="ana-export-btn" onclick="exportTable('tierSummaryTable', 'tier-summary.csv')">
-                            <i class="fas fa-file-excel"></i> تصدير Excel
-                        </button>
-                    }
                 </div>
 
                 @if (Model.CategoryRows?.Count > 0)
@@ -266,9 +260,14 @@
                         <div class="ana-block-meta">LAST_BLOCK</div>
                     </div>
                 </div>
-                <button type="button" class="ana-close-btn" onclick="closeTierX()" style="width: auto; padding: 0 12px; border-radius: 6px; font-weight: bold;">
-                    <i class="fas fa-times"></i> إغلاق
-                </button>
+                <div class="ana-detail-actions">
+                    <button type="button" class="ana-export-btn" onclick="exportTierXTable()">
+                        <i class="fas fa-file-excel"></i> تصدير Excel
+                    </button>
+                    <button type="button" class="ana-close-btn" onclick="closeTierX()" style="width: auto; padding: 0 12px; border-radius: 6px; font-weight: bold;">
+                        <i class="fas fa-times"></i> إغلاق
+                    </button>
+                </div>
             </div>
             <div id="tierxContent" class="ana-detail-scroll"></div>
         </div>
@@ -276,6 +275,7 @@
 </div>
 
 @section Scripts {
+    <script src="~/js/xlsx.full.min.js"></script>
     <script>
         function nullableInt(id) {
             const el = document.getElementById(id);
@@ -373,18 +373,72 @@
                 .replace(/'/g,  '&#039;');
         }
 
-        function exportTable(tableId, fileName) {
-            const table = document.getElementById(tableId);
-            if (!table) return;
-            const rows = Array.from(table.querySelectorAll('tr')).map(tr =>
-                Array.from(tr.children).map(c => '"' + c.innerText.replace(/"/g, '""').trim() + '"').join(',')
+        function exportTierXTable() {
+            const table = document.getElementById('tierxTable');
+            if (!table) {
+                alert('لا توجد بيانات لتصديرها');
+                return;
+            }
+            if (typeof XLSX === 'undefined') {
+                alert('مكتبة Excel غير محملة');
+                return;
+            }
+
+            const tier = document.getElementById('tierxNumber')?.innerText?.trim() || 'all';
+            const headers = Array.from(table.querySelectorAll('thead th')).map(th => th.innerText.trim());
+            const numericColumns = new Set([5, 6, 7, 8, 9]);
+            const totalColumns = [6, 7, 8, 9];
+            const totals = { 6: 0, 7: 0, 8: 0, 9: 0 };
+
+            const rows = Array.from(table.querySelectorAll('tbody tr')).map(tr =>
+                Array.from(tr.children).map((cell, index) => {
+                    const text = cell.innerText.trim();
+                    if (!numericColumns.has(index)) return text;
+
+                    const value = toExcelNumber(text);
+                    if (totalColumns.includes(index)) totals[index] += value;
+                    return value;
+                })
             );
-            const blob = new Blob(['\ufeff' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
-            a.download = fileName;
-            a.click();
-            URL.revokeObjectURL(a.href);
+
+            rows.push([
+                '', '', '', '', '',
+                'الإجمالي',
+                totals[6],
+                totals[7],
+                totals[8],
+                totals[9]
+            ]);
+
+            const worksheet = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+            worksheet['!cols'] = [
+                { wch: 12 }, { wch: 16 }, { wch: 45 }, { wch: 14 }, { wch: 14 },
+                { wch: 10 }, { wch: 14 }, { wch: 14 }, { wch: 16 }, { wch: 16 }
+            ];
+            formatExcelNumberColumns(worksheet, rows.length + 1, [5], '#,##0');
+            formatExcelNumberColumns(worksheet, rows.length + 1, totalColumns, '#,##0.000');
+
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, 'LAST_BLOCK');
+            XLSX.writeFile(workbook, `LAST_BLOCK_TIER_${tier}.xlsx`);
+        }
+
+        function toExcelNumber(value) {
+            const normalized = String(value ?? '').replace(/,/g, '').replace(/\s/g, '');
+            const number = parseFloat(normalized);
+            return Number.isFinite(number) ? number : 0;
+        }
+
+        function formatExcelNumberColumns(worksheet, lastRowNumber, columns, format) {
+            for (let row = 2; row <= lastRowNumber; row++) {
+                columns.forEach(columnIndex => {
+                    const address = XLSX.utils.encode_cell({ r: row - 1, c: columnIndex });
+                    if (worksheet[address]) {
+                        worksheet[address].t = 'n';
+                        worksheet[address].z = format;
+                    }
+                });
+            }
         }
     </script>
 
@@ -716,10 +770,17 @@
             transition: all 0.2s ease;
         }
 
-            .ana-close-btn:hover {
-                background: #fee2e2;
-                color: #ef4444;
-            }
+        .ana-close-btn:hover {
+            background: #fee2e2;
+            color: #ef4444;
+        }
+
+        .ana-detail-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
 
         /* ===================== TABLE ===================== */
         .ana-table {
