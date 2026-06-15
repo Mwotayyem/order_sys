@@ -39,7 +39,7 @@
                                 <td class="text-center">@item.BookDate.ToString("dd/MM/yyyy")</td>
                                 <td class="text-center">@item.EnterDate.ToString("dd/MM/yyyy")</td>
                                 <td class="text-center">@item.Count.ToString("N0")</td>
-                                <td class="text-end">@item.Amount.ToString("N2")</td>
+                                <td class="text-end">@item.Amount.ToString("N3")</td>
                                 <td class="text-center">
                                     <button class="btn btn-sm btn-primary" onclick="loadPrintBookReport(@item.MarketId, '@item.BookNo', '@item.BookDate.ToString("yyyy-MM-dd")', '@item.EnterDate.ToString("yyyy-MM-dd")')">
                                         <i class="fas fa-print"></i> تفاصيل

@@ -48,11 +48,11 @@
                                 <td>@item.CompanyName</td>
                                 <td class="text-center">@item.BatchNo</td>
                                 <td class="text-center">@item.CountOut.ToString("N0")</td>
-                                <td class="text-end">@item.SumOut.ToString("N2")</td>
+                                <td class="text-end">@item.SumOut.ToString("N3")</td>
                                 <td class="text-center">@item.CountIn.ToString("N0")</td>
-                                <td class="text-end">@item.SumIn.ToString("N2")</td>
+                                <td class="text-end">@item.SumIn.ToString("N3")</td>
                                 <td class="text-center fw-bold @(remainingCount < 0 ? "text-danger" : "text-success")">@remainingCount.ToString("N0")</td>
-                                <td class="text-end fw-bold @(remainingAmount < 0 ? "text-danger" : "text-success")">@remainingAmount.ToString("N2")</td>
+                                <td class="text-end fw-bold @(remainingAmount < 0 ? "text-danger" : "text-success")">@remainingAmount.ToString("N3")</td>
                             </tr>
                         }
                     }

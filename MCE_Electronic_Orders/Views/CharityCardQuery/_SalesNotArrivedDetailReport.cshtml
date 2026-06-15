@@ -49,13 +49,13 @@
                                 <td>@item.CompanyName</td>
                                 <td class="text-center">@item.Barcode</td>
                                 <td class="text-center">@item.AccountNo</td>
-                                <td class="text-end">@item.Amount.ToString("N2")</td>
+                                <td class="text-end">@item.Amount.ToString("N3")</td>
                             </tr>
                         }
 
                         <tr class="table-danger fw-bold">
                             <td colspan="10" class="text-center">الإجمالي</td>
-                            <td class="text-end">@totalAmount.ToString("N2")</td>
+                            <td class="text-end">@totalAmount.ToString("N3")</td>
                         </tr>
                     }
                     else

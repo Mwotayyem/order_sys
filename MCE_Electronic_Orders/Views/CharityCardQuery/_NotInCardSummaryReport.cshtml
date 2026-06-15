@@ -39,8 +39,8 @@
                                 <td>@item.CompanyName</td>
                                 <td class="text-center">@item.BatchNo</td>
                                 <td class="text-center">@item.Count.ToString("N0")</td>
-                                <td class="text-end">@item.Amount.ToString("N2")</td>
-                                <td class="text-end">@item.SumAmount.ToString("N2")</td>
+                                <td class="text-end">@item.Amount.ToString("N3")</td>
+                                <td class="text-end">@item.SumAmount.ToString("N3")</td>
                             </tr>
                         }
                         
@@ -48,7 +48,7 @@
                             <td colspan="2" class="text-center">الإجمالي</td>
                             <td class="text-center">@totalCount.ToString("N0")</td>
                             <td class="text-end">-</td>
-                            <td class="text-end">@totalSum.ToString("N2")</td>
+                            <td class="text-end">@totalSum.ToString("N3")</td>
                         </tr>
                     }
                     else
