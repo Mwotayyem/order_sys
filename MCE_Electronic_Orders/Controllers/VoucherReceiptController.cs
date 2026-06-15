@@ -3673,19 +3673,16 @@ WHERE ROWNUM <= {limit}";
 
         // 📌 دالة جلب تاريخ حركات المادة (حياة المادة) - مطابقة لـ TransQuery في IN_FrmItems.vb
         [HttpGet]
-       
-        public async Task<IActionResult> GetItemLifecycle(string itemCode, string vchType = null, int? year = null)
+
+        public async Task<IActionResult> GetItemLifecycle(string itemCode, string vchType = null)
         {
             try
             {
-
-
                 // التحقق من إدخال رمز المادة
                 if (string.IsNullOrWhiteSpace(itemCode))
                 {
                     return Json(new { success = false, message = "الرجاء تحديد المادة" });
                 }
-
 
                 // جلب المستخدم الحالي
                 AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
@@ -3705,47 +3702,39 @@ WHERE ROWNUM <= {limit}";
                     return Json(new { success = false, message = $"لم يتم العثور على IP للفرع {branchId}" });
                 }
 
-                // تحديد السنة الحالية إذا لم يتم تمريرها
-                int currentYear = year ?? DateTime.Now.Year;
-
-                // تحويل رقم الفرع (عكس التحويل) ليناسب قاعدة البيانات
-                string actualBranchNo = branchId;
-                actualBranchNo = GetActualBranchNo(branchId);
-
-                // الاستعلام الرئيسي - مطابق تماماً للكود في VB.NET
+                // الاستعلام الرئيسي
                 string sql = @"
-                    SELECT 
-                        H.VCHT_TYPE,
-                        H.VCHT_SERIAL,
-                        H.VCHT_STATUS,
-                        H.VCHT_CURRENTDATE,
-                        H.VCHT_NOTES,
-                        H.VCHT_BY,
-                        S.SVS_DESCR,
-                        D.VDTT_ITMCODE,
-                        I.ITM_NAME,
-                        D.VDTT_QTY,
-                        D.VDTT_PRICE,
-                        D.VDTT_Old_PRICE,
-                        D.VDTT_PRICE_difference,
-                        D.VDTT_TotalRow,
-                        H.VCHT_TELEGRAM,
-                        V.VCH_DESCR,
-                        H.VCHT_INVOICE_DATE,
-                        H.VCHT_Branch_INVOICE_NO,
-                        D.VDTT_Current_UPC,
-                        D.VDTT_New_UPC
-                    FROM IN_VCHHDR_TRANS H
-                    INNER JOIN SYS_VCHSTATUS S ON H.VCHT_STATUS = S.SVS_NUMBER
-                    INNER JOIN IN_VCHDTL_TRANS D ON 
-                        H.VCHT_TYPE = D.VDTT_TYPE AND
-                        H.VCHT_YEAR = D.VDTT_YEAR AND
-                        H.VCHT_SERIAL = D.VDTT_NUMBER AND
-                        H.VCHT_BRANCHNO = D.VDTT_BRANCHNO
-                    INNER JOIN IN_ITEMS I ON D.VDTT_ITMCODE = I.ITM_CODE
-                    INNER JOIN IN_VCHTYPE V ON H.VCHT_TYPE = V.VCH_CODE
-                    WHERE D.VDTT_ITMCODE = :itemCode 
-                      AND H.VCHT_YEAR = :year";
+            SELECT 
+                H.VCHT_TYPE,
+                H.VCHT_SERIAL,
+                H.VCHT_STATUS,
+                H.VCHT_CURRENTDATE,
+                H.VCHT_NOTES,
+                H.VCHT_BY,
+                S.SVS_DESCR,
+                D.VDTT_ITMCODE,
+                I.ITM_NAME,
+                D.VDTT_QTY,
+                D.VDTT_PRICE,
+                D.VDTT_Old_PRICE,
+                D.VDTT_PRICE_difference,
+                D.VDTT_TotalRow,
+                H.VCHT_TELEGRAM,
+                V.VCH_DESCR,
+                H.VCHT_INVOICE_DATE,
+                H.VCHT_Branch_INVOICE_NO,
+                D.VDTT_Current_UPC,
+                D.VDTT_New_UPC
+            FROM IN_VCHHDR_TRANS H
+            INNER JOIN SYS_VCHSTATUS S ON H.VCHT_STATUS = S.SVS_NUMBER
+            INNER JOIN IN_VCHDTL_TRANS D ON 
+                H.VCHT_TYPE = D.VDTT_TYPE AND
+                H.VCHT_YEAR = D.VDTT_YEAR AND
+                H.VCHT_SERIAL = D.VDTT_NUMBER AND
+                H.VCHT_BRANCHNO = D.VDTT_BRANCHNO
+            INNER JOIN IN_ITEMS I ON D.VDTT_ITMCODE = I.ITM_CODE
+            INNER JOIN IN_VCHTYPE V ON H.VCHT_TYPE = V.VCH_CODE
+            WHERE D.VDTT_ITMCODE = :itemCode";
 
                 // إضافة فلتر نوع الفاتورة إذا تم تحديده
                 if (!string.IsNullOrEmpty(vchType))
@@ -3763,7 +3752,6 @@ WHERE ROWNUM <= {limit}";
                     using (var cmd = new OracleCommand(sql, conn))
                     {
                         cmd.Parameters.Add("itemCode", OracleDbType.Varchar2).Value = itemCode;
-                        cmd.Parameters.Add("year", OracleDbType.Int32).Value = currentYear;
 
                         if (!string.IsNullOrEmpty(vchType))
                         {
@@ -3773,82 +3761,6 @@ WHERE ROWNUM <= {limit}";
                         using (var adapter = new OracleDataAdapter(cmd))
                         {
                             adapter.Fill(dt);
-                        }
-                    }
-                }
-
-                // حساب معلومات إضافية (مطابق لـ VB.NET)
-                string firstReceivedDate = "";
-                string lastSaleDate = "";
-                double totalSales = 0;
-
-                // جلب تاريخ أول استلام (VCHT_TYPE='008' AND VCHT_STATUS in(1,2))
-                if (dt.Rows.Count > 0)
-                {
-                    var firstReceived = dt.AsEnumerable()
-                        .Where(r => r["VCHT_TYPE"].ToString() == "008" &&
-                                   (r["VCHT_STATUS"].ToString() == "1" || r["VCHT_STATUS"].ToString() == "2"))
-                        .OrderBy(r => r["VCHT_CURRENTDATE"])
-                        .FirstOrDefault();
-
-                    if (firstReceived != null)
-                    {
-                        firstReceivedDate = Convert.ToDateTime(firstReceived["VCHT_CURRENTDATE"]).ToString("dd/MM/yyyy");
-                    }
-                }
-
-                // جلب آخر تاريخ بيع من POS
-                string lastSaleSql = @"
-                    SELECT MAX(R.CurDateTime) 
-                    FROM IN_POSRECEIPT R
-                    INNER JOIN IN_POSRECEIPTDTL D ON 
-                        R.CURYear = D.CURYear AND
-                        R.BranchNo = D.BranchNo AND
-                        R.POSNO = D.POSNO AND
-                        R.RECEIPTno = D.RECEIPTno
-                    WHERE R.POS_Status IN (1,2) 
-                      AND R.receiptType = 1 
-                      AND D.itemno = :itemCode";
-
-                using (var conn = new OracleConnection(_dynamicConnOrion))
-                {
-                    await conn.OpenAsync();
-                    using (var cmd = new OracleCommand(lastSaleSql, conn))
-                    {
-                        cmd.Parameters.Add("itemCode", OracleDbType.Varchar2).Value = itemCode;
-                        var result = await cmd.ExecuteScalarAsync();
-                        if (result != null && result != DBNull.Value)
-                        {
-                            lastSaleDate = Convert.ToDateTime(result).ToString("dd/MM/yyyy");
-                        }
-                    }
-                }
-
-                // جلب كمية المبيعات والمرتجعات
-                string salesSql = @"
-                    SELECT 
-                        NVL(IB_ITEM_SALESQTY, 0) AS SalesQty,
-                        NVL(IB_ITEM_RETURNQTY, 0) AS ReturnQty
-                    FROM IN_BRANCH_ITEMS 
-                    WHERE IB_ITEM = :itemCode 
-                      AND IB_BRANCHNO = :branchNo";
-
-                using (var conn = new OracleConnection(_dynamicConnOrion))
-                {
-                    await conn.OpenAsync();
-                    using (var cmd = new OracleCommand(salesSql, conn))
-                    {
-                        cmd.Parameters.Add("itemCode", OracleDbType.Varchar2).Value = itemCode;
-                        cmd.Parameters.Add("branchNo", OracleDbType.Varchar2).Value = actualBranchNo;
-
-                        using (var reader = await cmd.ExecuteReaderAsync())
-                        {
-                            if (await reader.ReadAsync())
-                            {
-                                double salesQty = reader.IsDBNull(0) ? 0 : Convert.ToDouble(reader[0]);
-                                double returnQty = reader.IsDBNull(1) ? 0 : Convert.ToDouble(reader[1]);
-                                totalSales = salesQty - returnQty;
-                            }
                         }
                     }
                 }
@@ -3872,10 +3784,7 @@ WHERE ROWNUM <= {limit}";
                     {
                         success = true,
                         data = lifecycleData,
-                        count = dt.Rows.Count,
-                        firstReceivedDate = firstReceivedDate,
-                        lastSaleDate = lastSaleDate,
-                        totalSales = totalSales
+                        count = dt.Rows.Count
                     });
                 }
                 else
@@ -3883,10 +3792,7 @@ WHERE ROWNUM <= {limit}";
                     return Json(new
                     {
                         success = false,
-                        message = "لا توجد حركات لهذه المادة",
-                        firstReceivedDate = firstReceivedDate,
-                        lastSaleDate = lastSaleDate,
-                        totalSales = totalSales
+                        message = "لا توجد حركات لهذه المادة"
                     });
                 }
             }
@@ -3895,7 +3801,6 @@ WHERE ROWNUM <= {limit}";
                 return Json(new { success = false, message = $"خطأ: {ex.Message}" });
             }
         }
-
         // 📌 دالة تحويل رقم الفرع حسب المنطق القديم في VB
         private string GetLegacyBranchCode(string branchId)
         {
