@@ -544,14 +544,15 @@ namespace MCE_Electronic_Orders.Controllers
 
 
         public async Task<IActionResult> ItemsQtyTranQuery(
-            List<string> selectedStores,
-            string itemCode,
-            DateTime? startDate,
-            DateTime? endDate,
-            bool dateFilterEnabled = false,
-            bool isSearch = false)
+        List<string> selectedStores,
+        string itemCode,
+        DateTime? startDate,
+        DateTime? endDate,
+        bool dateFilterEnabled = false,
+        bool isSearch = false)
         {
             var model = new ItemsQtyTranQueryViewModel();
+
             var user = await _userManager.GetUserAsync(HttpContext.User);
             if (user == null) return RedirectToAction("Login", "Account");
 
@@ -562,11 +563,8 @@ namespace MCE_Electronic_Orders.Controllers
                 _connectionString = BuildDynamicConnectionString(marketIp);
             }
 
-            // Get stores list
             string branchCode = GetBranchCode(user.BRANCHID);
             model.Stores = GetStoresList(branchCode);
-
-            // Restore selections
             model.SelectedStores = selectedStores ?? new List<string>();
             model.ItemCode = itemCode;
             model.StartDate = startDate;
@@ -577,56 +575,41 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 try
                 {
-                    // Query all voucher types and merge results
-                    DataTable mergedData = new DataTable();
-
-                    // Define voucher types with their signs
-                    var voucherTypes = new[]
-                    {
-                        ("016", "+"),
-                        ("008", "+"),
-                        ("007", "-"),
-                        ("013", "-"),
-                        ("012", "-"),
-                        ("015", "-"),
-                        ("017", "+")
-                    };
-
-                    foreach (var (type, sign) in voucherTypes)
-                    {
-                        var dt = GetItemsQtyTranQueryData(type, sign, selectedStores, itemCode, startDate, endDate, dateFilterEnabled);
-                        if (mergedData.Columns.Count == 0)
-                        {
-                            mergedData = dt.Clone();
-                        }
-                        mergedData.Merge(dt);
-                    }
-
-                    model.ReportData = mergedData;
+                    model.ReportData = GetItemsQtyTranQueryData(
+                        selectedStores,
+                        itemCode,
+                        startDate,
+                        endDate,
+                        dateFilterEnabled
+                    );
                 }
                 catch (Exception ex)
                 {
-                    ModelState.AddModelError("", $"حدث خطأ أثناء جلب تفاصيل حركات الأصناف: {ex.Message}");
+                    ModelState.AddModelError("",
+                        $"حدث خطأ أثناء جلب تفاصيل حركات الأصناف: {ex.Message}");
                 }
             }
 
             return View(model);
         }
 
+        // ─────────────────────────────────────────────────────────────────────────────
+
         private List<SelectListItem> GetStoresList(string branchCode)
         {
             var list = new List<SelectListItem>();
             try
             {
-                // Get Level 3 branches (stores) under the user's branch
                 string sql = $@"
-                    SELECT lev3.Bra_Descr, lev3.Bra_Code 
-                    FROM ORION.SYS_Branch Lev1, ORION.SYS_Branch Lev2, ORION.SYS_Branch Lev3 
-                    WHERE lev1.bra_Number = {branchCode}
-                    AND lev2.Bra_Parent = lev1.Bra_Code 
-                    AND lev3.Bra_Parent = lev2.Bra_Code 
-                    AND Lev3.Bra_Level = 3 
-                    ORDER BY lev3.Bra_Code";
+            SELECT lev3.Bra_Descr, lev3.Bra_Code 
+            FROM ORION.SYS_Branch Lev1,
+                 ORION.SYS_Branch Lev2,
+                 ORION.SYS_Branch Lev3 
+            WHERE lev1.bra_Number = {branchCode}
+              AND lev2.Bra_Parent = lev1.Bra_Code 
+              AND lev3.Bra_Parent = lev2.Bra_Code 
+              AND Lev3.Bra_Level  = 3 
+            ORDER BY lev3.Bra_Code";
 
                 using (var conn = new OracleConnection(_connectionString))
                 using (var cmd = new OracleCommand(sql, conn))
@@ -652,9 +635,9 @@ namespace MCE_Electronic_Orders.Controllers
             return list;
         }
 
+        // ─────────────────────────────────────────────────────────────────────────────
+
         private DataTable GetItemsQtyTranQueryData(
-            string voucherType,
-            string sign,
             List<string> selectedStores,
             string itemCode,
             DateTime? startDate,
@@ -664,67 +647,45 @@ namespace MCE_Electronic_Orders.Controllers
             DataTable dt = new DataTable();
             try
             {
-                StringBuilder sql = new StringBuilder();
-                sql.Append($@"
-                    SELECT 
-                        IN_VCHDTL_TRANS.VDTT_TYPE,
-                        ROUND(NVL(IN_VCHDTL_TRANS.VDTT_YEAR, 0), 4) AS VDTT_YEAR,
-                        IN_VCHDTL_TRANS.VDTT_NUMBER,
-                        ROUND(NVL(IN_VCHDTL_TRANS.VDTT_BRANCHNO, 0), 3) AS VDTT_BRANCHNO,
-                        ROUND(NVL(IN_VCHDTL_TRANS.VDTT_Serial, 0), 3) AS VDTT_Serial,
-                        {sign} ROUND(NVL(IN_VCHDTL_TRANS.VDTT_QTY, 0), 3) AS VDTT_QTY,
-                        IN_VCHDTL_TRANS.VDTT_ITMCODE,
-                        IN_VCHDTL_TRANS.VDTT_STORE,
-                        IN_VCHDTL_TRANS.VDTT_STORE_TO,
-                        IN_VCHHDR_TRANS.VCHT_INVOICE_DATE,
-                        Sys_Branch.Bra_Descr AS StoreName,
-                        Sys_Branch_To.Bra_Descr AS StoreNameTo
-                    FROM ORION.IN_VCHHDR_TRANS, ORION.IN_VCHDTL_TRANS, ORION.IN_ITEMS, ORION.Sys_Branch, ORION.Sys_Branch Sys_Branch_To
-                    WHERE 
-                        IN_ITEMS.ITM_CODE = IN_VCHDTL_TRANS.VDTT_ITMCODE
-                        AND IN_VCHHDR_TRANS.VCHT_TYPE = IN_VCHDTL_TRANS.VDTT_TYPE
-                        AND IN_VCHHDR_TRANS.VCHT_YEAR = IN_VCHDTL_TRANS.VDTT_YEAR
-                        AND IN_VCHHDR_TRANS.VCHT_SERIAL = IN_VCHDTL_TRANS.VDTT_NUMBER
-                        AND IN_VCHHDR_TRANS.VCHT_BRANCHNO = IN_VCHDTL_TRANS.VDTT_BRANCHNO
-                        AND IN_VCHHDR_TRANS.VCHT_STATUS = 2
-                        AND IN_VCHDTL_TRANS.VDTT_TYPE = '{voucherType}'
-                        AND Sys_Branch.Bra_Code = IN_VCHDTL_TRANS.VDTT_STORE
-                        AND Sys_Branch_To.Bra_Code = IN_VCHDTL_TRANS.VDTT_STORE_TO
-                ");
-
-                // Store filter
-                if (selectedStores != null && selectedStores.Count > 0)
-                {
-                    string storesList = string.Join("','", selectedStores.Select(s => s.Replace("'", "")));
-                    sql.Append($" AND IN_VCHDTL_TRANS.VDTT_STORE IN ('{storesList}')");
-                }
-
-                // Item code filter
-                if (!string.IsNullOrEmpty(itemCode))
-                {
-                    sql.Append(" AND IN_ITEMS.ITM_CODE = :ItemCode");
-                }
-
-                // Date filter
-                if (dateFilterEnabled && startDate.HasValue && endDate.HasValue)
-                {
-                    sql.Append(" AND IN_VCHHDR_TRANS.VCHT_INVOICE_DATE BETWEEN :StartDate AND :EndDate");
-                }
+                // Build comma-separated store list  e.g. "101,102,103"
+                string storesParam = (selectedStores != null && selectedStores.Count > 0)
+                    ? string.Join(",", selectedStores.Select(s => s.Trim()))
+                    : null;
 
                 using (var conn = new OracleConnection(_connectionString))
-                using (var cmd = new OracleCommand(sql.ToString(), conn))
+                using (var cmd = new OracleCommand("ORION.GET_ITEMS_QTY_TRAN_QUERY", conn))
                 {
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    // p_selected_stores
+                    cmd.Parameters.Add("p_selected_stores", OracleDbType.Varchar2).Value =
+                        string.IsNullOrEmpty(storesParam) ? (object)DBNull.Value : storesParam;
+
+                    // p_item_code
+                    cmd.Parameters.Add("p_item_code", OracleDbType.Varchar2).Value =
+                        string.IsNullOrEmpty(itemCode) ? (object)DBNull.Value : itemCode;
+
+                    // p_start_date
+                    cmd.Parameters.Add("p_start_date", OracleDbType.Date).Value =
+                        (dateFilterEnabled && startDate.HasValue)
+                            ? (object)startDate.Value.Date
+                            : DBNull.Value;
+
+                    // p_end_date
+                    cmd.Parameters.Add("p_end_date", OracleDbType.Date).Value =
+                        (dateFilterEnabled && endDate.HasValue)
+                            ? (object)endDate.Value.Date
+                            : DBNull.Value;
+
+                    // p_date_filter_on
+                    cmd.Parameters.Add("p_date_filter_on", OracleDbType.Int32).Value =
+                        dateFilterEnabled ? 1 : 0;
+
+                    // p_result  (OUT RefCursor)
+                    cmd.Parameters.Add("p_result", OracleDbType.RefCursor).Direction =
+                        ParameterDirection.Output;
+
                     conn.Open();
-
-                    if (!string.IsNullOrEmpty(itemCode))
-                        cmd.Parameters.Add("ItemCode", itemCode);
-
-                    if (dateFilterEnabled && startDate.HasValue && endDate.HasValue)
-                    {
-                        cmd.Parameters.Add("StartDate", startDate.Value.Date);
-                        cmd.Parameters.Add("EndDate", endDate.Value.Date.AddDays(1).AddSeconds(-1));
-                    }
-
                     using (var da = new OracleDataAdapter(cmd))
                     {
                         da.Fill(dt);
@@ -733,11 +694,14 @@ namespace MCE_Electronic_Orders.Controllers
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error fetching ItemsQtyTranQuery for type {voucherType}: {ex.Message}");
+                Console.WriteLine($"Error in GetItemsQtyTranQueryData: {ex.Message}");
                 throw;
             }
             return dt;
         }
+
+
+
 
         public async Task<IActionResult> ItemsOffersItems(
             string offerStatus, // "Active" or "Expired"

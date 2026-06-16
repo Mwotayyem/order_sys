@@ -61,12 +61,13 @@
 <div class="modal fade" id="itemDetailsModal" tabindex="-1" role="dialog" aria-labelledby="itemDetailsModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
-            <div class="modal-header bg-info text-white">
-                <h5 class="modal-title" id="itemDetailsModalLabel">تفاصيل المادة</h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+            <div class="modal-header" style="background-color:#185FA5;">
+                <h5 class="modal-title" id="itemDetailsModalLabel" style="color:#E6F1FB;">تفاصيل المادة</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close" style="color:#000000;">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
+
             <div class="modal-body">
                 <div id="modalLoading" class="text-center">
                     <div class="spinner-border text-info" role="status"></div>
@@ -140,8 +141,12 @@
                 <div id="modalError" class="alert alert-danger" style="display:none;"></div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">إغلاق</button>
+                <button type="button" class="btn" data-dismiss="modal"
+                        style="background-color:#D3D1C7; color:#000000; border:none;">
+                    إغلاق
+                </button>
             </div>
+
         </div>
     </div>
 </div>
@@ -150,9 +155,9 @@
 <div class="modal fade" id="itemLifecycleModal" tabindex="-1" role="dialog" aria-labelledby="itemLifecycleModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-xl" role="document">
         <div class="modal-content">
-            <div class="modal-header bg-success text-white">
-                <h5 class="modal-title" id="itemLifecycleModalLabel">حياة المادة - Transaction History</h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+            <div class="modal-header" style="background-color:#27500A;">
+                <h5 class="modal-title" id="itemLifecycleModalLabel" style="color:#EAF3DE;">حياة المادة - Transaction History</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close" style="color:#000000;">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
@@ -215,7 +220,8 @@
                                     <th class="text-center">السعر القديم</th>
                                     <th class="text-center">فرق السعر</th>
                                     <th class="text-center">الإجمالي</th>
-                                    <th class="text-center">رقم الفاتورة </th>
+                                    <th class="text-center">رقم الفاتورة</th>
+                                    <th class="text-center">رقم الوصل</th>
                                     <th class="text-center">ملاحظات</th>
                                 </tr>
                             </thead>
@@ -226,7 +232,10 @@
                 <div id="lifecycleError" class="alert alert-danger" style="display:none;"></div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">إغلاق</button>
+                <button type="button" class="btn" data-dismiss="modal"
+                        style="background-color:#D3D1C7; color:#000000; border:none;">
+                    إغلاق
+                </button>
             </div>
         </div>
     </div>
@@ -621,10 +630,11 @@
                                         <td class="text-right">${item.ITM_NAME || ''}</td>
                                         <td class="text-center">${parseFloat(item.VDTT_QTY || 0).toFixed(3)}</td>
                                         <td class="text-center">${parseFloat(item.VDTT_PRICE || 0).toFixed(3)}</td>
-                                        <td class="text-center">${parseFloat(item.VDTT_Old_PRICE || 0).toFixed(3)}</td>
-                                        <td class="text-center">${parseFloat(item.VDTT_PRICE_difference || 0).toFixed(3)}</td>
-                                        <td class="text-center">${parseFloat(item.VDTT_TotalRow || 0).toFixed(3)}</td>
-                                        <td class="text-center">${item.VCHT_Branch_INVOICE_NO || ''}</td>
+                                        <td class="text-center">${parseFloat(item.VDTT_OLD_PRICE || 0).toFixed(3)}</td>
+                                        <td class="text-center">${parseFloat(item.VDTT_PRICE_DIFFERENCE || 0).toFixed(3)}</td>
+                                        <td class="text-center">${parseFloat(item.VDTT_TOTALROW || 0).toFixed(3)}</td>
+                                        <td class="text-center">${item.VCHT_BRANCH_INVOICE_NO || ''}</td>
+                                        <td class="text-center">${item.VCHT_BY || ''}</td>
                                         <td class="text-center">${item.VCHT_NOTES || ''}</td>
                                     </tr>`;
                                 });

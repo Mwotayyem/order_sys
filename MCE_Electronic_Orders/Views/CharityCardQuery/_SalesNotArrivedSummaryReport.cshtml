@@ -38,14 +38,14 @@
                                 <td class="text-center">@item.BranchNo</td>
                                 <td>@item.MarketName</td>
                                 <td class="text-center">@item.Count.ToString("N0")</td>
-                                <td class="text-end">@item.Total.ToString("N2")</td>
+                                <td class="text-end">@item.Total.ToString("N3")</td>
                             </tr>
                         }
                         
                         <tr class="table-danger fw-bold">
                             <td colspan="2" class="text-center">الإجمالي</td>
                             <td class="text-center">@totalCount.ToString("N0")</td>
-                            <td class="text-end">@totalAmount.ToString("N2")</td>
+                            <td class="text-end">@totalAmount.ToString("N3")</td>
                         </tr>
                     }
                     else

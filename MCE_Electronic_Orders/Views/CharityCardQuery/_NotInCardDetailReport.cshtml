@@ -38,15 +38,15 @@
                                 <td>@item.CompanyName</td>
                                 <td class="text-center">@item.BatchNo</td>
                                 <td class="text-center">@item.Serial</td>
-                                <td class="text-end">@item.Amount.ToString("N2")</td>
-                                <td class="text-end">@item.RemainingAmount.ToString("N2")</td>
+                                <td class="text-end">@item.Amount.ToString("N3")</td>
+                                <td class="text-end">@item.RemainingAmount.ToString("N3")</td>
                             </tr>
                         }
                         
                         <tr class="table-warning fw-bold">
                             <td colspan="3" class="text-center">الإجمالي</td>
-                            <td class="text-end">@totalAmount.ToString("N2")</td>
-                            <td class="text-end">@totalRemaining.ToString("N2")</td>
+                            <td class="text-end">@totalAmount.ToString("N3")</td>
+                            <td class="text-end">@totalRemaining.ToString("N3")</td>
                         </tr>
                     }
                     else

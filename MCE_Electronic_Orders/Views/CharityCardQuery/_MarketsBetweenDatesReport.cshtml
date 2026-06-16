@@ -36,13 +36,13 @@
                                 <td class="text-center">@item.MarketId</td>
                                 <td class="text-center">@item.AccountNo</td>
                                 <td>@item.MarketName</td>
-                                <td class="text-end">@item.Total.ToString("N2")</td>
+                                <td class="text-end">@item.Total.ToString("N3")</td>
                             </tr>
                         }
                         
                         <tr class="table-success fw-bold">
                             <td colspan="3" class="text-center">الإجمالي</td>
-                            <td class="text-end">@totalAmount.ToString("N2")</td>
+                            <td class="text-end">@totalAmount.ToString("N3")</td>
                         </tr>
                     }
                     else

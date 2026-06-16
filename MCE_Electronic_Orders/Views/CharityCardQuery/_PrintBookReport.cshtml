@@ -50,16 +50,16 @@
                             <tr>
                                 <td>@item.CompanyName</td>
                                 <td class="text-center">@item.BatchNo</td>
-                                <td class="text-end">@item.Amount.ToString("N2")</td>
+                                <td class="text-end">@item.Amount.ToString("N3")</td>
                                 <td class="text-center">@item.AmountCount.ToString("N0")</td>
-                                <td class="text-end">@item.Total.ToString("N2")</td>
+                                <td class="text-end">@item.Total.ToString("N3")</td>
                             </tr>
                         }
                         
                         <tr class="table-info fw-bold">
                             <td colspan="3" class="text-center">الإجمالي الكلي</td>
                             <td class="text-center">@grandCount.ToString("N0")</td>
-                            <td class="text-end">@grandTotal.ToString("N2")</td>
+                            <td class="text-end">@grandTotal.ToString("N3")</td>
                         </tr>
                     }
                     else
