@@ -1,0 +1,1000 @@
+@model MCE_Electronic_Orders.Models.MaterialEntryViewModel
+@{
+    ViewData["Title"] = "شاشة ادخال المواد";
+}
+
+<div class="material-page" dir="rtl">
+    <div class="material-header">
+        <div>
+            <h1>📦 شاشة إدخال المواد</h1>
+            <p class="material-subtitle">عبّئ الحقول التالية ثم اضغط زر «حفظ المادة» في الأسفل. الحقول التي عليها نجمة <strong class="req-star">*</strong> مطلوبة.</p>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Message))
+    {
+        <div class="material-alert @(Model.Result == 1 ? "ok" : "bad")">
+            <span class="alert-icon">@(Model.Result == 1 ? "✔" : "✖")</span>
+            <span>@Model.Message</span>
+        </div>
+    }
+
+    <form method="post" enctype="multipart/form-data" class="material-form" id="materialForm">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="material-validation"></div>
+
+        <section class="material-section section-basic">
+            <div class="section-title">
+                <span class="step-badge">1</span>
+                <span>بيانات المادة الأساسية</span>
+            </div>
+            <div class="material-grid">
+                <label>
+                    <span>رقم المادة</span>
+                    <input asp-for="ItemCode" class="material-input readonly-field" id="itemCode" maxlength="40" readonly />
+                    <small class="field-hint">يُنشأ تلقائياً بعد الحفظ — لا تكتب فيه شيئاً.</small>
+                </label>
+
+                <label>
+                    <span>نوع الإدخال <strong class="req-star">*</strong></span>
+                    <select asp-for="Group4" class="material-input" id="group4">
+                        <option value="1">كبسة كاش</option>
+                        <option value="2">مادة جديدة</option>
+                    </select>
+                    <small class="field-hint">اختر «مادة جديدة» إن لم تكن متأكداً.</small>
+                </label>
+
+                <div class="status-field">
+                    <span>الحالة <strong class="req-star">*</strong></span>
+                    <div class="radio-row">
+                        <label class="radio-pill">
+                            <input type="radio" asp-for="Status" value="1" />
+                            <span>✅ فعّال</span>
+                        </label>
+                        <label class="radio-pill">
+                            <input type="radio" asp-for="Status" value="2" />
+                            <span>⛔ غير فعّال</span>
+                        </label>
+                    </div>
+                    <small class="field-hint">المادة الجديدة عادةً تكون «فعّال».</small>
+                </div>
+
+                <label>
+                    <span>عدد الشرانك</span>
+                    <input asp-for="ItemDesce" class="material-input" id="ItemDesce" inputmode="numeric" />
+                    <small class="field-hint">عدد القطع داخل الكرتونة (رقم). اتركه فارغاً إن لم يلزم.</small>
+                </label>
+            </div>
+        </section>
+
+        <section class="material-section section-classification">
+            <div class="section-title">
+                <span class="step-badge">2</span>
+                <span>التصنيفات</span>
+            </div>
+            <p class="section-help">اختر من الأعلى للأسفل: كل قائمة تفتح القائمة التي تليها.</p>
+            <div class="material-grid">
+                <label>
+                    <span>تصنيف تجاري رئيسي</span>
+                    <select asp-for="MainGroup" asp-items="Model.MainGroups" class="material-input" id="mainGroup">
+                        <option value="">-- اختر --</option>
+                    </select>
+                </label>
+                <label>
+                    <span>تصنيف تجاري فرعي</span>
+                    <select asp-for="SubGroup" asp-items="Model.SubGroups" class="material-input" id="subGroup">
+                        <option value="">-- اختر --</option>
+                    </select>
+                    <small class="field-hint">يظهر بعد اختيار التصنيف الرئيسي.</small>
+                </label>
+                <label>
+                    <span>المستوى الأول</span>
+                    <select asp-for="Group1" asp-items="Model.Group1List" class="material-input" id="group1">
+                        <option value="">-- اختر --</option>
+                    </select>
+                </label>
+                <label>
+                    <span>المستوى الثاني</span>
+                    <select asp-for="Group2" asp-items="Model.Group2List" class="material-input" id="group2">
+                        <option value="">-- اختر --</option>
+                    </select>
+                    <small class="field-hint">يظهر بعد اختيار المستوى الأول.</small>
+                </label>
+                <label>
+                    <span>المستوى الثالث</span>
+                    <select asp-for="Group3" asp-items="Model.Group3List" class="material-input" id="group3">
+                        <option value="">-- اختر --</option>
+                    </select>
+                    <small class="field-hint">يظهر بعد اختيار المستوى الثاني.</small>
+                </label>
+            </div>
+        </section>
+
+        <section class="material-section section-specs">
+            <div class="section-title">
+                <span class="step-badge">3</span>
+                <span>المواصفات</span>
+            </div>
+            <p class="section-help">هذه المواصفات تُستخدم لتكوين اسم المادة تلقائياً في الأسفل.</p>
+            <div class="material-grid">
+                <label>
+                    <span>الماركة</span>
+                    <select asp-for="BrandCode" asp-items="Model.BrandCodes" class="material-input" id="brandCode">
+                        <option value="">-- اختر --</option>
+                    </select>
+                </label>
+                <label>
+                    <span>النكهة</span>
+                    <select asp-for="FalvorCode" asp-items="Model.FlavorCodes" class="material-input" id="falvorCode">
+                        <option value="">-- اختر --</option>
+                    </select>
+                </label>
+                <label>
+                    <span>بلد المنشأ</span>
+                    <select asp-for="CountryCode" asp-items="Model.CountryCodes" class="material-input" id="countryCode">
+                        <option value="">-- اختر --</option>
+                    </select>
+                </label>
+                <label>
+                    <span>وحدة الحجم</span>
+                    <select asp-for="VolumeCode" asp-items="Model.VolumeCodes" class="material-input" id="volumeCode">
+                        <option value="">-- اختر --</option>
+                    </select>
+                </label>
+                <label>
+                    <span>الحجم</span>
+                    <input asp-for="VolumeCapicity" class="material-input" id="volumeCapicity" inputmode="numeric" />
+                    <small class="field-hint">الرقم فقط (مثال: 500 لعبوة 500 مل).</small>
+                </label>
+                <label>
+                    <span>نوع التعبئة</span>
+                    <select asp-for="PackCode" asp-items="Model.PackCodes" class="material-input" id="packCode">
+                        <option value="">-- اختر --</option>
+                    </select>
+                </label>
+                <label>
+                    <span>وحدة الشراء</span>
+                    <select asp-for="PurchaseUnit" asp-items="Model.MeasurementCodes" class="material-input">
+                        <option value="">-- اختر --</option>
+                    </select>
+                </label>
+                <label>
+                    <span>وحدة الصرف</span>
+                    <select asp-for="IssueUnit" asp-items="Model.MeasurementCodes" class="material-input">
+                        <option value="">-- اختر --</option>
+                    </select>
+                </label>
+            </div>
+        </section>
+
+        <section class="material-section section-names">
+            <div class="section-title">
+                <span class="step-badge">4</span>
+                <span>أسماء المادة والباركود</span>
+            </div>
+            <div class="auto-name-note">
+                ✨ <strong>الاسم الكامل يتكوّن تلقائياً</strong> من المواصفات التي اخترتها في الأعلى. كلما غيّرت مواصفة، يتحدّث الاسم وحده.
+            </div>
+            <div class="material-grid names-grid">
+                <label class="wide-field">
+                    <span>الاسم الكامل (تلقائي)</span>
+                    <input asp-for="FullName" class="material-input readonly-field" id="fullName" maxlength="500" readonly />
+                    <small class="field-hint">يتكوّن وحده — لا حاجة للكتابة فيه.</small>
+                </label>
+                <label class="wide-field">
+                    <span>الاسم المختصر</span>
+                    <input asp-for="ShortName" class="material-input" id="shortName" maxlength="500" />
+                    <small class="field-hint">يُقترح تلقائياً، ويمكنك تعديله إن أردت.</small>
+                </label>
+                <label class="wide-field">
+                    <span>الباركودات</span>
+                    <textarea asp-for="Barcodes" class="material-input" id="barcodes" rows="3" placeholder="اكتب كل باركود في سطر منفصل (أو افصل بينها بفاصلة)"></textarea>
+                    <small class="field-hint">يمكن إضافة أكثر من باركود — كل واحد في سطر.</small>
+                </label>
+                <label>
+                    <span>كود نكهة المادة</span>
+                    <input asp-for="FlavCode" class="material-input" id="flavCode" />
+                    <small class="field-hint">عند إدخاله يُجلب الوصف تلقائياً.</small>
+                </label>
+                <label>
+                    <span>وصف نكهة المادة</span>
+                    <input asp-for="FlavDesc" class="material-input" id="flavDesc" />
+                </label>
+            </div>
+        </section>
+
+        <section class="material-section section-image">
+            <div class="section-title">
+                <span class="step-badge">5</span>
+                <span>صورة المادة <strong class="req-star">*</strong></span>
+            </div>
+            <p class="section-help">الصورة مطلوبة. اسحب الصورة إلى المربع، أو اضغط عليه لاختيار صورة من جهازك.</p>
+
+            <div class="image-uploader" id="imageDropZone">
+                <input asp-for="ItemImage" type="file" class="image-input-hidden" id="itemImage" accept="image/*" required />
+                <div class="image-placeholder" id="imagePlaceholder">
+                    <div class="image-icon">🖼️</div>
+                    <div class="image-text">اضغط هنا لاختيار صورة، أو اسحب الصورة وأفلتها هنا</div>
+                    <div class="image-subtext">الصيغ المسموحة: JPG / PNG — صورة واضحة للمادة</div>
+                </div>
+                <div class="image-preview-wrap" id="imagePreviewWrap" style="display:none;">
+                    <img id="imagePreview" src="" alt="معاينة الصورة" />
+                    <button type="button" class="image-remove-btn" id="imageRemoveBtn" title="إزالة الصورة">✖ إزالة الصورة</button>
+                </div>
+            </div>
+            <span asp-validation-for="ItemImage" class="field-error"></span>
+        </section>
+
+        <section class="material-section section-options">
+            <div class="section-title">
+                <span class="step-badge">6</span>
+                <span>خيارات إضافية</span>
+            </div>
+            <p class="section-help">يمكنك ترك هذه الخيارات على وضعها الافتراضي إن لم تكن متأكداً.</p>
+            <div class="option-row">
+                <label class="option-card">
+                    <span>عرض</span>
+                    <select asp-for="OfferCheck" class="material-input compact">
+                        <option value="2">لا</option>
+                        <option value="1">نعم</option>
+                    </select>
+                </label>
+                <label class="option-card">
+                    <span>مادة استثمار</span>
+                    <select asp-for="CheckInvest" class="material-input compact">
+                        <option value="0">لا</option>
+                        <option value="1">نعم</option>
+                    </select>
+                </label>
+                <label class="option-card">
+                    <span>تطبيق</span>
+                    <select asp-for="AppItem" class="material-input compact">
+                        <option value="0">لا</option>
+                        <option value="1">نعم</option>
+                    </select>
+                </label>
+                <label class="option-card">
+                    <span>حد البيع</span>
+                    <input asp-for="ItemMaxSale" class="material-input compact" inputmode="numeric" />
+                </label>
+            </div>
+        </section>
+
+        <div class="material-actions">
+            <button type="submit" class="primary-btn" id="saveBtn">💾 حفظ المادة</button>
+            <button type="button" class="secondary-btn" id="buildNames">🔄 إعادة تكوين الأسماء</button>
+        </div>
+        <p class="actions-hint">تأكد من تعبئة الحقول المطلوبة (التي عليها <strong class="req-star">*</strong>) قبل الضغط على «حفظ المادة».</p>
+    </form>
+
+    @if (Model.RecentItems?.Count > 0)
+    {
+        <section class="material-section recent-section">
+            <div class="section-title">
+                <span>🕑 المواد المُدخلة مؤخراً</span>
+            </div>
+            <table class="recent-table">
+                <thead>
+                    <tr>
+                        <th>رقم المادة</th>
+                        <th>الاسم الكامل</th>
+                        <th>الاسم المختصر</th>
+                        <th>الحالة</th>
+                        <th>الصورة</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.RecentItems)
+                    {
+                        <tr>
+                            <td>@item.ItemCode</td>
+                            <td>@item.FullName</td>
+                            <td>@item.ShortName</td>
+                            <td>
+                                @if (item.Status == 1)
+                                {
+                                    <span class="status-chip ok">فعّال</span>
+                                }
+                                else
+                                {
+                                    <span class="status-chip off">غير فعّال</span>
+                                }
+                            </td>
+                            <td>
+                                @if (item.HasImage)
+                                {
+                                    <a class="image-btn" href="javascript:void(0)" onclick="openImageModal('@Url.Action("Image", "MaterialEntry", new { itemCode = item.ItemCode })')">عرض الصورة</a>
+                                }
+                                else
+                                {
+                                    <span class="muted">لا توجد</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+    }
+</div>
+
+<!-- Modal for Image -->
+<div id="imageModal" class="modal-overlay" style="display:none;" onclick="closeImageModal()">
+    <div class="modal-content" onclick="event.stopPropagation()">
+        <span class="modal-close" onclick="closeImageModal()">&times;</span>
+        <img id="modalImage" src="" alt="صورة المادة" />
+    </div>
+</div>
+
+<script>
+    const emptyOption = '<option value="">-- اختر --</option>';
+
+    function selectedText(id) {
+        const el = document.getElementById(id);
+        if (!el || !el.value) return "";
+        return el.options[el.selectedIndex].text.trim();
+    }
+
+    function setOptions(selectId, rows) {
+        const select = document.getElementById(selectId);
+        select.innerHTML = emptyOption;
+        rows.forEach(row => {
+            const option = document.createElement("option");
+            option.value = row.value;
+            option.textContent = row.text;
+            select.appendChild(option);
+        });
+    }
+
+    async function loadOptions(url, selectId) {
+        const response = await fetch(url);
+        if (!response.ok) return;
+        setOptions(selectId, await response.json());
+    }
+
+    function buildNames() {
+        const subGroup = selectedText("subGroup");
+        const group2 = selectedText("group2");
+        const group3 = selectedText("group3");
+        const brand = selectedText("brandCode");
+        const flavor = selectedText("falvorCode");
+        const country = selectedText("countryCode");
+        const volume = selectedText("volumeCode");
+        const pack = selectedText("packCode");
+        const capicity = document.getElementById("volumeCapicity").value.trim();
+        const itemDesce = Number(document.getElementById("ItemDesce").value || "0");
+
+        const full = [subGroup, brand, flavor, capicity, volume, pack, country].filter(Boolean).join(" ");
+        const shortBase = [group3, brand, flavor, group2, capicity, volume].filter(Boolean).join(" ");
+        const short = itemDesce > 1 ? `${shortBase} * ${itemDesce} شرنك` : shortBase;
+
+        if (full) document.getElementById("fullName").value = full;
+        if (shortBase && !document.getElementById("shortName").value.trim()) {
+            document.getElementById("shortName").value = short;
+        }
+    }
+
+    document.getElementById("mainGroup").addEventListener("change", function () {
+        document.getElementById("subGroup").innerHTML = emptyOption;
+        if (this.value) loadOptions(`/MaterialEntry/GetSubGroups?mainGroup=${encodeURIComponent(this.value)}`, "subGroup");
+    });
+
+    document.getElementById("group1").addEventListener("change", function () {
+        document.getElementById("group2").innerHTML = emptyOption;
+        document.getElementById("group3").innerHTML = emptyOption;
+        if (this.value) loadOptions(`/MaterialEntry/GetGroup2?group1=${encodeURIComponent(this.value)}`, "group2");
+    });
+
+    document.getElementById("group2").addEventListener("change", function () {
+        document.getElementById("group3").innerHTML = emptyOption;
+        if (this.value) loadOptions(`/MaterialEntry/GetGroup3?group2=${encodeURIComponent(this.value)}`, "group3");
+    });
+
+    document.getElementById("flavCode").addEventListener("change", async function () {
+        if (!this.value) return;
+        const response = await fetch(`/MaterialEntry/GetFlavorMasterDesc?flavCode=${encodeURIComponent(this.value)}`);
+        if (!response.ok) return;
+        const data = await response.json();
+        if (data.text) document.getElementById("flavDesc").value = data.text;
+    });
+
+    document.getElementById("buildNames").addEventListener("click", buildNames);
+    ["subGroup", "group2", "group3", "brandCode", "falvorCode", "countryCode", "volumeCode", "packCode", "volumeCapicity", "ItemDesce"]
+        .forEach(id => document.getElementById(id)?.addEventListener("change", buildNames));
+
+    /* ===== صورة المادة: معاينة + سحب وإفلات ===== */
+    (function () {
+        const dropZone = document.getElementById("imageDropZone");
+        const input = document.getElementById("itemImage");
+        const placeholder = document.getElementById("imagePlaceholder");
+        const previewWrap = document.getElementById("imagePreviewWrap");
+        const previewImg = document.getElementById("imagePreview");
+        const removeBtn = document.getElementById("imageRemoveBtn");
+
+        function showPreview(file) {
+            if (!file || !file.type.startsWith("image/")) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                previewImg.src = e.target.result;
+                placeholder.style.display = "none";
+                previewWrap.style.display = "flex";
+                dropZone.classList.add("has-image");
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearImage() {
+            input.value = "";
+            previewImg.src = "";
+            previewWrap.style.display = "none";
+            placeholder.style.display = "flex";
+            dropZone.classList.remove("has-image");
+        }
+
+        // الضغط على المربع يفتح اختيار الملف (إلا عند الضغط على زر الإزالة)
+        dropZone.addEventListener("click", function (e) {
+            if (e.target === removeBtn || removeBtn.contains(e.target)) return;
+            input.click();
+        });
+
+        input.addEventListener("change", function () {
+            if (this.files && this.files[0]) showPreview(this.files[0]);
+        });
+
+        removeBtn.addEventListener("click", function (e) {
+            e.stopPropagation();
+            clearImage();
+        });
+
+        // السحب والإفلات
+        ["dragenter", "dragover"].forEach(evt =>
+            dropZone.addEventListener(evt, e => {
+                e.preventDefault();
+                dropZone.classList.add("drag-over");
+            }));
+
+        ["dragleave", "drop"].forEach(evt =>
+            dropZone.addEventListener(evt, e => {
+                e.preventDefault();
+                dropZone.classList.remove("drag-over");
+            }));
+
+        dropZone.addEventListener("drop", function (e) {
+            const file = e.dataTransfer.files && e.dataTransfer.files[0];
+            if (file && file.type.startsWith("image/")) {
+                input.files = e.dataTransfer.files;
+                showPreview(file);
+            }
+        });
+    })();
+
+    /* تكوين الأسماء تلقائياً عند فتح الصفحة لو فيها قيم محفوظة */
+    document.addEventListener("DOMContentLoaded", buildNames);
+
+    function openImageModal(url) {
+        document.getElementById('modalImage').src = url;
+        document.getElementById('imageModal').style.display = 'flex';
+    }
+
+    function closeImageModal() {
+        document.getElementById('imageModal').style.display = 'none';
+        document.getElementById('modalImage').src = '';
+    }
+</script>
+
+<style>
+    .container {
+        max-width: 100% !important;
+        width: 100% !important;
+    }
+
+    .material-page {
+        width: min(1500px, 100%);
+        margin: 0 auto;
+        padding: 22px;
+        color: #1f2937;
+        font-family: 'Segoe UI', Tahoma, sans-serif;
+        font-size: 1.05rem;
+    }
+
+    .material-header {
+        border-bottom: 2px solid #d7dde8;
+        padding-bottom: 16px;
+        margin-bottom: 20px;
+    }
+
+        .material-header h1 {
+            font-size: 2rem;
+            margin: 0 0 6px;
+            color: #173b3f;
+            font-weight: 800;
+        }
+
+    .material-subtitle {
+        margin: 0;
+        color: #475569;
+        font-size: 1.05rem;
+        font-weight: 600;
+    }
+
+    .req-star {
+        color: #dc2626;
+        font-size: 1.1em;
+    }
+
+    .material-section {
+        border: 1px solid #d7dde8;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 18px;
+    }
+
+    .section-basic { background: #f8fbff; }
+    .section-classification { background: #f7fcf8; }
+    .section-specs { background: #fffaf3; }
+    .section-names { background: #fbf8ff; }
+    .section-image { background: #f3f9ff; }
+    .section-options { background: #f8fafc; }
+    .recent-section { background: #ffffff; }
+
+    .section-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 12px;
+        color: #173b3f;
+        font-weight: 800;
+        font-size: 1.25rem;
+    }
+
+    .step-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #17614f;
+        color: #fff;
+        font-size: 1.1rem;
+        font-weight: 800;
+        flex: 0 0 auto;
+    }
+
+    .section-help {
+        margin: -4px 0 14px;
+        color: #5b6b7b;
+        font-size: .98rem;
+        font-weight: 600;
+    }
+
+    .material-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(200px, 1fr));
+        gap: 18px;
+        align-items: start;
+    }
+
+    .names-grid {
+        grid-template-columns: repeat(3, minmax(240px, 1fr));
+    }
+
+    .wide-field {
+        grid-column: span 2;
+    }
+
+    label,
+    .status-field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-weight: 700;
+        min-width: 0;
+    }
+
+        label > span,
+        .status-field > span {
+            font-size: 1.05rem;
+            color: #1f2937;
+        }
+
+    .field-hint {
+        font-weight: 600;
+        font-size: .82rem;
+        color: #64748b;
+        line-height: 1.4;
+    }
+
+    .material-input {
+        min-height: 46px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 10px 12px;
+        width: 100%;
+        background: #fff;
+        font-size: 1.02rem;
+        transition: border-color .15s, box-shadow .15s;
+    }
+
+        .material-input:focus {
+            outline: none;
+            border-color: #17614f;
+            box-shadow: 0 0 0 3px rgba(23, 97, 79, .15);
+        }
+
+    textarea.material-input {
+        min-height: 90px;
+        resize: vertical;
+    }
+
+    .readonly-field {
+        background: #eef2f7;
+        color: #334155;
+        cursor: not-allowed;
+    }
+
+    .radio-row,
+    .option-row {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .radio-pill {
+        flex-direction: row;
+        align-items: center;
+        gap: 8px;
+        background: #fff;
+        border: 2px solid #cbd5e1;
+        border-radius: 10px;
+        padding: 10px 16px;
+        min-height: 46px;
+        cursor: pointer;
+        font-size: 1.05rem;
+    }
+
+        .radio-pill:has(input:checked) {
+            border-color: #17614f;
+            background: #ecfdf5;
+        }
+
+    .auto-name-note {
+        background: #f3e8ff;
+        border: 1px solid #d8b4fe;
+        color: #6b21a8;
+        border-radius: 8px;
+        padding: 12px 14px;
+        margin-bottom: 16px;
+        font-weight: 600;
+        font-size: 1rem;
+    }
+
+    .option-card {
+        background: #fff;
+        border: 1px solid #d8e1ec;
+        border-radius: 10px;
+        padding: 14px;
+        min-width: 180px;
+        flex: 1;
+    }
+
+    .compact {
+        max-width: 100%;
+    }
+
+    /* ===== صورة المادة ===== */
+    .image-uploader {
+        border: 3px dashed #93c5fd;
+        border-radius: 12px;
+        background: #fff;
+        padding: 24px;
+        text-align: center;
+        cursor: pointer;
+        transition: border-color .15s, background .15s;
+        min-height: 180px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+        .image-uploader:hover {
+            border-color: #2563eb;
+            background: #f0f7ff;
+        }
+
+        .image-uploader.drag-over {
+            border-color: #16a34a;
+            background: #ecfdf5;
+        }
+
+        .image-uploader.has-image {
+            border-style: solid;
+            border-color: #16a34a;
+        }
+
+    .image-input-hidden {
+        display: none;
+    }
+
+    .image-placeholder {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        color: #475569;
+    }
+
+    .image-icon {
+        font-size: 3rem;
+    }
+
+    .image-text {
+        font-size: 1.15rem;
+        font-weight: 800;
+        color: #1d4ed8;
+    }
+
+    .image-subtext {
+        font-size: .9rem;
+        color: #64748b;
+        font-weight: 600;
+    }
+
+    .image-preview-wrap {
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+    }
+
+        .image-preview-wrap img {
+            max-width: 100%;
+            max-height: 260px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,.12);
+            object-fit: contain;
+        }
+
+    .image-remove-btn {
+        background: #fee2e2;
+        color: #b91c1c;
+        border: 1px solid #fca5a5;
+        border-radius: 8px;
+        padding: 8px 16px;
+        font-weight: 800;
+        font-size: 1rem;
+        cursor: pointer;
+    }
+
+        .image-remove-btn:hover {
+            background: #fecaca;
+        }
+
+    .material-actions {
+        display: flex;
+        gap: 12px;
+        margin: 22px 0 6px;
+        flex-wrap: wrap;
+    }
+
+    .primary-btn,
+    .secondary-btn,
+    .image-btn {
+        border: 0;
+        border-radius: 10px;
+        padding: 14px 28px;
+        font-weight: 800;
+        font-size: 1.15rem;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-block;
+    }
+
+    .primary-btn {
+        background: #17614f;
+        color: #fff;
+        box-shadow: 0 3px 8px rgba(23, 97, 79, .25);
+    }
+
+        .primary-btn:hover {
+            background: #124d3f;
+        }
+
+    .secondary-btn {
+        background: #475569;
+        color: #fff;
+        font-size: 1.05rem;
+        padding: 14px 22px;
+    }
+
+        .secondary-btn:hover {
+            background: #334155;
+        }
+
+    .image-btn {
+        background: #e0f2fe;
+        color: #075985;
+        padding: 7px 14px;
+        font-size: .95rem;
+    }
+
+    .actions-hint {
+        margin: 4px 0 0;
+        color: #64748b;
+        font-weight: 600;
+        font-size: .95rem;
+    }
+
+    .material-alert,
+    .material-validation {
+        border-radius: 10px;
+        padding: 14px 16px;
+        margin-bottom: 16px;
+        font-weight: 800;
+        font-size: 1.1rem;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .alert-icon {
+        font-size: 1.4rem;
+        flex: 0 0 auto;
+    }
+
+        .material-alert.ok {
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #86efac;
+        }
+
+        .material-alert.bad,
+        .material-validation {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+        }
+
+    .field-error {
+        color: #991b1b;
+        font-size: .95rem;
+        font-weight: 700;
+        display: block;
+        margin-top: 6px;
+    }
+
+    .recent-table {
+        width: 100%;
+        border-collapse: collapse;
+        background: #fff;
+    }
+
+        .recent-table th,
+        .recent-table td {
+            border-bottom: 1px solid #e5e7eb;
+            padding: 12px;
+            text-align: right;
+            vertical-align: middle;
+        }
+
+        .recent-table th {
+            background: #173b3f;
+            color: #fff;
+            font-size: 1.02rem;
+        }
+
+    .status-chip {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 999px;
+        font-weight: 800;
+        font-size: .9rem;
+    }
+
+        .status-chip.ok {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status-chip.off {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+    .muted {
+        color: #64748b;
+    }
+
+    @@media (max-width: 1100px) {
+        .material-grid,
+        .names-grid {
+            grid-template-columns: repeat(2, minmax(220px, 1fr));
+        }
+    }
+
+    @@media (max-width: 700px) {
+        .material-page {
+            padding: 14px;
+        }
+
+        .material-grid,
+        .names-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .wide-field {
+            grid-column: span 1;
+        }
+
+        .option-row {
+            flex-direction: column;
+        }
+
+        .material-actions .primary-btn,
+        .material-actions .secondary-btn {
+            width: 100%;
+            text-align: center;
+        }
+    }
+
+    /* Modal Styles */
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.6);
+        z-index: 9999;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        backdrop-filter: blur(4px);
+    }
+
+    .modal-content {
+        position: relative;
+        background: #fff;
+        padding: 10px;
+        border-radius: 12px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        max-width: 90%;
+        max-height: 90%;
+        width: fit-content;
+        height: fit-content;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .modal-content img {
+        display: block;
+        max-width: 100%;
+        max-height: 80vh;
+        border-radius: 8px;
+        object-fit: contain;
+    }
+
+    .modal-close {
+        position: absolute;
+        top: -15px;
+        right: -15px;
+        background: #ef4444;
+        color: #fff;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 24px;
+        font-weight: bold;
+        cursor: pointer;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        transition: background 0.2s;
+    }
+
+    .modal-close:hover {
+        background: #dc2626;
+    }
+</style>

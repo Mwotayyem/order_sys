@@ -73,6 +73,7 @@ namespace MCE_Electronic_Orders.Helpers
                 { "admin", "صلاحيات المدير (جميع الشاشات)" },
 
                 // إدارة المواد
+                { "material_entry", "شاشة ادخال المواد" },
                 { "enter_materials", "شاشة إدخال المواد" },
                 { "attach_images", "إرفاق الصور" },
                 { "edit_prices", "شاشة تعديل السعر" },
