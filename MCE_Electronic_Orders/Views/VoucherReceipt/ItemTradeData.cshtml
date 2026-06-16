@@ -602,9 +602,14 @@
                 $('#lifecycleContent').hide();
                 $('#lifecycleError').hide();
 
+                // عرض مؤشرات تحميل (Spinner) للمعلومات الإضافية التي قد تستغرق وقتاً طويلاً
+                $('#lastSaleDate').html('<i class="fa fa-spinner fa-spin text-warning"></i>');
+                $('#totalSales').html('<i class="fa fa-spinner fa-spin text-success"></i>');
+
                 // إذا لم يتم تحديد سنة، نستخدم السنة الحالية
                 if (!year) year = new Date().getFullYear();
 
+                // 1. جلب البيانات الرئيسية لحركات المادة وتاريخ أول استلام (سريع جداً)
                 $.ajax({
                     url: '@Url.Action("GetItemLifecycle", "VoucherReceipt")',
                     type: 'GET',
@@ -614,9 +619,7 @@
                         $('#lifecycleLoading').hide();
 
                         if (res.success) {
-                             $('#firstReceivedDate').text(res.firstReceivedDate || '-');
-                            $('#lastSaleDate').text(res.lastSaleDate || '-');
-                            $('#totalSales').text(parseFloat(res.totalSales || 0).toFixed(3));
+                            $('#firstReceivedDate').text(res.firstReceivedDate || '-');
 
                             if (res.data && res.data.length > 0) {
                                 var tbody = '';
@@ -650,8 +653,45 @@
                         }
                     },
                     error: function (xhr, status, err) {
-                        $('#lifecycleLoading').hide();
-                        $('#lifecycleError').text('فشل جلب البيانات: ' + (err || status)).show();
+                         $('#lifecycleLoading').hide();
+                         $('#lifecycleError').text('فشل جلب البيانات: ' + (err || status)).show();
+                    }
+                });
+
+                // 2. جلب تاريخ آخر بيع وإجمالي المبيعات بشكل منفصل وغير متزامن لتفادي تعليق الشاشة
+                loadAdditionalLifecycleInfo(itemCode);
+            }
+
+            function loadAdditionalLifecycleInfo(itemCode) {
+                $.ajax({
+                    url: '@Url.Action("GetItemAdditionalLifecycleInfo", "VoucherReceipt")',
+                    type: 'GET',
+                    data: { itemCode: itemCode },
+                    timeout: 10000, // مهلة 10 ثوانٍ في AJAX أيضاً
+                    success: function (res) {
+                        if (res.success) {
+                            // تحديث تاريخ آخر بيع
+                            if (res.lastSaleSuccess && res.lastSaleDate) {
+                                $('#lastSaleDate').text(res.lastSaleDate);
+                            } else {
+                                $('#lastSaleDate').html('<span class="text-danger fw-bold">لا يوجد بيانات</span>');
+                            }
+
+                            // تحديث إجمالي المبيعات
+                            if (res.salesSuccess && res.totalSales !== null) {
+                                $('#totalSales').text(parseFloat(res.totalSales).toFixed(3));
+                            } else {
+                                $('#totalSales').html('<span class="text-danger fw-bold">لا يوجد بيانات</span>');
+                            }
+                        } else {
+                            $('#lastSaleDate').html('<span class="text-danger fw-bold">لا يوجد بيانات</span>');
+                            $('#totalSales').html('<span class="text-danger fw-bold">لا يوجد بيانات</span>');
+                        }
+                    },
+                    error: function () {
+                        // في حال حدوث timeout أو أي خطأ اتصال
+                        $('#lastSaleDate').html('<span class="text-danger fw-bold">لا يوجد بيانات</span>');
+                        $('#totalSales').html('<span class="text-danger fw-bold">لا يوجد بيانات</span>');
                     }
                 });
             }
