@@ -233,13 +233,13 @@ namespace MCE_Electronic_Orders.Controllers
                 int groupCount = SafeOracleInt(pGroupCount.Value);
 
                 // ✅ رسالة تشخيص تظهر أنواع القيم الفعلية القادمة من Oracle
-                TempData["DebugInfo"] =
-                    $"🔍 [DEBUG] أنواع القيم من Oracle:\n" +
-                    $"  p_message      → Type: {rawMessage}      | Value: '{message}'\n" +
-                    $"  p_rows_inserted→ Type: {rawRowsInserted} | Value: {rowsInserted}\n" +
-                    $"  p_diff_before  → Type: {pDiffBefore.Value?.GetType().Name ?? "null"} | Value: {diffBefore}\n" +
-                    $"  p_diff_after   → Type: {pDiffAfter.Value?.GetType().Name ?? "null"} | Value: {diffAfter}\n" +
-                    $"  p_group_count  → Type: {pGroupCount.Value?.GetType().Name ?? "null"} | Value: {groupCount}";
+                //TempData["DebugInfo"] =
+                //    $"🔍 [DEBUG] أنواع القيم من Oracle:\n" +
+                //    $"  p_message      → Type: {rawMessage}      | Value: '{message}'\n" +
+                //    $"  p_rows_inserted→ Type: {rawRowsInserted} | Value: {rowsInserted}\n" +
+                //    $"  p_diff_before  → Type: {pDiffBefore.Value?.GetType().Name ?? "null"} | Value: {diffBefore}\n" +
+                //    $"  p_diff_after   → Type: {pDiffAfter.Value?.GetType().Name ?? "null"} | Value: {diffAfter}\n" +
+                //    $"  p_group_count  → Type: {pGroupCount.Value?.GetType().Name ?? "null"} | Value: {groupCount}";
 
                 // ✅ استدعاء RunNotEquale_Voucher حسب الحالة
                 if (message == "NO_NEW_WITH_DIFF")
@@ -425,18 +425,37 @@ namespace MCE_Electronic_Orders.Controllers
 
                         // 3. فحص تطابق المبالغ
                         string checkSumSql = $@"
-                    SELECT COUNT(*) 
-                    FROM (
-                        SELECT t.HIS_VOUCHER,
-                               SUM(t.HIS_TOT_PRICE) AS TARGET_TOTAL,
-                               SUM(s.HIS_TOT_PRICE) AS SOURCE_TOTAL
-                        FROM ORION.IN_HIST_TRAN t
-                        JOIN ARMYINV.HIST_TRAN@Commdiv s ON t.HIS_VOUCHER = s.HIS_VOUCHER
-                        WHERE t.HIS_VOUCHER = '{voucher}'
-                          AND (s.HIS_UNIT = {unit} OR s.HIS_STORE = {unit})
-                        GROUP BY t.HIS_VOUCHER
-                        HAVING SUM(t.HIS_TOT_PRICE) <> SUM(s.HIS_TOT_PRICE)
-                    )";
+SELECT COUNT(*)
+FROM (
+    SELECT
+        NVL(o.HIS_STNO, a.HIS_STNO) AS ITEM_NO,
+        NVL(o.TOTAL_PRICE, 0) AS ORION_TOTAL,
+        NVL(a.TOTAL_PRICE, 0) AS ARMYINV_TOTAL
+    FROM
+    (
+        SELECT
+            HIS_STNO,
+            ROUND(SUM(HIS_TOT_PRICE), 2) TOTAL_PRICE
+        FROM ORION.IN_HIST_TRAN
+        WHERE HIS_VOUCHER = '{voucher}'
+        GROUP BY HIS_STNO
+    ) o
+    FULL OUTER JOIN
+    (
+        SELECT
+            HIS_STNO,
+            ROUND(SUM(HIS_TOT_PRICE), 2) TOTAL_PRICE
+        FROM ARMYINV.HIST_TRAN@Commdiv
+        WHERE HIS_VOUCHER = '{voucher}'
+          AND (HIS_UNIT = {unit} OR HIS_STORE = {unit})
+        GROUP BY HIS_STNO
+    ) a
+        ON o.HIS_STNO = a.HIS_STNO
+    WHERE ABS(
+            NVL(o.TOTAL_PRICE,0)
+          - NVL(a.TOTAL_PRICE,0)
+          ) > 0.01
+)";
 
                         int notEqual = GetScalarValueSafe<int>(checkSumSql, _dynamicConnOrion);
 
@@ -3674,15 +3693,18 @@ WHERE ROWNUM <= {limit}";
         // 📌 دالة جلب تاريخ حركات المادة (حياة المادة) - مطابقة لـ TransQuery في IN_FrmItems.vb
         [HttpGet]
 
-        public async Task<IActionResult> GetItemLifecycle(string itemCode, string vchType = null)
+        public async Task<IActionResult> GetItemLifecycle(string itemCode, string vchType = null, int? year = null)
         {
             try
             {
+
+
                 // التحقق من إدخال رمز المادة
                 if (string.IsNullOrWhiteSpace(itemCode))
                 {
                     return Json(new { success = false, message = "الرجاء تحديد المادة" });
                 }
+
 
                 // جلب المستخدم الحالي
                 AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
@@ -3702,39 +3724,47 @@ WHERE ROWNUM <= {limit}";
                     return Json(new { success = false, message = $"لم يتم العثور على IP للفرع {branchId}" });
                 }
 
-                // الاستعلام الرئيسي
+                // تحديد السنة الحالية إذا لم يتم تمريرها
+                int currentYear = year ?? DateTime.Now.Year;
+
+                // تحويل رقم الفرع (عكس التحويل) ليناسب قاعدة البيانات
+                string actualBranchNo = branchId;
+                actualBranchNo = GetActualBranchNo(branchId);
+
+                // الاستعلام الرئيسي - مطابق تماماً للكود في VB.NET
                 string sql = @"
-            SELECT 
-                H.VCHT_TYPE,
-                H.VCHT_SERIAL,
-                H.VCHT_STATUS,
-                H.VCHT_CURRENTDATE,
-                H.VCHT_NOTES,
-                H.VCHT_BY,
-                S.SVS_DESCR,
-                D.VDTT_ITMCODE,
-                I.ITM_NAME,
-                D.VDTT_QTY,
-                D.VDTT_PRICE,
-                D.VDTT_Old_PRICE,
-                D.VDTT_PRICE_difference,
-                D.VDTT_TotalRow,
-                H.VCHT_TELEGRAM,
-                V.VCH_DESCR,
-                H.VCHT_INVOICE_DATE,
-                H.VCHT_Branch_INVOICE_NO,
-                D.VDTT_Current_UPC,
-                D.VDTT_New_UPC
-            FROM IN_VCHHDR_TRANS H
-            INNER JOIN SYS_VCHSTATUS S ON H.VCHT_STATUS = S.SVS_NUMBER
-            INNER JOIN IN_VCHDTL_TRANS D ON 
-                H.VCHT_TYPE = D.VDTT_TYPE AND
-                H.VCHT_YEAR = D.VDTT_YEAR AND
-                H.VCHT_SERIAL = D.VDTT_NUMBER AND
-                H.VCHT_BRANCHNO = D.VDTT_BRANCHNO
-            INNER JOIN IN_ITEMS I ON D.VDTT_ITMCODE = I.ITM_CODE
-            INNER JOIN IN_VCHTYPE V ON H.VCHT_TYPE = V.VCH_CODE
-            WHERE D.VDTT_ITMCODE = :itemCode";
+                    SELECT 
+                        H.VCHT_TYPE,
+                        H.VCHT_SERIAL,
+                        H.VCHT_STATUS,
+                        H.VCHT_CURRENTDATE,
+                        H.VCHT_NOTES,
+                        H.VCHT_BY,
+                        S.SVS_DESCR,
+                        D.VDTT_ITMCODE,
+                        I.ITM_NAME,
+                        D.VDTT_QTY,
+                        D.VDTT_PRICE,
+                        D.VDTT_Old_PRICE,
+                        D.VDTT_PRICE_difference,
+                        D.VDTT_TotalRow,
+                        H.VCHT_TELEGRAM,
+                        V.VCH_DESCR,
+                        H.VCHT_INVOICE_DATE,
+                        H.VCHT_Branch_INVOICE_NO,
+                        D.VDTT_Current_UPC,
+                        D.VDTT_New_UPC
+                    FROM IN_VCHHDR_TRANS H
+                    INNER JOIN SYS_VCHSTATUS S ON H.VCHT_STATUS = S.SVS_NUMBER
+                    INNER JOIN IN_VCHDTL_TRANS D ON 
+                        H.VCHT_TYPE = D.VDTT_TYPE AND
+                        H.VCHT_YEAR = D.VDTT_YEAR AND
+                        H.VCHT_SERIAL = D.VDTT_NUMBER AND
+                        H.VCHT_BRANCHNO = D.VDTT_BRANCHNO
+                    INNER JOIN IN_ITEMS I ON D.VDTT_ITMCODE = I.ITM_CODE
+                    INNER JOIN IN_VCHTYPE V ON H.VCHT_TYPE = V.VCH_CODE
+                    WHERE D.VDTT_ITMCODE = :itemCode 
+                      AND H.VCHT_YEAR = :year";
 
                 // إضافة فلتر نوع الفاتورة إذا تم تحديده
                 if (!string.IsNullOrEmpty(vchType))
@@ -3752,6 +3782,7 @@ WHERE ROWNUM <= {limit}";
                     using (var cmd = new OracleCommand(sql, conn))
                     {
                         cmd.Parameters.Add("itemCode", OracleDbType.Varchar2).Value = itemCode;
+                        cmd.Parameters.Add("year", OracleDbType.Int32).Value = currentYear;
 
                         if (!string.IsNullOrEmpty(vchType))
                         {
@@ -3762,6 +3793,24 @@ WHERE ROWNUM <= {limit}";
                         {
                             adapter.Fill(dt);
                         }
+                    }
+                }
+
+                // حساب معلومات إضافية (مطابق لـ VB.NET)
+                string firstReceivedDate = "";
+
+                // جلب تاريخ أول استلام (VCHT_TYPE='008' AND VCHT_STATUS in(1,2))
+                if (dt.Rows.Count > 0)
+                {
+                    var firstReceived = dt.AsEnumerable()
+                        .Where(r => r["VCHT_TYPE"].ToString() == "008" &&
+                                   (r["VCHT_STATUS"].ToString() == "1" || r["VCHT_STATUS"].ToString() == "2"))
+                        .OrderBy(r => r["VCHT_CURRENTDATE"])
+                        .FirstOrDefault();
+
+                    if (firstReceived != null)
+                    {
+                        firstReceivedDate = Convert.ToDateTime(firstReceived["VCHT_CURRENTDATE"]).ToString("dd/MM/yyyy");
                     }
                 }
 
@@ -3784,7 +3833,10 @@ WHERE ROWNUM <= {limit}";
                     {
                         success = true,
                         data = lifecycleData,
-                        count = dt.Rows.Count
+                        count = dt.Rows.Count,
+                        firstReceivedDate = firstReceivedDate,
+                        lastSaleDate = "",
+                        totalSales = 0
                     });
                 }
                 else
@@ -3792,9 +3844,132 @@ WHERE ROWNUM <= {limit}";
                     return Json(new
                     {
                         success = false,
-                        message = "لا توجد حركات لهذه المادة"
+                        message = "لا توجد حركات لهذه المادة",
+                        firstReceivedDate = firstReceivedDate,
+                        lastSaleDate = "",
+                        totalSales = 0
                     });
                 }
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = $"خطأ: {ex.Message}" });
+            }
+        }
+
+        // 📌 دالة جلب معلومات إضافية عن المادة (تاريخ آخر بيع وكمية المبيعات) بشكل منفصل لتفادي الـ Timeout
+        [HttpGet]
+        public async Task<IActionResult> GetItemAdditionalLifecycleInfo(string itemCode)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(itemCode))
+                {
+                    return Json(new { success = false, message = "الرجاء تحديد المادة" });
+                }
+
+                AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+                if (currentUser == null)
+                    return Json(new { success = false, message = "المستخدم غير مسجل الدخول" });
+
+                string branchId = currentUser.BRANCHID;
+                string marketIp = GetMarketIpAddress(branchId);
+                if (string.IsNullOrEmpty(marketIp))
+                {
+                    return Json(new { success = false, message = $"لم يتم العثور على IP للفرع {branchId}" });
+                }
+
+                string dynamicConnOrion = BuildDynamicConnectionString(marketIp);
+                string actualBranchNo = GetActualBranchNo(branchId);
+
+                string lastSaleDate = "";
+                double totalSales = 0;
+                bool lastSaleSuccess = false;
+                bool salesSuccess = false;
+
+                // 1. جلب آخر تاريخ بيع من POS مع مهلة زمنية قصيرة (8 ثواني) لتفادي تعليق الصفحة
+                string lastSaleSql = @"
+                    SELECT MAX(R.CurDateTime) 
+                    FROM IN_POSRECEIPT R
+                    INNER JOIN IN_POSRECEIPTDTL D ON 
+                        R.CURYear = D.CURYear AND
+                        R.BranchNo = D.BranchNo AND
+                        R.POSNO = D.POSNO AND
+                        R.RECEIPTno = D.RECEIPTno
+                    WHERE R.POS_Status IN (1,2) 
+                      AND R.receiptType = 1 
+                      AND D.itemno = :itemCode";
+
+                try
+                {
+                    using (var conn = new OracleConnection(dynamicConnOrion))
+                    {
+                        await conn.OpenAsync();
+                        using (var cmd = new OracleCommand(lastSaleSql, conn))
+                        {
+                            cmd.CommandTimeout = 8; // مهلة قصيرة
+                            cmd.Parameters.Add("itemCode", OracleDbType.Varchar2).Value = itemCode;
+                            var result = await cmd.ExecuteScalarAsync();
+                            if (result != null && result != DBNull.Value)
+                            {
+                                lastSaleDate = Convert.ToDateTime(result).ToString("dd/MM/yyyy");
+                            }
+                            lastSaleSuccess = true; // تمت العملية بنجاح (حتى لو لم تكن هناك بيانات)
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    // فشل أو timeout
+                    Console.WriteLine($"Error or Timeout in lastSaleSql: {ex.Message}");
+                }
+
+                // 2. جلب كمية المبيعات والمرتجعات
+                string salesSql = @"
+                    SELECT 
+                        NVL(IB_ITEM_SALESQTY, 0) AS SalesQty,
+                        NVL(IB_ITEM_RETURNQTY, 0) AS ReturnQty
+                    FROM IN_BRANCH_ITEMS 
+                    WHERE IB_ITEM = :itemCode 
+                      AND IB_BRANCHNO = :branchNo";
+
+                try
+                {
+                    using (var conn = new OracleConnection(dynamicConnOrion))
+                    {
+                        await conn.OpenAsync();
+                        using (var cmd = new OracleCommand(salesSql, conn))
+                        {
+                            cmd.CommandTimeout = 5;
+                            cmd.Parameters.Add("itemCode", OracleDbType.Varchar2).Value = itemCode;
+                            cmd.Parameters.Add("branchNo", OracleDbType.Varchar2).Value = actualBranchNo;
+
+                            using (var reader = await cmd.ExecuteReaderAsync())
+                            {
+                                if (await reader.ReadAsync())
+                                {
+                                    double salesQty = reader.IsDBNull(0) ? 0 : Convert.ToDouble(reader[0]);
+                                    double returnQty = reader.IsDBNull(1) ? 0 : Convert.ToDouble(reader[1]);
+                                    totalSales = salesQty - returnQty;
+                                    salesSuccess = true;
+                                }
+                            }
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error or Timeout in salesSql: {ex.Message}");
+                }
+
+                return Json(new
+                {
+                    success = true,
+                    lastSaleDate = lastSaleSuccess && !string.IsNullOrEmpty(lastSaleDate) ? lastSaleDate : null,
+                    totalSales = salesSuccess ? (double?)totalSales : null,
+                    lastSaleSuccess = lastSaleSuccess && !string.IsNullOrEmpty(lastSaleDate),
+                    salesSuccess = salesSuccess
+                });
             }
             catch (Exception ex)
             {
