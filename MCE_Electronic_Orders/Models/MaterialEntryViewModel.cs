@@ -88,6 +88,8 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "صورة المادة")]
         public IFormFile ItemImage { get; set; }
 
+        public bool IsEditMode { get; set; }
+
         public int? Result { get; set; }
         public string Message { get; set; }
 

@@ -9,6 +9,14 @@
             <h1>📦 شاشة إدخال المواد</h1>
             <p class="material-subtitle">عبّئ الحقول التالية ثم اضغط زر «حفظ المادة» في الأسفل. الحقول التي عليها نجمة <strong class="req-star">*</strong> مطلوبة.</p>
         </div>
+        <div class="mode-toggle-wrap">
+            <span class="mode-label" id="modeLabel">وضع: إضافة مادة جديدة</span>
+            <label class="mode-switch" title="فعّل هذا الخيار لتعديل مادة موجودة">
+                <input type="checkbox" id="editModeToggle" />
+                <span class="mode-slider"></span>
+                <span class="mode-switch-text">✏️ وضع التعديل</span>
+            </label>
+        </div>
     </div>
 
     @if (!string.IsNullOrWhiteSpace(Model.Message))
@@ -21,7 +29,12 @@
 
     <form method="post" enctype="multipart/form-data" class="material-form" id="materialForm">
         @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="IsEditMode" id="isEditMode" />
         <div asp-validation-summary="ModelOnly" class="material-validation"></div>
+
+        <div class="edit-banner" id="editBanner" style="display:none;">
+            🛠️ <strong>أنت الآن في وضع التعديل.</strong> اكتب رقم المادة في الحقل المخصص ثم اضغط «جلب البيانات» لتعبئة الحقول تلقائياً، عدّل ما تريد، ثم اضغط «حفظ المادة».
+        </div>
 
         <section class="material-section section-basic">
             <div class="section-title">
@@ -31,8 +44,11 @@
             <div class="material-grid">
                 <label>
                     <span>رقم المادة</span>
-                    <input asp-for="ItemCode" class="material-input readonly-field" id="itemCode" maxlength="40" readonly />
-                    <small class="field-hint">يُنشأ تلقائياً بعد الحفظ — لا تكتب فيه شيئاً.</small>
+                    <div class="item-code-row">
+                        <input asp-for="ItemCode" class="material-input readonly-field" id="itemCode" maxlength="40" readonly inputmode="numeric" />
+                        <button type="button" class="fetch-btn" id="fetchItemBtn" style="display:none;">🔍 جلب البيانات</button>
+                    </div>
+                    <small class="field-hint" id="itemCodeHint">يُنشأ تلقائياً بعد الحفظ — لا تكتب فيه شيئاً.</small>
                 </label>
 
                 <label>
@@ -206,9 +222,9 @@
         <section class="material-section section-image">
             <div class="section-title">
                 <span class="step-badge">5</span>
-                <span>صورة المادة <strong class="req-star">*</strong></span>
+                <span>صورة المادة <strong class="req-star" id="imageReqStar">*</strong></span>
             </div>
-            <p class="section-help">الصورة مطلوبة. اسحب الصورة إلى المربع، أو اضغط عليه لاختيار صورة من جهازك.</p>
+            <p class="section-help" id="imageHelp">الصورة مطلوبة. اسحب الصورة إلى المربع، أو اضغط عليه لاختيار صورة من جهازك.</p>
 
             <div class="image-uploader" id="imageDropZone">
                 <input asp-for="ItemImage" type="file" class="image-input-hidden" id="itemImage" accept="image/*" required />
@@ -471,6 +487,151 @@
     /* تكوين الأسماء تلقائياً عند فتح الصفحة لو فيها قيم محفوظة */
     document.addEventListener("DOMContentLoaded", buildNames);
 
+    /* ===== وضع التعديل: فتح حقل رقم المادة + جلب البيانات وتعبئة الحقول ===== */
+    (function () {
+        const toggle = document.getElementById("editModeToggle");
+        const isEditModeInput = document.getElementById("isEditMode");
+        const itemCodeInput = document.getElementById("itemCode");
+        const fetchBtn = document.getElementById("fetchItemBtn");
+        const itemCodeHint = document.getElementById("itemCodeHint");
+        const editBanner = document.getElementById("editBanner");
+        const modeLabel = document.getElementById("modeLabel");
+        const imageInput = document.getElementById("itemImage");
+        const imageReqStar = document.getElementById("imageReqStar");
+        const imageHelp = document.getElementById("imageHelp");
+
+        function setValue(id, value) {
+            const el = document.getElementById(id);
+            if (el) el.value = (value === null || value === undefined) ? "" : value;
+        }
+
+        function applyEditMode(on) {
+            isEditModeInput.value = on ? "true" : "false";
+            editBanner.style.display = on ? "block" : "none";
+            fetchBtn.style.display = on ? "inline-block" : "none";
+            modeLabel.textContent = on ? "وضع: تعديل مادة موجودة" : "وضع: إضافة مادة جديدة";
+
+            if (on) {
+                // فتح حقل رقم المادة للكتابة
+                itemCodeInput.readOnly = false;
+                itemCodeInput.classList.remove("readonly-field");
+                itemCodeInput.classList.add("editable-highlight");
+                itemCodeHint.textContent = "اكتب رقم المادة التي تريد تعديلها ثم اضغط «جلب البيانات».";
+                // الصورة تصبح اختيارية في وضع التعديل
+                imageInput.required = false;
+                if (imageReqStar) imageReqStar.style.display = "none";
+                if (imageHelp) imageHelp.textContent = "اختياري في التعديل — ارفع صورة جديدة فقط إن أردت استبدال الصورة الحالية.";
+            } else {
+                itemCodeInput.readOnly = true;
+                itemCodeInput.classList.add("readonly-field");
+                itemCodeInput.classList.remove("editable-highlight");
+                itemCodeInput.value = "";
+                itemCodeHint.textContent = "يُنشأ تلقائياً بعد الحفظ — لا تكتب فيه شيئاً.";
+                imageInput.required = true;
+                if (imageReqStar) imageReqStar.style.display = "";
+                if (imageHelp) imageHelp.textContent = "الصورة مطلوبة. اسحب الصورة إلى المربع، أو اضغط عليه لاختيار صورة من جهازك.";
+            }
+        }
+
+        toggle.addEventListener("change", function () {
+            applyEditMode(this.checked);
+        });
+
+        // تعبئة قائمة منسدلة مترابطة ثم تحديد قيمتها (لأن الخيارات تُحمّل عبر AJAX)
+        async function loadAndSelect(url, selectId, value) {
+            await loadOptions(url, selectId);
+            setValue(selectId, value);
+        }
+
+        async function fetchItem() {
+            const code = itemCodeInput.value.trim();
+            if (!code) {
+                alert("يرجى كتابة رقم المادة أولاً.");
+                return;
+            }
+
+            fetchBtn.disabled = true;
+            fetchBtn.textContent = "...جاري الجلب";
+
+            try {
+                const response = await fetch(`/MaterialEntry/GetItem?itemCode=${encodeURIComponent(code)}`);
+                const data = await response.json();
+
+                if (!data || !data.item || data.item.found === false) {
+                    alert((data && data.message) ? data.message : "رقم المادة غير موجود.");
+                    return;
+                }
+
+                const it = data.item;
+
+                // الحقول البسيطة
+                setValue("itemCode", it.itemCode);
+                setValue("ItemDesce", it.itemDesce);
+                setValue("volumeCapicity", it.volumeCapicity);
+                setValue("fullName", it.fullName);
+                setValue("shortName", it.shortName);
+                setValue("flavCode", data.flavCode);
+                setValue("flavDesc", data.flavDesc);
+                setValue("barcodes", data.barcodes);
+                setValue("ItemMaxSale", it.itemMaxSale);
+
+                // القوائم المنسدلة المستقلة
+                setValue("brandCode", it.brandCode);
+                setValue("falvorCode", it.falvorCode);
+                setValue("countryCode", it.countryCode);
+                setValue("volumeCode", it.volumeCode);
+                setValue("packCode", it.packCode);
+                setValue("PurchaseUnit", it.purchaseUnit);
+                setValue("IssueUnit", it.issueUnit);
+
+                // خيارات بقيم افتراضية
+                setValue("OfferCheck", it.offerCheck);
+                setValue("CheckInvest", it.checkInvest);
+                setValue("AppItem", it.appItem);
+
+                // الحالة (radio)
+                const statusRadio = document.querySelector(`input[name="Status"][value="${it.status}"]`);
+                if (statusRadio) statusRadio.checked = true;
+
+                // القوائم المترابطة: نحمّل القائمة التابعة أولاً ثم نحدّد القيمة
+                setValue("mainGroup", it.mainGroup);
+                setValue("group1", it.group1);
+
+                await loadAndSelect(`/MaterialEntry/GetSubGroups?mainGroup=${encodeURIComponent(it.mainGroup)}`, "subGroup", it.subGroup);
+                await loadAndSelect(`/MaterialEntry/GetGroup2?group1=${encodeURIComponent(it.group1)}`, "group2", it.group2);
+                await loadAndSelect(`/MaterialEntry/GetGroup3?group2=${encodeURIComponent(it.group2)}`, "group3", it.group3);
+
+                itemCodeHint.textContent = "تم جلب بيانات المادة. عدّل ما تريد ثم اضغط «حفظ المادة».";
+            } catch (e) {
+                alert("حدث خطأ أثناء جلب البيانات. تأكد من رقم المادة وحاول مرة أخرى.");
+            } finally {
+                fetchBtn.disabled = false;
+                fetchBtn.textContent = "🔍 جلب البيانات";
+            }
+        }
+
+        fetchBtn.addEventListener("click", fetchItem);
+
+        // الضغط على Enter داخل حقل رقم المادة (في وضع التعديل) يجلب البيانات
+        itemCodeInput.addEventListener("keydown", function (e) {
+            if (e.key === "Enter" && !itemCodeInput.readOnly) {
+                e.preventDefault();
+                fetchItem();
+            }
+        });
+
+        // استعادة وضع التعديل بعد عودة الصفحة من الحفظ (POST)
+        const startedInEditMode = "@(Model.IsEditMode ? "true" : "false")" === "true";
+        if (startedInEditMode) {
+            toggle.checked = true;
+            applyEditMode(true);
+            // إبقاء رقم المادة المعدَّلة ظاهراً (لا نمسحه)
+            if (itemCodeInput.value) {
+                itemCodeHint.textContent = "تم حفظ التعديل. يمكنك جلب مادة أخرى أو الرجوع لوضع الإضافة.";
+            }
+        }
+    })();
+
     function openImageModal(url) {
         document.getElementById('modalImage').src = url;
         document.getElementById('imageModal').style.display = 'flex';
@@ -501,6 +662,127 @@
         border-bottom: 2px solid #d7dde8;
         padding-bottom: 16px;
         margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+
+    .mode-toggle-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 6px;
+    }
+
+    .mode-label {
+        font-size: .9rem;
+        font-weight: 700;
+        color: #475569;
+    }
+
+    .mode-switch {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        cursor: pointer;
+        background: #fff;
+        border: 2px solid #cbd5e1;
+        border-radius: 999px;
+        padding: 8px 16px;
+        font-weight: 800;
+        color: #334155;
+        user-select: none;
+    }
+
+        .mode-switch input {
+            display: none;
+        }
+
+    .mode-slider {
+        position: relative;
+        width: 46px;
+        height: 24px;
+        background: #cbd5e1;
+        border-radius: 999px;
+        transition: background .2s;
+        flex: 0 0 auto;
+    }
+
+        .mode-slider::before {
+            content: "";
+            position: absolute;
+            top: 3px;
+            right: 3px;
+            width: 18px;
+            height: 18px;
+            background: #fff;
+            border-radius: 50%;
+            transition: transform .2s;
+            box-shadow: 0 1px 3px rgba(0,0,0,.3);
+        }
+
+    .mode-switch input:checked ~ .mode-slider {
+        background: #d97706;
+    }
+
+        .mode-switch input:checked ~ .mode-slider::before {
+            transform: translateX(-22px);
+        }
+
+    .mode-switch input:checked ~ .mode-switch-text {
+        color: #b45309;
+    }
+
+    .edit-banner {
+        background: #fff7ed;
+        border: 1px solid #fdba74;
+        color: #9a3412;
+        border-radius: 10px;
+        padding: 14px 16px;
+        margin-bottom: 16px;
+        font-weight: 600;
+        font-size: 1.02rem;
+    }
+
+    .item-code-row {
+        display: flex;
+        gap: 8px;
+        align-items: stretch;
+    }
+
+        .item-code-row .material-input {
+            flex: 1;
+        }
+
+    .fetch-btn {
+        background: #d97706;
+        color: #fff;
+        border: 0;
+        border-radius: 8px;
+        padding: 0 16px;
+        font-weight: 800;
+        font-size: .98rem;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+        .fetch-btn:hover {
+            background: #b45309;
+        }
+
+        .fetch-btn:disabled {
+            opacity: .6;
+            cursor: default;
+        }
+
+    .editable-highlight {
+        background: #fffbeb !important;
+        border-color: #d97706 !important;
+        color: #1f2937 !important;
+        cursor: text !important;
+        font-weight: 800;
     }
 
         .material-header h1 {

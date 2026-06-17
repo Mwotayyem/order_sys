@@ -41,7 +41,9 @@ namespace MCE_Electronic_Orders.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Index(MaterialEntryViewModel vm)
         {
-            if (vm.ItemImage == null || vm.ItemImage.Length == 0)
+            // الصورة مطلوبة فقط عند إضافة مادة جديدة. في وضع التعديل تبقى اختيارية
+            // (إن لم يرفع المستخدم صورة جديدة تبقى الصورة القديمة كما هي).
+            if (!vm.IsEditMode && (vm.ItemImage == null || vm.ItemImage.Length == 0))
             {
                 ModelState.AddModelError(nameof(vm.ItemImage), "صورة المادة مطلوبة");
             }
@@ -94,6 +96,122 @@ namespace MCE_Electronic_Orders.Controllers
             }
 
             return File((byte[])value, "image/jpeg");
+        }
+
+        [HttpGet]
+        public IActionResult GetItem(string itemCode)
+        {
+            if (string.IsNullOrWhiteSpace(itemCode))
+            {
+                return Json(new { found = false, message = "يرجى إدخال رقم المادة" });
+            }
+
+            itemCode = itemCode.Trim();
+
+            using var con = new OracleConnection(_configuration.GetConnectionString("DefaultConnection"));
+            con.Open();
+
+            object item = null;
+            using (var cmd = con.CreateCommand())
+            {
+                cmd.BindByName = true;
+                cmd.CommandText = @"
+                    SELECT ITEM_CODE, MAIN_GROUP, SUB_GROUP,
+                           GROUP_1, GROUP_2, GROUP_3,
+                           BRAND_CODE, FALVOR_CODE, COUNTRY_CODE,
+                           VOLUME_CODE, VOLUME_CAPICITY, PACK_CODE,
+                           PURCHASE_UNIT, ISSUE_UNIT, ITEM_DESCE,
+                           FULL_NAME, SHORT_NAME, STATUS,
+                           OFFER_CHECK, CHECK_INVEST, APP_ITEM, ITEM_MAX_SALE,
+                           CASE WHEN IMG IS NULL THEN 0 ELSE 1 END AS HAS_IMAGE
+                      FROM COMMDIV.ITEMS
+                     WHERE ITEM_CODE = :itemCode";
+                cmd.Parameters.Add("itemCode", OracleDbType.Varchar2).Value = itemCode;
+
+                using var reader = cmd.ExecuteReader();
+                if (!reader.Read())
+                {
+                    return Json(new { found = false, message = "رقم المادة غير موجود" });
+                }
+
+                decimal? Num(string col) => reader[col] == DBNull.Value ? (decimal?)null : Convert.ToDecimal(reader[col]);
+                string Str(string col) => reader[col] == DBNull.Value ? null : reader[col].ToString();
+
+                item = new
+                {
+                    found = true,
+                    itemCode = Str("ITEM_CODE"),
+                    mainGroup = Num("MAIN_GROUP"),
+                    subGroup = Num("SUB_GROUP"),
+                    group1 = Num("GROUP_1"),
+                    group2 = Num("GROUP_2"),
+                    group3 = Num("GROUP_3"),
+                    brandCode = Num("BRAND_CODE"),
+                    falvorCode = Num("FALVOR_CODE"),
+                    countryCode = Num("COUNTRY_CODE"),
+                    volumeCode = Num("VOLUME_CODE"),
+                    volumeCapicity = Num("VOLUME_CAPICITY"),
+                    packCode = Num("PACK_CODE"),
+                    purchaseUnit = Num("PURCHASE_UNIT"),
+                    issueUnit = Num("ISSUE_UNIT"),
+                    itemDesce = Str("ITEM_DESCE"),
+                    fullName = Str("FULL_NAME"),
+                    shortName = Str("SHORT_NAME"),
+                    status = Num("STATUS"),
+                    offerCheck = Num("OFFER_CHECK"),
+                    checkInvest = Num("CHECK_INVEST"),
+                    appItem = Num("APP_ITEM"),
+                    itemMaxSale = Num("ITEM_MAX_SALE"),
+                    hasImage = Convert.ToInt32(reader["HAS_IMAGE"]) == 1
+                };
+            }
+
+            string flavCode = null;
+            string flavDesc = null;
+            using (var cmd = con.CreateCommand())
+            {
+                cmd.BindByName = true;
+                cmd.CommandText = @"
+                    SELECT ITEM_MASTER_CODE, ITEM_DESC
+                      FROM COMMDIV.ITEM_MASTER
+                     WHERE ITEM_CODE = :itemCode
+                       AND ROWNUM = 1";
+                cmd.Parameters.Add("itemCode", OracleDbType.Varchar2).Value = itemCode;
+                using var reader = cmd.ExecuteReader();
+                if (reader.Read())
+                {
+                    flavCode = reader["ITEM_MASTER_CODE"] == DBNull.Value ? null : reader["ITEM_MASTER_CODE"].ToString();
+                    flavDesc = reader["ITEM_DESC"] == DBNull.Value ? null : reader["ITEM_DESC"].ToString();
+                }
+            }
+
+            var barcodes = new List<string>();
+            using (var cmd = con.CreateCommand())
+            {
+                cmd.BindByName = true;
+                cmd.CommandText = @"
+                    SELECT BARCODE
+                      FROM COMMDIV.ITEM_BARCODE
+                     WHERE ITEM_CODE = :itemCode
+                     ORDER BY BARCODE";
+                cmd.Parameters.Add("itemCode", OracleDbType.Varchar2).Value = itemCode;
+                using var reader = cmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    if (reader["BARCODE"] != DBNull.Value)
+                    {
+                        barcodes.Add(reader["BARCODE"].ToString());
+                    }
+                }
+            }
+
+            return Json(new
+            {
+                item,
+                flavCode,
+                flavDesc,
+                barcodes = string.Join("\n", barcodes)
+            });
         }
 
         [HttpGet]
@@ -159,7 +277,10 @@ namespace MCE_Electronic_Orders.Controllers
 
         private async Task SaveByProcedureAsync(MaterialEntryViewModel vm)
         {
-            var imageBytes = await ReadImageAsync(vm.ItemImage);
+            // في وضع التعديل قد لا يرفع المستخدم صورة جديدة، فنبقي الصورة القديمة.
+            var imageBytes = (vm.ItemImage != null && vm.ItemImage.Length > 0)
+                ? await ReadImageAsync(vm.ItemImage)
+                : null;
             var connectionString = _configuration.GetConnectionString("DefaultConnection");
             using var con = new OracleConnection(connectionString);
             await con.OpenAsync();
@@ -225,7 +346,9 @@ namespace MCE_Electronic_Orders.Controllers
                     await updateCmd.ExecuteNonQueryAsync();
                 }
 
-                vm.Message = $"تم حفظ المادة الجديدة بنجاح  رقم المادة: {vm.ItemCode} اسم المادة: {vm.FullName}";
+                vm.Message = vm.IsEditMode
+                    ? $"تم تعديل المادة بنجاح  رقم المادة: {vm.ItemCode} اسم المادة: {vm.FullName}"
+                    : $"تم حفظ المادة الجديدة بنجاح  رقم المادة: {vm.ItemCode} اسم المادة: {vm.FullName}";
             }
             else
             {
