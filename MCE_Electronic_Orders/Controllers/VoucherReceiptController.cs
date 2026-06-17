@@ -3796,23 +3796,8 @@ WHERE ROWNUM <= {limit}";
                     }
                 }
 
-                // حساب معلومات إضافية (مطابق لـ VB.NET)
+                // حساب معلومات إضافية (تم نقل حساب أول استلام إلى دالة GetItemAdditionalLifecycleInfo)
                 string firstReceivedDate = "";
-
-                // جلب تاريخ أول استلام (VCHT_TYPE='008' AND VCHT_STATUS in(1,2))
-                if (dt.Rows.Count > 0)
-                {
-                    var firstReceived = dt.AsEnumerable()
-                        .Where(r => r["VCHT_TYPE"].ToString() == "008" &&
-                                   (r["VCHT_STATUS"].ToString() == "1" || r["VCHT_STATUS"].ToString() == "2"))
-                        .OrderBy(r => r["VCHT_CURRENTDATE"])
-                        .FirstOrDefault();
-
-                    if (firstReceived != null)
-                    {
-                        firstReceivedDate = Convert.ToDateTime(firstReceived["VCHT_CURRENTDATE"]).ToString("dd/MM/yyyy");
-                    }
-                }
 
                 // إرجاع البيانات بصيغة JSON
                 if (dt.Rows.Count > 0)
@@ -3882,8 +3867,10 @@ WHERE ROWNUM <= {limit}";
                 string dynamicConnOrion = BuildDynamicConnectionString(marketIp);
                 string actualBranchNo = GetActualBranchNo(branchId);
 
+                string firstReceivedDate = "";
                 string lastSaleDate = "";
                 double totalSales = 0;
+                bool firstReceivedSuccess = false;
                 bool lastSaleSuccess = false;
                 bool salesSuccess = false;
 
@@ -3962,11 +3949,49 @@ WHERE ROWNUM <= {limit}";
                     Console.WriteLine($"Error or Timeout in salesSql: {ex.Message}");
                 }
 
+                // 3. جلب تاريخ أول استلام من قاعدة بيانات الفرع
+                string firstReceivedSql = @"
+                    SELECT MIN(H.VCHT_CURRENTDATE)
+                    FROM IN_VCHHDR_TRANS H
+                    INNER JOIN IN_VCHDTL_TRANS D ON 
+                        H.VCHT_TYPE = D.VDTT_TYPE AND
+                        H.VCHT_YEAR = D.VDTT_YEAR AND
+                        H.VCHT_SERIAL = D.VDTT_NUMBER AND
+                        H.VCHT_BRANCHNO = D.VDTT_BRANCHNO
+                    WHERE H.VCHT_TYPE = '008'
+                      AND H.VCHT_STATUS IN ('1', '2')
+                      AND D.VDTT_ITMCODE = :itemCode";
+
+                try
+                {
+                    using (var conn = new OracleConnection(dynamicConnOrion))
+                    {
+                        await conn.OpenAsync();
+                        using (var cmd = new OracleCommand(firstReceivedSql, conn))
+                        {
+                            cmd.CommandTimeout = 8;
+                            cmd.Parameters.Add("itemCode", OracleDbType.Varchar2).Value = itemCode;
+                            var result = await cmd.ExecuteScalarAsync();
+                            if (result != null && result != DBNull.Value)
+                            {
+                                firstReceivedDate = Convert.ToDateTime(result).ToString("dd/MM/yyyy");
+                            }
+                            firstReceivedSuccess = true;
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error or Timeout in firstReceivedSql: {ex.Message}");
+                }
+
                 return Json(new
                 {
                     success = true,
+                    firstReceivedDate = firstReceivedSuccess && !string.IsNullOrEmpty(firstReceivedDate) ? firstReceivedDate : null,
                     lastSaleDate = lastSaleSuccess && !string.IsNullOrEmpty(lastSaleDate) ? lastSaleDate : null,
                     totalSales = salesSuccess ? (double?)totalSales : null,
+                    firstReceivedSuccess = firstReceivedSuccess && !string.IsNullOrEmpty(firstReceivedDate),
                     lastSaleSuccess = lastSaleSuccess && !string.IsNullOrEmpty(lastSaleDate),
                     salesSuccess = salesSuccess
                 });

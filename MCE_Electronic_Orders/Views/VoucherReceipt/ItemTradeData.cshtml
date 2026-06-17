@@ -293,6 +293,7 @@
                 $.ajax({
                     url: '@Url.Action("GetItemDetails", "VoucherReceipt")',
                     type: 'GET',
+                    global: false,
                     data: { itemCode: code },
                     timeout: 5000,
                     success: function (res) {
@@ -375,6 +376,7 @@
                     ajax: {
                         url: '@Url.Action("GetItemsListServerSide", "VoucherReceipt")',
                         type: 'GET',
+                        global: false,
                         data: function (d) {
                             return {
                                 draw: d.draw,
@@ -478,6 +480,7 @@
                 $.ajax({
                     url: '@Url.Action("GetItemTradeData", "VoucherReceipt")',
                     type: 'GET',
+                    global: false,
                     data: { barcode: barcode },
                     success: function (res) {
                         $('#loadingSpinner').hide();
@@ -639,13 +642,11 @@
                 $.ajax({
                     url: '@Url.Action("GetItemLifecycle", "VoucherReceipt")',
                     type: 'GET',
+                    global: false,
                     data: { itemCode: itemCode, year: year },
                     timeout: 20000,
                     success: function (res) {
                         if (res.success) {
-                            // تحديث تاريخ أول استلام
-                            $('#firstReceivedDate').text(res.firstReceivedDate || '-');
-
                             if (res.data && res.data.length > 0) {
                                 var tbody = '';
                                 res.data.forEach(function(item) {
@@ -692,10 +693,18 @@
                 $.ajax({
                     url: '@Url.Action("GetItemAdditionalLifecycleInfo", "VoucherReceipt")',
                     type: 'GET',
+                    global: false,
                     data: { itemCode: itemCode },
                     timeout: 10000, // مهلة 10 ثوانٍ في AJAX أيضاً
                     success: function (res) {
                         if (res.success) {
+                            // تحديث تاريخ أول استلام
+                            if (res.firstReceivedSuccess && res.firstReceivedDate) {
+                                $('#firstReceivedDate').text(res.firstReceivedDate);
+                            } else {
+                                $('#firstReceivedDate').html('<span class="text-danger fw-bold">لا يوجد بيانات</span>');
+                            }
+
                             // تحديث تاريخ آخر بيع
                             if (res.lastSaleSuccess && res.lastSaleDate) {
                                 $('#lastSaleDate').text(res.lastSaleDate);
@@ -710,12 +719,14 @@
                                 $('#totalSales').html('<span class="text-danger fw-bold">لا يوجد بيانات</span>');
                             }
                         } else {
+                            $('#firstReceivedDate').html('<span class="text-danger fw-bold">لا يوجد بيانات</span>');
                             $('#lastSaleDate').html('<span class="text-danger fw-bold">لا يوجد بيانات</span>');
                             $('#totalSales').html('<span class="text-danger fw-bold">لا يوجد بيانات</span>');
                         }
                     },
                     error: function () {
                         // في حال حدوث timeout أو أي خطأ اتصال
+                        $('#firstReceivedDate').html('<span class="text-danger fw-bold">لا يوجد بيانات</span>');
                         $('#lastSaleDate').html('<span class="text-danger fw-bold">لا يوجد بيانات</span>');
                         $('#totalSales').html('<span class="text-danger fw-bold">لا يوجد بيانات</span>');
                     }
