@@ -953,6 +953,23 @@
                             </li>
                         }
 
+                        @if (User.Identity.IsAuthenticated && (User.IsInRole("admin") ))
+                        {
+                            <li class="nav-item dropdown DDL">
+                                <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownVoucherReceipt" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                    تحليل العروض 
+                                </a>
+                                <div class="dropdown-menu" aria-labelledby="navbarDropdownVoucherReceipt">
+                                    <!-- عرض إيصالات الفواتير -->
+                                    @if (User.IsInRole("admin") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="Ai" asp-action="Index">     تحليل الصور   </a>
+                                    }
+
+                                </div>
+                            </li>
+                        }
+
                     </ul>
 
 

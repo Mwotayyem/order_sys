@@ -602,19 +602,20 @@
                 $('#lifecycleContent').hide();
                 $('#lifecycleError').hide();
 
-                // عرض مؤشرات تحميل (Spinner) للمعلومات الإضافية التي قد تستغرق وقتاً طويلاً
-                $('#lastSaleDate').html('<i class="fa fa-spinner fa-spin text-warning"></i>');
-                $('#totalSales').html('<i class="fa fa-spinner fa-spin text-success"></i>');
+                // إعادة تعيين المعلومات الإضافية إلى الافتراضي (بدون spinner - ستظهر بعد الجدول)
+                $('#firstReceivedDate').text('-');
+                $('#lastSaleDate').text('-');
+                $('#totalSales').text('0');
 
                 // إذا لم يتم تحديد سنة، نستخدم السنة الحالية
                 if (!year) year = new Date().getFullYear();
 
-                // 1. جلب البيانات الرئيسية لحركات المادة وتاريخ أول استلام (سريع جداً)
+                // 1. جلب البيانات الرئيسية لحركات المادة (الـ spinner يشتغل فقط هنا)
                 $.ajax({
                     url: '@Url.Action("GetItemLifecycle", "VoucherReceipt")',
                     type: 'GET',
                     data: { itemCode: itemCode, year: year },
-                    timeout: 20000, // زيادة الوقت المستقطع للبيانات الكبيرة
+                    timeout: 20000,
                     success: function (res) {
                         $('#lifecycleLoading').hide();
 
@@ -647,6 +648,13 @@
                                 $('#lifecycleTable tbody').html('<tr><td colspan="12" class="text-center">لا توجد حركات لهذه السنة</td></tr>');
                                 $('#lifecycleContent').show();
                             }
+
+                            // 2. بعد ظهور الجدول، جلب المعلومات الإضافية في الخلفية
+                            // (تاريخ آخر بيع وإجمالي المبيعات) بدون spinner
+                            $('#lastSaleDate').html('<i class="fa fa-spinner fa-spin text-warning"></i>');
+                            $('#totalSales').html('<i class="fa fa-spinner fa-spin text-success"></i>');
+                            loadAdditionalLifecycleInfo(itemCode);
+
                         } else {
                              $('#lifecycleContent').hide();
                              $('#lifecycleError').text(res.message || 'حدث خطأ غير معروف').show();
@@ -657,9 +665,6 @@
                          $('#lifecycleError').text('فشل جلب البيانات: ' + (err || status)).show();
                     }
                 });
-
-                // 2. جلب تاريخ آخر بيع وإجمالي المبيعات بشكل منفصل وغير متزامن لتفادي تعليق الشاشة
-                loadAdditionalLifecycleInfo(itemCode);
             }
 
             function loadAdditionalLifecycleInfo(itemCode) {
