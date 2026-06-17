@@ -27,16 +27,11 @@ CREATE OR REPLACE PROCEDURE COMMDIV.SP_SAVE_ITEM_FROM_FORM_DEV (
     p_group_4         IN     NUMBER,
     p_flav_code       IN     VARCHAR2,
     p_flav_desc       IN     VARCHAR2,
-    p_img_blob        IN     BLOB,
     p_result          OUT    NUMBER,
     p_msg             OUT    VARCHAR2
 ) AS
-    v_user        COMMDIV.APP_USERS.U_USER_NAME%TYPE;
     v_exists      NUMBER;
     v_operation   VARCHAR2(1);
-    v_barcodes    VARCHAR2(1500);
-    v_barcode     VARCHAR2(100);
-    v_idx         PLS_INTEGER := 1;
 
     PROCEDURE require_value(p_ok BOOLEAN, p_message VARCHAR2) IS
     BEGIN
@@ -86,15 +81,6 @@ BEGIN
     p_result := 0;
     p_msg := NULL;
 
-    SELECT U_USER_NAME
-      INTO v_user
-      FROM COMMDIV.APP_USERS
-     WHERE U_USER_NAME = UPPER(NVL(p_user_name, 'COMMDIV'));
-
-    IF v_user IN ('USER67', 'USER96') AND NVL(p_check_invest, 0) <> 1 THEN
-        RAISE_APPLICATION_ERROR(-20002, 'يرجى تفعيلها كمادة استثمار');
-    END IF;
-
     IF p_item_code IS NULL THEN
         SELECT COMMDIV.ITEMS_SEQ_1.NEXTVAL
           INTO p_item_code
@@ -119,13 +105,7 @@ BEGIN
     require_value(p_issue_unit IS NOT NULL, 'وحدة الصرف مطلوبة');
     require_value(TRIM(p_full_name) IS NOT NULL, 'الاسم الكامل مطلوب');
     require_value(TRIM(p_short_name) IS NOT NULL, 'الاسم المختصر مطلوب');
-    require_value(p_img_blob IS NOT NULL, 'صورة المادة مطلوبة');
     require_value(REGEXP_COUNT(TRIM(p_short_name), ' ') >= 2, 'الاسم المختصر يجب أن يحتوي على ثلاث كلمات على الأقل');
-
-    v_barcodes := REPLACE(REPLACE(REPLACE(NVL(p_barcodes, ''), CHR(13), ','), CHR(10), ','), '.', ',');
-    IF NVL(p_group_4, 2) = 1 THEN
-        require_value(TRIM(v_barcodes) IS NOT NULL, 'الباركود مطلوب في كبسة كاش');
-    END IF;
 
     validate_lookup('ITEM_MAIN_GROUP_CODES', 'C_CODE', p_main_group, 'التصنيف التجاري الرئيسي غير موجود');
     validate_lookup('ITEM_SUB_GROUP_CODES', 'C_CODE', p_sub_group, 'التصنيف التجاري الفرعي غير موجود');
@@ -199,8 +179,7 @@ BEGIN
                OFFER_CHECK = NVL(p_offer_check, 2),
                CHECK_INVEST = NVL(p_check_invest, 0),
                APP_ITEM = NVL(p_app_item, 0),
-               ITEM_MAX_SALE = NVL(p_item_max_sale, 0),
-               IMG = p_img_blob
+               ITEM_MAX_SALE = NVL(p_item_max_sale, 0)
          WHERE ITEM_CODE = p_item_code;
     ELSE
         v_operation := 'I';
@@ -213,7 +192,7 @@ BEGIN
             FULL_NAME, SHORT_NAME, PURCHASE_UNIT,
             ISSUE_UNIT, ITEM_DESCE, STATUS,
             OFFER_CHECK, CHECK_INVEST, APP_ITEM,
-            ITEM_MAX_SALE, ITEMSSTATUS, IMG)
+            ITEM_MAX_SALE, ITEMSSTATUS)
         VALUES (
             p_item_code, p_main_group, p_sub_group,
             p_group_1, p_group_2, p_group_3,
@@ -222,31 +201,8 @@ BEGIN
             p_full_name, p_short_name, p_purchase_unit,
             p_issue_unit, p_item_desce, NVL(p_status, 1),
             NVL(p_offer_check, 2), NVL(p_check_invest, 0), NVL(p_app_item, 0),
-            NVL(p_item_max_sale, 0), 0, p_img_blob);
+            NVL(p_item_max_sale, 0), 0);
     END IF;
-
-    LOOP
-        v_barcode := TRIM(REGEXP_SUBSTR(v_barcodes, '[^,;]+', 1, v_idx));
-        EXIT WHEN v_barcode IS NULL;
-
-        BEGIN
-            INSERT INTO COMMDIV.ITEM_BARCODE (ITEM_CODE, BARCODE, BARCODE_TYPE, STATUS)
-            VALUES (p_item_code, v_barcode, 2, 1);
-        EXCEPTION
-            WHEN DUP_VAL_ON_INDEX THEN
-                SELECT COUNT(1)
-                  INTO v_exists
-                  FROM COMMDIV.ITEM_BARCODE
-                 WHERE ITEM_CODE = p_item_code
-                   AND BARCODE = v_barcode;
-
-                IF v_exists = 0 THEN
-                    RAISE_APPLICATION_ERROR(-20003, 'الباركود ' || v_barcode || ' مربوط بمادة أخرى');
-                END IF;
-        END;
-
-        v_idx := v_idx + 1;
-    END LOOP;
 
     IF p_flav_code IS NOT NULL THEN
         SELECT COUNT(1)
@@ -270,14 +226,10 @@ BEGIN
     COMMIT;
     p_result := 1;
     p_msg := CASE v_operation
-        WHEN 'I' THEN 'تم حفظ المادة الجديدة بنجاح - رقم المادة: ' || p_item_code || ' - الاسم: ' || p_short_name
-        ELSE 'تم تعديل المادة بنجاح - رقم المادة: ' || p_item_code || ' - الاسم: ' || p_short_name
+        WHEN 'I' THEN 'تم حفظ المادة الجديدة بنجاح'
+        ELSE 'تم تعديل المادة بنجاح'
     END;
 EXCEPTION
-    WHEN NO_DATA_FOUND THEN
-        ROLLBACK;
-        p_result := 0;
-        p_msg := 'المستخدم غير موجود في COMMDIV.APP_USERS';
     WHEN OTHERS THEN
         ROLLBACK;
         p_result := 0;

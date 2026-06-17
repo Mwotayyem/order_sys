@@ -47,7 +47,9 @@
                     <div class="item-code-row">
                         <input asp-for="ItemCode" class="material-input readonly-field" id="itemCode" maxlength="40" readonly inputmode="numeric" />
                         <button type="button" class="fetch-btn" id="fetchItemBtn" style="display:none;">🔍 جلب البيانات</button>
+                        <button type="button" class="fetch-btn secondary-fetch" id="fetchOtherBtn" style="display:none;">↺ جلب مادة أخرى</button>
                     </div>
+                    <input type="hidden" asp-for="OriginalItemCode" id="originalItemCode" />
                     <small class="field-hint" id="itemCodeHint">يُنشأ تلقائياً بعد الحفظ — لا تكتب فيه شيئاً.</small>
                 </label>
 
@@ -92,33 +94,33 @@
             <div class="material-grid">
                 <label>
                     <span>تصنيف تجاري رئيسي</span>
-                    <select asp-for="MainGroup" asp-items="Model.MainGroups" class="material-input" id="mainGroup">
+                    <select asp-for="MainGroup" asp-items="Model.MainGroups" class="material-input mat-select" id="mainGroup">
                         <option value="">-- اختر --</option>
                     </select>
                 </label>
                 <label>
                     <span>تصنيف تجاري فرعي</span>
-                    <select asp-for="SubGroup" asp-items="Model.SubGroups" class="material-input" id="subGroup">
+                    <select asp-for="SubGroup" asp-items="Model.SubGroups" class="material-input mat-select" id="subGroup">
                         <option value="">-- اختر --</option>
                     </select>
                     <small class="field-hint">يظهر بعد اختيار التصنيف الرئيسي.</small>
                 </label>
                 <label>
-                    <span>المستوى الأول</span>
-                    <select asp-for="Group1" asp-items="Model.Group1List" class="material-input" id="group1">
+                    <span>المستوى الأول <strong class="req-star">*</strong></span>
+                    <select asp-for="Group1" asp-items="Model.Group1List" class="material-input mat-select" id="group1" required>
                         <option value="">-- اختر --</option>
                     </select>
                 </label>
                 <label>
-                    <span>المستوى الثاني</span>
-                    <select asp-for="Group2" asp-items="Model.Group2List" class="material-input" id="group2">
+                    <span>المستوى الثاني <strong class="req-star">*</strong></span>
+                    <select asp-for="Group2" asp-items="Model.Group2List" class="material-input mat-select" id="group2" required>
                         <option value="">-- اختر --</option>
                     </select>
                     <small class="field-hint">يظهر بعد اختيار المستوى الأول.</small>
                 </label>
                 <label>
-                    <span>المستوى الثالث</span>
-                    <select asp-for="Group3" asp-items="Model.Group3List" class="material-input" id="group3">
+                    <span>المستوى الثالث <strong class="req-star">*</strong></span>
+                    <select asp-for="Group3" asp-items="Model.Group3List" class="material-input mat-select" id="group3" required>
                         <option value="">-- اختر --</option>
                     </select>
                     <small class="field-hint">يظهر بعد اختيار المستوى الثاني.</small>
@@ -135,25 +137,25 @@
             <div class="material-grid">
                 <label>
                     <span>الماركة</span>
-                    <select asp-for="BrandCode" asp-items="Model.BrandCodes" class="material-input" id="brandCode">
+                    <select asp-for="BrandCode" asp-items="Model.BrandCodes" class="material-input mat-select" id="brandCode">
                         <option value="">-- اختر --</option>
                     </select>
                 </label>
                 <label>
                     <span>النكهة</span>
-                    <select asp-for="FalvorCode" asp-items="Model.FlavorCodes" class="material-input" id="falvorCode">
+                    <select asp-for="FalvorCode" asp-items="Model.FlavorCodes" class="material-input mat-select" id="falvorCode">
                         <option value="">-- اختر --</option>
                     </select>
                 </label>
                 <label>
                     <span>بلد المنشأ</span>
-                    <select asp-for="CountryCode" asp-items="Model.CountryCodes" class="material-input" id="countryCode">
+                    <select asp-for="CountryCode" asp-items="Model.CountryCodes" class="material-input mat-select" id="countryCode">
                         <option value="">-- اختر --</option>
                     </select>
                 </label>
                 <label>
                     <span>وحدة الحجم</span>
-                    <select asp-for="VolumeCode" asp-items="Model.VolumeCodes" class="material-input" id="volumeCode">
+                    <select asp-for="VolumeCode" asp-items="Model.VolumeCodes" class="material-input mat-select" id="volumeCode">
                         <option value="">-- اختر --</option>
                     </select>
                 </label>
@@ -164,19 +166,19 @@
                 </label>
                 <label>
                     <span>نوع التعبئة</span>
-                    <select asp-for="PackCode" asp-items="Model.PackCodes" class="material-input" id="packCode">
+                    <select asp-for="PackCode" asp-items="Model.PackCodes" class="material-input mat-select" id="packCode">
                         <option value="">-- اختر --</option>
                     </select>
                 </label>
                 <label>
                     <span>وحدة الشراء</span>
-                    <select asp-for="PurchaseUnit" asp-items="Model.MeasurementCodes" class="material-input">
+                    <select asp-for="PurchaseUnit" asp-items="Model.MeasurementCodes" class="material-input mat-select" id="PurchaseUnit">
                         <option value="">-- اختر --</option>
                     </select>
                 </label>
                 <label>
                     <span>وحدة الصرف</span>
-                    <select asp-for="IssueUnit" asp-items="Model.MeasurementCodes" class="material-input">
+                    <select asp-for="IssueUnit" asp-items="Model.MeasurementCodes" class="material-input mat-select" id="IssueUnit">
                         <option value="">-- اختر --</option>
                     </select>
                 </label>
@@ -186,7 +188,7 @@
         <section class="material-section section-names">
             <div class="section-title">
                 <span class="step-badge">4</span>
-                <span>أسماء المادة والباركود</span>
+                <span>أسماء المادة</span>
             </div>
             <div class="auto-name-note">
                 ✨ <strong>الاسم الكامل يتكوّن تلقائياً</strong> من المواصفات التي اخترتها في الأعلى. كلما غيّرت مواصفة، يتحدّث الاسم وحده.
@@ -199,13 +201,8 @@
                 </label>
                 <label class="wide-field">
                     <span>الاسم المختصر</span>
-                    <input asp-for="ShortName" class="material-input" id="shortName" maxlength="500" />
-                    <small class="field-hint">يُقترح تلقائياً، ويمكنك تعديله إن أردت.</small>
-                </label>
-                <label class="wide-field">
-                    <span>الباركودات</span>
-                    <textarea asp-for="Barcodes" class="material-input" id="barcodes" rows="3" placeholder="اكتب كل باركود في سطر منفصل (أو افصل بينها بفاصلة)"></textarea>
-                    <small class="field-hint">يمكن إضافة أكثر من باركود — كل واحد في سطر.</small>
+                    <input asp-for="ShortName" class="material-input readonly-field" id="shortName" maxlength="500" readonly />
+                    <small class="field-hint">يتكوّن وحده ويتحدث تلقائياً — لا حاجة للكتابة فيه.</small>
                 </label>
                 <label>
                     <span>كود نكهة المادة</span>
@@ -360,6 +357,8 @@
             option.textContent = row.text;
             select.appendChild(option);
         });
+        // إعادة بناء واجهة البحث (Select2) بعد تغيير الخيارات
+        if (window.refreshMatSelect) window.refreshMatSelect(selectId);
     }
 
     async function loadOptions(url, selectId) {
@@ -368,6 +367,7 @@
         setOptions(selectId, await response.json());
     }
 
+    // الاسمان (الكامل والمختصر) يُكوَّنان تلقائياً ويتحدثان مع كل تغيير في المواصفات
     function buildNames() {
         const subGroup = selectedText("subGroup");
         const group2 = selectedText("group2");
@@ -384,25 +384,30 @@
         const shortBase = [group3, brand, flavor, group2, capicity, volume].filter(Boolean).join(" ");
         const short = itemDesce > 1 ? `${shortBase} * ${itemDesce} شرنك` : shortBase;
 
+        // كلاهما تلقائي بالكامل (للقراءة فقط) ويتحدث مع أي تغيير
         if (full) document.getElementById("fullName").value = full;
-        if (shortBase && !document.getElementById("shortName").value.trim()) {
-            document.getElementById("shortName").value = short;
-        }
+        if (shortBase) document.getElementById("shortName").value = short;
+    }
+
+    // تفريغ قائمة تابعة مع تحديث واجهة البحث (Select2)
+    function resetChild(selectId) {
+        document.getElementById(selectId).innerHTML = emptyOption;
+        if (window.refreshMatSelect) window.refreshMatSelect(selectId);
     }
 
     document.getElementById("mainGroup").addEventListener("change", function () {
-        document.getElementById("subGroup").innerHTML = emptyOption;
+        resetChild("subGroup");
         if (this.value) loadOptions(`/MaterialEntry/GetSubGroups?mainGroup=${encodeURIComponent(this.value)}`, "subGroup");
     });
 
     document.getElementById("group1").addEventListener("change", function () {
-        document.getElementById("group2").innerHTML = emptyOption;
-        document.getElementById("group3").innerHTML = emptyOption;
+        resetChild("group2");
+        resetChild("group3");
         if (this.value) loadOptions(`/MaterialEntry/GetGroup2?group1=${encodeURIComponent(this.value)}`, "group2");
     });
 
     document.getElementById("group2").addEventListener("change", function () {
-        document.getElementById("group3").innerHTML = emptyOption;
+        resetChild("group3");
         if (this.value) loadOptions(`/MaterialEntry/GetGroup3?group2=${encodeURIComponent(this.value)}`, "group3");
     });
 
@@ -493,6 +498,8 @@
         const isEditModeInput = document.getElementById("isEditMode");
         const itemCodeInput = document.getElementById("itemCode");
         const fetchBtn = document.getElementById("fetchItemBtn");
+        const fetchOtherBtn = document.getElementById("fetchOtherBtn");
+        const originalItemCodeInput = document.getElementById("originalItemCode");
         const itemCodeHint = document.getElementById("itemCodeHint");
         const editBanner = document.getElementById("editBanner");
         const modeLabel = document.getElementById("modeLabel");
@@ -502,21 +509,44 @@
 
         function setValue(id, value) {
             const el = document.getElementById(id);
-            if (el) el.value = (value === null || value === undefined) ? "" : value;
+            if (!el) return;
+            el.value = (value === null || value === undefined) ? "" : value;
+            // لو كانت قائمة بحث (Select2) نُحدّث عرضها بعد ضبط القيمة
+            if (el.classList.contains("mat-select") && window.refreshMatSelect) {
+                window.refreshMatSelect(id);
+            }
+        }
+
+        // حالة "قبل الجلب": حقل رقم المادة مفتوح للكتابة + زر «جلب البيانات» ظاهر
+        function openCodeForFetch() {
+            itemCodeInput.readOnly = false;
+            itemCodeInput.classList.remove("readonly-field");
+            itemCodeInput.classList.add("editable-highlight");
+            fetchBtn.style.display = "inline-block";
+            fetchOtherBtn.style.display = "none";
+            originalItemCodeInput.value = "";
+            itemCodeHint.textContent = "اكتب رقم المادة التي تريد تعديلها ثم اضغط «جلب البيانات».";
+        }
+
+        // حالة "بعد الجلب": رقم المادة مقفول حتى لا يتغيّر ويُنشأ مادة جديدة بالخطأ
+        function lockCodeAfterFetch(code) {
+            itemCodeInput.readOnly = true;
+            itemCodeInput.classList.add("readonly-field");
+            itemCodeInput.classList.remove("editable-highlight");
+            originalItemCodeInput.value = code;
+            fetchBtn.style.display = "none";
+            fetchOtherBtn.style.display = "inline-block";
+            itemCodeHint.textContent = "رقم المادة مقفول أثناء التعديل. عدّل البيانات ثم احفظ، أو اضغط «جلب مادة أخرى».";
         }
 
         function applyEditMode(on) {
             isEditModeInput.value = on ? "true" : "false";
             editBanner.style.display = on ? "block" : "none";
-            fetchBtn.style.display = on ? "inline-block" : "none";
             modeLabel.textContent = on ? "وضع: تعديل مادة موجودة" : "وضع: إضافة مادة جديدة";
 
             if (on) {
-                // فتح حقل رقم المادة للكتابة
-                itemCodeInput.readOnly = false;
-                itemCodeInput.classList.remove("readonly-field");
-                itemCodeInput.classList.add("editable-highlight");
-                itemCodeHint.textContent = "اكتب رقم المادة التي تريد تعديلها ثم اضغط «جلب البيانات».";
+                // وضع التعديل يبدأ بحالة "قبل الجلب": الحقل مفتوح وزر الجلب ظاهر
+                openCodeForFetch();
                 // الصورة تصبح اختيارية في وضع التعديل
                 imageInput.required = false;
                 if (imageReqStar) imageReqStar.style.display = "none";
@@ -526,6 +556,9 @@
                 itemCodeInput.classList.add("readonly-field");
                 itemCodeInput.classList.remove("editable-highlight");
                 itemCodeInput.value = "";
+                originalItemCodeInput.value = "";
+                fetchBtn.style.display = "none";
+                fetchOtherBtn.style.display = "none";
                 itemCodeHint.textContent = "يُنشأ تلقائياً بعد الحفظ — لا تكتب فيه شيئاً.";
                 imageInput.required = true;
                 if (imageReqStar) imageReqStar.style.display = "";
@@ -535,6 +568,13 @@
 
         toggle.addEventListener("change", function () {
             applyEditMode(this.checked);
+        });
+
+        // «جلب مادة أخرى»: يعيد فتح حقل رقم المادة لجلب مادة مختلفة
+        fetchOtherBtn.addEventListener("click", function () {
+            itemCodeInput.value = "";
+            openCodeForFetch();
+            itemCodeInput.focus();
         });
 
         // تعبئة قائمة منسدلة مترابطة ثم تحديد قيمتها (لأن الخيارات تُحمّل عبر AJAX)
@@ -572,7 +612,6 @@
                 setValue("shortName", it.shortName);
                 setValue("flavCode", data.flavCode);
                 setValue("flavDesc", data.flavDesc);
-                setValue("barcodes", data.barcodes);
                 setValue("ItemMaxSale", it.itemMaxSale);
 
                 // القوائم المنسدلة المستقلة
@@ -601,7 +640,8 @@
                 await loadAndSelect(`/MaterialEntry/GetGroup2?group1=${encodeURIComponent(it.group1)}`, "group2", it.group2);
                 await loadAndSelect(`/MaterialEntry/GetGroup3?group2=${encodeURIComponent(it.group2)}`, "group3", it.group3);
 
-                itemCodeHint.textContent = "تم جلب بيانات المادة. عدّل ما تريد ثم اضغط «حفظ المادة».";
+                // قفل رقم المادة وتخزين الرقم الأصلي حتى لا يُغيَّر فيُنشأ مادة جديدة بالخطأ
+                lockCodeAfterFetch(it.itemCode);
             } catch (e) {
                 alert("حدث خطأ أثناء جلب البيانات. تأكد من رقم المادة وحاول مرة أخرى.");
             } finally {
@@ -625,9 +665,10 @@
         if (startedInEditMode) {
             toggle.checked = true;
             applyEditMode(true);
-            // إبقاء رقم المادة المعدَّلة ظاهراً (لا نمسحه)
+            // إبقاء رقم المادة المعدَّلة ظاهراً ومقفولاً بعد الحفظ (لا نمسحه)
             if (itemCodeInput.value) {
-                itemCodeHint.textContent = "تم حفظ التعديل. يمكنك جلب مادة أخرى أو الرجوع لوضع الإضافة.";
+                lockCodeAfterFetch(itemCodeInput.value.trim());
+                itemCodeHint.textContent = "تم حفظ التعديل. يمكنك «جلب مادة أخرى» أو الرجوع لوضع الإضافة.";
             }
         }
     })();
@@ -641,6 +682,46 @@
         document.getElementById('imageModal').style.display = 'none';
         document.getElementById('modalImage').src = '';
     }
+
+    /* ===== تفعيل البحث داخل القوائم المنسدلة (Select2) ===== */
+    (function () {
+        // مكتبة Select2 تُحمَّل في تذييل الصفحة بعد هذا السكربت، لذلك ننتظر توفّرها
+        function whenSelect2Ready(cb) {
+            if (window.jQuery && jQuery.fn && jQuery.fn.select2) { cb(); return; }
+            let tries = 0;
+            const timer = setInterval(function () {
+                tries++;
+                if (window.jQuery && jQuery.fn && jQuery.fn.select2) {
+                    clearInterval(timer);
+                    cb();
+                } else if (tries > 100) { // ~10 ثوانٍ كحد أقصى
+                    clearInterval(timer);
+                }
+            }, 100);
+        }
+
+        // تحديث عرض قائمة بعد تغيير خياراتها أو قيمتها برمجياً
+        window.refreshMatSelect = function (selectId) {
+            if (!window.jQuery || !jQuery.fn || !jQuery.fn.select2) return;
+            const $el = jQuery('#' + selectId);
+            if ($el.length && $el.hasClass('mat-select')) {
+                $el.trigger('change.select2');
+            }
+        };
+
+        whenSelect2Ready(function () {
+            jQuery('.mat-select').select2({
+                dir: 'rtl',
+                width: '100%',
+                placeholder: '-- اختر --',
+                allowClear: false,
+                language: {
+                    noResults: function () { return 'لا توجد نتائج'; },
+                    searching: function () { return 'جارٍ البحث...'; }
+                }
+            });
+        });
+    })();
 </script>
 
 <style>
@@ -775,6 +856,14 @@
         .fetch-btn:disabled {
             opacity: .6;
             cursor: default;
+        }
+
+    .secondary-fetch {
+        background: #475569;
+    }
+
+        .secondary-fetch:hover {
+            background: #334155;
         }
 
     .editable-highlight {
@@ -913,6 +1002,53 @@
         background: #eef2f7;
         color: #334155;
         cursor: not-allowed;
+    }
+
+    /* ===== مطابقة مظهر Select2 مع بقية الحقول ===== */
+    .select2-container {
+        width: 100% !important;
+    }
+
+        .select2-container .select2-selection--single {
+            height: 46px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 6px 12px;
+            background: #fff;
+            display: flex;
+            align-items: center;
+        }
+
+            .select2-container .select2-selection--single .select2-selection__rendered {
+                line-height: normal;
+                padding: 0;
+                font-size: 1.02rem;
+                color: #1f2937;
+            }
+
+            .select2-container .select2-selection--single .select2-selection__arrow {
+                height: 44px;
+            }
+
+    .select2-container--default.select2-container--focus .select2-selection--single,
+    .select2-container--default.select2-container--open .select2-selection--single {
+        border-color: #17614f;
+        box-shadow: 0 0 0 3px rgba(23, 97, 79, .15);
+    }
+
+    .select2-dropdown {
+        border-color: #17614f;
+        font-size: 1.02rem;
+    }
+
+    .select2-search--dropdown .select2-search__field {
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        padding: 8px 10px;
+    }
+
+    .select2-results__option--highlighted[aria-selected] {
+        background: #17614f !important;
     }
 
     .radio-row,
