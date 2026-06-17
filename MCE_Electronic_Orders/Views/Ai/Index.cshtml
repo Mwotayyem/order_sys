@@ -1,0 +1,1026 @@
+@{
+    ViewData["Title"] = "مساعد الذكاء الاصطناعي";
+}
+
+<div class="ai-container">
+    <div class="ai-header text-center mb-5">
+        <div class="ai-icon-wrapper mb-3">
+            <svg class="ai-logo-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                <line x1="12" y1="22.08" x2="12" y2="12"></line>
+            </svg>
+        </div>
+        <h1 class="ai-title font-weight-bold">مساعد الذكاء الاصطناعي (AI Agent)</h1>
+        <p class="ai-subtitle text-muted">قم برفع أو سحب وإفلات أي صورة ليقوم الذكاء الاصطناعي بتحليل محتواها فوراً واستخراج النصوص منها أو تلخيصها بالكامل</p>
+    </div>
+
+    <div class="row ai-content-row">
+        <!-- قسم الرفع والمعاينة -->
+        <div class="col-lg-6 mb-4">
+            <div class="ai-card glass-card h-100">
+                <div class="ai-card-header">
+                    <h5 class="ai-card-title text-primary"><i class="fas fa-upload mr-2"></i>تحميل الصورة</h5>
+                </div>
+                <div class="ai-card-body">
+                    <form id="uploadForm" enctype="multipart/form-data">
+                        <div class="drag-drop-zone" id="dropZone">
+                            <input type="file" id="imageFileInput" name="imageFile" accept="image/*" class="d-none" />
+                            <div class="upload-prompt" id="uploadPrompt">
+                                <svg class="upload-icon mb-3" xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="17 8 12 3 7 8"></polyline>
+                                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                                </svg>
+                                <h6>اسحب الصورة وأفلتها هنا</h6>
+                                <p class="text-muted small">أو انقر لتصفح الملفات من جهازك</p>
+                            </div>
+                            <div class="preview-container d-none" id="previewContainer">
+                                <img src="#" alt="معاينة الصورة" class="image-preview" id="imagePreview" />
+                                <button type="button" class="btn-remove-image" id="btnRemoveImage" title="إزالة الصورة">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-ai-action btn-block mt-4" id="btnSubmit" disabled>
+                            <span class="btn-text">بدء تحليل الصورة باستخدام AI</span>
+                            <span class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- قسم النتائج والتحليل -->
+        <div class="col-lg-6 mb-4">
+            <div class="ai-card glass-card h-100 d-flex flex-column">
+                <div class="ai-card-header d-flex justify-content-between align-items-center">
+                    <h5 class="ai-card-title text-primary"><i class="fas fa-magic mr-2"></i>نتيجة تحليل الذكاء الاصطناعي</h5>
+                    <div class="d-flex gap-2 align-items-center">
+                        <button type="button" class="btn btn-sm btn-outline-secondary d-none" id="btnCopyResult">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-1"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                            <span>نسخ النص</span>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-compare d-none" id="btnCompare">
+                            <i class="fas fa-balance-scale mr-1"></i>مقارنة المواد
+                        </button>
+                    </div>
+                </div>
+                <div class="ai-card-body flex-grow-1 d-flex flex-column justify-content-center align-items-center position-relative">
+                    
+                    <!-- الحالة الافتراضية -->
+                    <div class="result-placeholder text-center text-muted" id="resultPlaceholder">
+                        <svg class="placeholder-icon mb-3" xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="16" x2="12" y2="12"></line>
+                            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                        </svg>
+                        <p>بانتظار رفع الصورة وبدء التحليل...</p>
+                    </div>
+
+                    <!-- حالة التحميل -->
+                    <div class="analysis-loading d-none text-center" id="analysisLoading">
+                        <div class="ai-pulse-loader mb-4">
+                            <div></div>
+                            <div></div>
+                            <div></div>
+                        </div>
+                        <h6 class="loading-status-text font-weight-bold">جاري إرسال الصورة إلى وكيل الذكاء الاصطناعي...</h6>
+                        <p class="text-muted small">يرجى الانتظار، قد تستغرق المعالجة بضع ثوانٍ</p>
+                    </div>
+
+                    <!-- النتيجة الناجحة -->
+                    <div class="result-display d-none w-100 h-100 flex-grow-1" id="resultDisplay">
+                        <div class="result-scroll-area">
+                            <div class="result-text-content" id="resultTextContent"></div>
+                        </div>
+                    </div>
+
+                    <!-- رسالة الخطأ -->
+                    <div class="error-display d-none text-center text-danger p-4" id="errorDisplay">
+                        <svg class="mb-3" xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"></polygon>
+                            <line x1="12" y1="8" x2="12" y2="12"></line>
+                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                        </svg>
+                        <h6 class="font-weight-bold mb-2">فشل التحليل</h6>
+                        <p class="small text-muted" id="errorText"></p>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ قسم جدول مقارنة المواد ═══ -->
+    <div class="compare-section d-none" id="compareSection">
+        <div class="ai-card glass-card">
+            <div class="ai-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <h5 class="ai-card-title text-primary mb-0">
+                    <i class="fas fa-balance-scale mr-2"></i>جدول مقارنة المواد
+                </h5>
+                <div class="d-flex align-items-center gap-3">
+                    <div class="compare-search-wrapper">
+                        <i class="fas fa-search compare-search-icon"></i>
+                        <input type="text" id="compareSearchInput" class="compare-search-input" placeholder="بحث داخل الجدول..." />
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="btnCloseCompare" title="إغلاق">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="ai-card-body">
+
+                <!-- حالة التحميل -->
+                <div class="compare-loading d-none text-center py-5" id="compareLoading">
+                    <div class="ai-pulse-loader mb-3">
+                        <div></div><div></div><div></div>
+                    </div>
+                    <p class="text-muted">جاري البحث في قاعدة البيانات...</p>
+                </div>
+
+                <!-- خطأ المقارنة -->
+                <div class="compare-error d-none text-danger text-center py-4" id="compareError">
+                    <i class="fas fa-exclamation-triangle fa-2x mb-2"></i>
+                    <p id="compareErrorText"></p>
+                </div>
+
+                <!-- جدول المقارنة -->
+                <div id="compareTableWrapper" class="d-none">
+                    <div class="compare-stats mb-3" id="compareStats"></div>
+                    <div class="compare-table-scroll">
+                        <table class="compare-table" id="compareTable">
+                            <thead>
+                                <tr>
+                                    <th class="col-image-header" colspan="3">
+                                        <i class="fas fa-image mr-1"></i> مواد الصورة
+                                    </th>
+                                    <th class="col-divider-header"></th>
+                                    <th class="col-db-header" colspan="2">
+                                        <i class="fas fa-database mr-1"></i> نتائج قاعدة البيانات
+                                    </th>
+                                </tr>
+                                <tr class="compare-subheader">
+                                    <th>اسم المنتج</th>
+                                    <th>السعر</th>
+                                    <th>الحجم / الوزن</th>
+                                    <th class="col-divider"></th>
+                                    <th>الاسم في قاعدة البيانات</th>
+                                    <th>سعر البيع</th>
+                                </tr>
+                            </thead>
+                            <tbody id="compareTableBody"></tbody>
+                        </table>
+                    </div>
+                    <p class="text-muted small mt-2 text-center" id="noResultsMsg" style="display:none">لا توجد نتائج تطابق مع كلمة البحث.</p>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        /* ═══ تصاميم واجهة الذكاء الاصطناعي ═══ */
+        .ai-container {
+            direction: rtl;
+            font-family: 'Segoe UI', 'Tahoma', 'Arial', sans-serif;
+            margin-top: 30px;
+            margin-bottom: 50px;
+        }
+
+        .ai-icon-wrapper {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, rgba(30, 144, 255, 0.15) 0%, rgba(0, 191, 255, 0.15) 100%);
+            border-radius: 20px;
+            border: 1px solid rgba(0, 191, 255, 0.3);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+            animation: floatIcon 6s ease-in-out infinite;
+        }
+
+        .ai-logo-svg {
+            width: 44px;
+            height: 44px;
+            color: #007bff;
+        }
+
+        @@keyframes floatIcon {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .ai-title {
+            color: #1c2d42;
+            font-size: 2.2rem;
+            letter-spacing: -0.5px;
+        }
+
+        .ai-subtitle {
+            font-size: 1.05rem;
+            max-width: 700px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        /* ═══ بطاقة الزجاج المتميزة (Glassmorphism) ═══ */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            overflow: hidden;
+        }
+
+        .glass-card:hover {
+            box-shadow: 0 15px 35px rgba(0, 123, 255, 0.08);
+            transform: translateY(-2px);
+        }
+
+        .ai-card-header {
+            padding: 20px 25px;
+            background: rgba(248, 249, 250, 0.5);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        }
+
+        .ai-card-title {
+            margin: 0;
+            font-size: 1.15rem;
+            font-weight: 700;
+        }
+
+        .ai-card-body {
+            padding: 25px;
+        }
+
+        /* ═══ منطقة الإفلات والسحب ═══ */
+        .drag-drop-zone {
+            border: 2px dashed #b7cde8;
+            border-radius: 15px;
+            min-height: 280px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            background: rgba(240, 244, 248, 0.3);
+            transition: all 0.25s ease-in-out;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .drag-drop-zone:hover, .drag-drop-zone.dragover {
+            border-color: #007bff;
+            background: rgba(0, 123, 255, 0.04);
+        }
+
+        .upload-prompt {
+            text-align: center;
+            transition: opacity 0.2s;
+        }
+
+        .upload-icon {
+            color: #007bff;
+            animation: pulseIcon 2s infinite;
+        }
+
+        @@keyframes pulseIcon {
+            0%, 100% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.05); opacity: 1; }
+        }
+
+        /* ═══ معاينة الصورة ═══ */
+        .preview-container {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #fff;
+            padding: 10px;
+        }
+
+        .image-preview {
+            max-width: 100%;
+            max-height: 260px;
+            object-fit: contain;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-remove-image {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: rgba(220, 53, 69, 0.9);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 34px;
+            height: 34px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            transition: all 0.2s;
+            z-index: 10;
+        }
+
+        .btn-remove-image:hover {
+            background: #dc3545;
+            transform: scale(1.1);
+        }
+
+        /* ═══ أزرار الإجراءات ═══ */
+        .btn-ai-action {
+            background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 123, 255, 0.3);
+            transition: all 0.25s;
+        }
+
+        .btn-ai-action:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(0, 123, 255, 0.4);
+            background: linear-gradient(135deg, #0069d9 0%, #004085 100%);
+        }
+
+        .btn-ai-action:disabled {
+            background: #cccccc;
+            box-shadow: none;
+            cursor: not-allowed;
+            color: #666;
+        }
+
+        /* ═══ معالج التحميل الفاخر ═══ */
+        .ai-pulse-loader {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .ai-pulse-loader div {
+            width: 16px;
+            height: 16px;
+            background-color: #007bff;
+            border-radius: 50%;
+            animation: pulseScale 1.2s infinite ease-in-out;
+        }
+
+        .ai-pulse-loader div:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .ai-pulse-loader div:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @@keyframes pulseScale {
+            0%, 100% { transform: scale(0.6); opacity: 0.4; }
+            50% { transform: scale(1.2); opacity: 1; }
+        }
+
+        /* ═══ عرض النتائج ═══ */
+        .result-scroll-area {
+            width: 100%;
+            max-height: 380px;
+            overflow-y: auto;
+            padding: 5px;
+            text-align: right;
+            direction: rtl;
+        }
+
+        /* تخصيص شريط التمرير */
+        .result-scroll-area::-webkit-scrollbar {
+            width: 6px;
+        }
+        .result-scroll-area::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.02);
+            border-radius: 4px;
+        }
+        .result-scroll-area::-webkit-scrollbar-thumb {
+            background: rgba(0,0,0,0.15);
+            border-radius: 4px;
+        }
+        .result-scroll-area::-webkit-scrollbar-thumb:hover {
+            background: rgba(0,0,0,0.25);
+        }
+
+        .result-text-content {
+            font-size: 1.05rem;
+            line-height: 1.7;
+            color: #2b3a4a;
+            white-space: pre-wrap;
+            background: rgba(245, 247, 250, 0.6);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid rgba(0,0,0,0.03);
+            text-align: justify;
+        }
+
+        .placeholder-icon {
+            color: #9cb3cc;
+        }
+
+        /* ═══ زر المقارنة ═══ */
+        .btn-compare {
+            background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%);
+            color: white;
+            border: none;
+            padding: 6px 14px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border-radius: 8px;
+            box-shadow: 0 3px 10px rgba(40, 167, 69, 0.3);
+            transition: all 0.25s;
+        }
+        .btn-compare:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.4);
+            background: linear-gradient(135deg, #218838 0%, #155724 100%);
+            color: white;
+        }
+
+        /* ═══ قسم المقارنة ═══ */
+        .compare-section {
+            margin-top: 30px;
+        }
+
+        .compare-table-scroll {
+            overflow-x: auto;
+            border-radius: 12px;
+            border: 1px solid rgba(0,0,0,0.06);
+        }
+
+        .compare-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.92rem;
+            direction: rtl;
+        }
+
+        .compare-table thead tr:first-child th {
+            padding: 14px 16px;
+            font-weight: 700;
+            font-size: 1rem;
+            border-bottom: 2px solid rgba(0,0,0,0.07);
+        }
+        .col-image-header {
+            background: linear-gradient(135deg, #e3f2fd, #bbdefb);
+            color: #0d47a1;
+            text-align: center;
+        }
+        .col-db-header {
+            background: linear-gradient(135deg, #e8f5e9, #c8e6c9);
+            color: #1b5e20;
+            text-align: center;
+        }
+        .col-divider-header {
+            background: #f8f9fa;
+            width: 8px;
+            padding: 0;
+        }
+
+        .compare-subheader th {
+            background: rgba(248, 249, 250, 0.8);
+            padding: 10px 16px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: #495057;
+            border-bottom: 1px solid rgba(0,0,0,0.07);
+            white-space: nowrap;
+        }
+        .col-divider {
+            background: rgba(0,0,0,0.05);
+            width: 8px;
+            padding: 0;
+        }
+
+        .compare-table tbody tr {
+            transition: background 0.15s;
+        }
+        .compare-table tbody tr:hover {
+            background: rgba(0, 123, 255, 0.03);
+        }
+        .compare-table tbody tr:not(:last-child) {
+            border-bottom: 1px solid rgba(0,0,0,0.04);
+        }
+        .compare-table tbody td {
+            padding: 11px 16px;
+            vertical-align: top;
+        }
+        .td-image-name {
+            font-weight: 700;
+            color: #0d47a1;
+        }
+        .td-image-price {
+            color: #e53935;
+            font-weight: 600;
+        }
+        .td-image-size {
+            color: #546e7a;
+        }
+        .td-db-name {
+            color: #1b5e20;
+        }
+        .td-db-price {
+            color: #2e7d32;
+            font-weight: 600;
+        }
+        .td-divider {
+            background: rgba(0,0,0,0.04);
+            width: 8px;
+            padding: 0;
+        }
+        .td-no-db {
+            color: #aaa;
+            font-style: italic;
+        }
+
+        .compare-stats {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .stat-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        .stat-badge-blue {
+            background: #e3f2fd;
+            color: #0d47a1;
+        }
+        .stat-badge-green {
+            background: #e8f5e9;
+            color: #1b5e20;
+        }
+        .stat-badge-orange {
+            background: #fff3e0;
+            color: #e65100;
+        }
+
+        /* ═══ بحث الجدول ═══ */
+        .compare-search-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .compare-search-icon {
+            position: absolute;
+            right: 12px;
+            color: #999;
+            font-size: 0.85rem;
+        }
+        .compare-search-input {
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 7px 34px 7px 14px;
+            font-size: 0.9rem;
+            width: 220px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            direction: rtl;
+        }
+        .compare-search-input:focus {
+            border-color: #007bff;
+            box-shadow: 0 0 0 3px rgba(0,123,255,0.12);
+        }
+
+        .gap-2 { gap: 8px; }
+        .gap-3 { gap: 12px; }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        function parseSimpleMarkdown(text) {
+            if (!text) return "";
+            // Escape HTML to prevent XSS
+            let escaped = text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+
+            // Replace headers
+            escaped = escaped.replace(/^### (.*$)/gim, '<h4 class="mt-3 text-primary font-weight-bold" style="border-right: 3px solid #007bff; padding-right: 8px;">$1</h4>');
+            escaped = escaped.replace(/^## (.*$)/gim, '<h3 class="mt-4 text-dark font-weight-bold">$1</h3>');
+            escaped = escaped.replace(/^# (.*$)/gim, '<h2 class="mt-4 text-dark font-weight-bold">$1</h2>');
+
+            // Replace bold **text**
+            escaped = escaped.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+
+            // Replace single asterisks *text*
+            escaped = escaped.replace(/\*(.*?)\*/g, '<em>$1</em>');
+
+            // Replace new lines with <br>
+            escaped = escaped.replace(/\n/g, '<br>');
+
+            return escaped;
+        }
+
+        $(document).ready(function () {
+            const dropZone = $('#dropZone');
+            const fileInput = $('#imageFileInput');
+            const uploadForm = $('#uploadForm');
+            const uploadPrompt = $('#uploadPrompt');
+            const previewContainer = $('#previewContainer');
+            const imagePreview = $('#imagePreview');
+            const btnRemoveImage = $('#btnRemoveImage');
+            const btnSubmit = $('#btnSubmit');
+            const btnCopyResult = $('#btnCopyResult');
+
+            const resultPlaceholder = $('#resultPlaceholder');
+            const analysisLoading = $('#analysisLoading');
+            const resultDisplay = $('#resultDisplay');
+            const resultTextContent = $('#resultTextContent');
+            const errorDisplay = $('#errorDisplay');
+            const errorText = $('#errorText');
+
+            // فتح اختيار الملفات عند النقر على منطقة الإفلات
+            dropZone.on('click', function (e) {
+                if (e.target !== btnRemoveImage[0] && !$.contains(btnRemoveImage[0], e.target)) {
+                    fileInput.click();
+                }
+            });
+
+            // تغيير حالة السحب فوق المنطقة
+            dropZone.on('dragover', function (e) {
+                e.preventDefault();
+                dropZone.addClass('dragover');
+            });
+
+            dropZone.on('dragleave', function (e) {
+                e.preventDefault();
+                dropZone.removeClass('dragover');
+            });
+
+            dropZone.on('drop', function (e) {
+                e.preventDefault();
+                dropZone.removeClass('dragover');
+                
+                const files = e.originalEvent.dataTransfer.files;
+                if (files.length > 0) {
+                    fileInput[0].files = files;
+                    handleFileSelect(files[0]);
+                }
+            });
+
+            // معالجة اختيار ملف
+            fileInput.on('change', function () {
+                if (this.files && this.files[0]) {
+                    handleFileSelect(this.files[0]);
+                }
+            });
+
+            function handleFileSelect(file) {
+                // التحقق من نوع الملف
+                if (!file.type.startsWith('image/')) {
+                    alert('يرجى اختيار ملف صورة صالح.');
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    imagePreview.attr('src', e.target.result);
+                    uploadPrompt.addClass('d-none');
+                    previewContainer.removeClass('d-none');
+                    btnSubmit.prop('disabled', false);
+                    
+                    // إعادة تعيين واجهة النتائج الافتراضية
+                    resetResultUI();
+                };
+                reader.readAsDataURL(file);
+            }
+
+            // إزالة الصورة المختارة
+            btnRemoveImage.on('click', function (e) {
+                e.stopPropagation();
+                fileInput.val('');
+                previewContainer.addClass('d-none');
+                uploadPrompt.removeClass('d-none');
+                btnSubmit.prop('disabled', true);
+                resetResultUI();
+            });
+
+            function resetResultUI() {
+                resultPlaceholder.removeClass('d-none');
+                analysisLoading.addClass('d-none');
+                resultDisplay.addClass('d-none');
+                errorDisplay.addClass('d-none');
+                btnCopyResult.addClass('d-none');
+                $('#btnCompare').addClass('d-none');
+                $('#compareSection').addClass('d-none');
+                window._lastAiRawText = '';
+            }
+
+            // إرسال الصورة للتحليل عبر Ajax
+            uploadForm.on('submit', function (e) {
+                e.preventDefault();
+
+                const formData = new FormData(this);
+                
+                // إظهار حالة التحميل
+                resultPlaceholder.addClass('d-none');
+                errorDisplay.addClass('d-none');
+                resultDisplay.addClass('d-none');
+                btnCopyResult.addClass('d-none');
+                analysisLoading.removeClass('d-none');
+                
+                // تعطيل الأزرار أثناء التحميل
+                btnSubmit.prop('disabled', true);
+                btnSubmit.find('.btn-text').addClass('d-none');
+                btnSubmit.find('.spinner-border').removeClass('d-none');
+                btnRemoveImage.prop('disabled', true);
+
+                $.ajax({
+                    url: '/Ai/AnalyzeImage',
+                    type: 'POST',
+                    data: formData,
+                    contentType: false,
+                    processData: false,
+                    // منع إظهار جلوبال لودر النظام لعدم تشويه مظهر صفحتنا المخصصة
+                    headers: { "no-loader": "true" }, 
+                    success: function (response) {
+                        analysisLoading.addClass('d-none');
+                        
+                        if (response.success) {
+                            // حفظ النص الخام للاستخدام في المقارنة
+                            window._lastAiRawText = response.text;
+
+                            const parsedHtml = parseSimpleMarkdown(response.text);
+                            resultTextContent.html(parsedHtml);
+                            resultDisplay.removeClass('d-none');
+                            btnCopyResult.removeClass('d-none');
+                            $('#btnCompare').removeClass('d-none');
+
+                            // إعادة إخفاء جدول المقارنة القديم عند تحليل صورة جديدة
+                            $('#compareSection').addClass('d-none');
+                        } else {
+                            errorText.text(response.error);
+                            errorDisplay.removeClass('d-none');
+                            $('#btnCompare').addClass('d-none');
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        analysisLoading.addClass('d-none');
+                        errorText.text("حدث خطأ أثناء الاتصال بالخادم. يرجى التحقق من الشبكة وإعادة المحاولة.");
+                        errorDisplay.removeClass('d-none');
+                    },
+                    complete: function () {
+                        // إعادة تفعيل الأزرار
+                        btnSubmit.prop('disabled', false);
+                        btnSubmit.find('.btn-text').removeClass('d-none');
+                        btnSubmit.find('.spinner-border').addClass('d-none');
+                        btnRemoveImage.prop('disabled', false);
+                    }
+                });
+            });
+
+            // نسخ النتيجة إلى الحافظة
+            btnCopyResult.on('click', function () {
+                const textToCopy = resultTextContent.text();
+                if (!textToCopy) return;
+
+                const tempTextArea = $('<textarea>');
+                tempTextArea.val(textToCopy).css({
+                    position: 'absolute',
+                    left: '-9999px'
+                });
+                $('body').append(tempTextArea);
+                tempTextArea.select();
+                document.execCommand('copy');
+                tempTextArea.remove();
+
+                // تغيير مظهر الزر لتأكيد النسخ
+                const originalHtml = btnCopyResult.html();
+                btnCopyResult.removeClass('btn-outline-secondary').addClass('btn-success').html('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-1"><polyline points="20 6 9 17 4 12"></polyline></svg> تم النسخ!');
+                
+                setTimeout(function () {
+                    btnCopyResult.removeClass('btn-success').addClass('btn-outline-secondary').html(originalHtml);
+                }, 2000);
+            });
+        // ═════════════════════════════════════════════════════
+        // منطق زر مقارنة المواد
+        // ═════════════════════════════════════════════════════
+
+        // استخراج معلومات المنتجات من نص تحليل الذكاء الاصطناعي
+        function extractItemsFromAiText(rawText) {
+            if (!rawText) return [];
+            var items = [];
+
+            // البحث عن كل تكرار لاسم المنتج (### اسم المنتج:)
+            var namePattern   = /###\s*اسم المنتج[:\u060c]?\s*([\s\S]*?)(?=###|$)/gi;
+            var pricePattern  = /###\s*السعر[:\u060c]?\s*([\s\S]*?)(?=###|$)/gi;
+            var sizePattern   = /###\s*الحجم[\s\S]*?[:\u060c]?\s*([\s\S]*?)(?=###|$)/gi;
+
+            var names  = [];
+            var prices = [];
+            var sizes  = [];
+
+            var m;
+            while ((m = namePattern.exec(rawText))  !== null) {
+                var val = m[1].replace(/\*\*/g, '').replace(/\*/g, '').trim();
+                if (val && val.length > 1 && val.toLowerCase() !== 'غير متوفر' && val.toLowerCase() !== 'غير محدد') {
+                    names.push(val);
+                }
+            }
+            while ((m = pricePattern.exec(rawText))  !== null) {
+                prices.push(m[1].replace(/\*\*/g, '').replace(/\*/g, '').trim());
+            }
+            while ((m = sizePattern.exec(rawText))   !== null) {
+                sizes.push(m[1].replace(/\*\*/g, '').replace(/\*/g, '').trim());
+            }
+
+            for (var i = 0; i < names.length; i++) {
+                // تنظيف اسم المنتج: أخذ السطر الأول فقط إذا كان متعدد الأسطر
+                var cleanName = names[i].split('\n')[0].trim();
+                if (cleanName.length > 1) {
+                    items.push({
+                        Name:  cleanName,
+                        Price: prices[i] || 'غير محدد',
+                        Size:  sizes[i]  || 'غير محدد'
+                    });
+                }
+            }
+            return items;
+        }
+
+        // بناء جدول المقارنة من بيانات السيرفر
+        function renderCompareTable(results) {
+            var tbody = $('#compareTableBody');
+            tbody.empty();
+
+            var totalImageItems = results.length;
+            var totalDbRows = 0;
+            var notFoundCount = 0;
+
+            results.forEach(function (item) {
+                var dbRows = item.dbResults || [];
+                totalDbRows += dbRows.length;
+                if (dbRows.length === 0) notFoundCount++;
+
+                if (dbRows.length === 0) {
+                    // لم يجد نتائج
+                    tbody.append(
+                        '<tr>' +
+                        '  <td class="td-image-name">' + escHtml(item.imageName) + '</td>' +
+                        '  <td class="td-image-price">' + escHtml(item.imagePrice) + '</td>' +
+                        '  <td class="td-image-size">' + escHtml(item.imageSize) + '</td>' +
+                        '  <td class="td-divider"></td>' +
+                        '  <td class="td-no-db" colspan="2">لم يتم العثور على نتائج مطابقة</td>' +
+                        '</tr>'
+                    );
+                } else {
+                    // أول صف يحتوي على بيانات الصورة
+                    tbody.append(
+                        '<tr>' +
+                        '  <td class="td-image-name" rowspan="' + dbRows.length + '">' + escHtml(item.imageName) + '</td>' +
+                        '  <td class="td-image-price" rowspan="' + dbRows.length + '">' + escHtml(item.imagePrice) + '</td>' +
+                        '  <td class="td-image-size" rowspan="' + dbRows.length + '">' + escHtml(item.imageSize) + '</td>' +
+                        '  <td class="td-divider" rowspan="' + dbRows.length + '"></td>' +
+                        '  <td class="td-db-name">' + escHtml(dbRows[0].fullName) + '</td>' +
+                        '  <td class="td-db-price">' + escHtml(dbRows[0].salePrice) + '</td>' +
+                        '</tr>'
+                    );
+                    for (var i = 1; i < dbRows.length; i++) {
+                        tbody.append(
+                            '<tr>' +
+                            '  <td class="td-db-name">' + escHtml(dbRows[i].fullName) + '</td>' +
+                            '  <td class="td-db-price">' + escHtml(dbRows[i].salePrice) + '</td>' +
+                            '</tr>'
+                        );
+                    }
+                }
+            });
+
+            // إحصائيات
+            var statsHtml = '<span class="stat-badge stat-badge-blue"><i class="fas fa-image"></i> ' + totalImageItems + ' منتج في الصورة</span>' +
+                            '<span class="stat-badge stat-badge-green"><i class="fas fa-database"></i> ' + totalDbRows + ' نتيجة من قاعدة البيانات</span>';
+            if (notFoundCount > 0) {
+                statsHtml += '<span class="stat-badge stat-badge-orange"><i class="fas fa-search-minus"></i> ' + notFoundCount + ' لم يُعثر عليه</span>';
+            }
+            $('#compareStats').html(statsHtml);
+        }
+
+        function escHtml(str) {
+            if (!str) return '-';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        // ═════════════════════════════════════════════════════
+        // بحث ليف داخل الجدول
+        // ═════════════════════════════════════════════════════
+        $('#compareSearchInput').on('input', function () {
+            var term = $(this).val().toLowerCase().trim();
+            var rows = $('#compareTableBody tr');
+            var visibleCount = 0;
+
+            rows.each(function () {
+                var text = $(this).text().toLowerCase();
+                if (!term || text.includes(term)) {
+                    $(this).show();
+                    visibleCount++;
+                } else {
+                    $(this).hide();
+                }
+            });
+
+            $('#noResultsMsg').toggle(visibleCount === 0 && term.length > 0);
+        });
+
+        // ═════════════════════════════════════════════════════
+        // النقر على زر المقارنة
+        // ═════════════════════════════════════════════════════
+        var lastRawText = '';   // حفظ آخر نص خام من الذكاء الاصطناعي
+
+        $('#btnCompare').on('click', function () {
+            if (!lastRawText) return;
+
+            var items = extractItemsFromAiText(lastRawText);
+
+            if (items.length === 0) {
+                alert('لم يتم استخراج أي اسم منتج من نتيجة التحليل. يرجى التأكد من أن الصورة تحتوي على منتج تجاري.');
+                return;
+            }
+
+            // إظهار قسم المقارنة
+            var compareSection = $('#compareSection');
+            compareSection.removeClass('d-none');
+            compareSection[0].scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+            $('#compareLoading').removeClass('d-none');
+            $('#compareTableWrapper').addClass('d-none');
+            $('#compareError').addClass('d-none');
+            $('#compareSearchInput').val('');
+
+            $.ajax({
+                url: '/Ai/CompareItems',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ Items: items }),
+                headers: { 'no-loader': 'true' },
+                success: function (response) {
+                    $('#compareLoading').addClass('d-none');
+                    if (response.success) {
+                        renderCompareTable(response.results);
+                        $('#compareTableWrapper').removeClass('d-none');
+                    } else {
+                        $('#compareErrorText').text(response.error);
+                        $('#compareError').removeClass('d-none');
+                    }
+                },
+                error: function () {
+                    $('#compareLoading').addClass('d-none');
+                    $('#compareErrorText').text('حدث خطأ أثناء الاتصال بالخادم.');
+                    $('#compareError').removeClass('d-none');
+                }
+            });
+        });
+
+        // إغلاق قسم المقارنة
+        $('#btnCloseCompare').on('click', function () {
+            $('#compareSection').addClass('d-none');
+        });
+
+        // ═════════════════════════════════════════════════════
+        // تحديث النص الخام عند كل نتيجة جديدة من الذكاء
+        // (patch بديلاً عن تغيير Ajax success مباشرة، حتى لا يتكرر الكود)
+        // ═════════════════════════════════════════════════════
+        // مراقبة تغيير محتوى نتيجة التحليل باستمرار لتحديث lastRawText
+        var resultObserver = new MutationObserver(function () {
+            if (!$('#resultDisplay').hasClass('d-none')) {
+                lastRawText = window._lastAiRawText || '';
+            }
+        });
+        resultObserver.observe(document.getElementById('resultDisplay'), { attributes: true, attributeFilter: ['class'] });
+
+        });
+    </script>
+}

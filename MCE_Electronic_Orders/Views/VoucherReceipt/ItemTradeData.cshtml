@@ -182,31 +182,38 @@
                     </div>
                 </div>
 
-                <div id="lifecycleLoading" class="text-center">
-                    <div class="spinner-border text-success" role="status"></div>
-                    <p>جاري تحميل البيانات...</p>
-                </div>
-                <div id="lifecycleContent" style="display:none;">
+                <!-- المحتوى الرئيسي - يظهر دائماً فور فتح المودال -->
+                <div id="lifecycleContent">
                     <div class="table-responsive">
-                        <!-- معلومات ملخصة -->
+                        <!-- معلومات ملخصة - تظهر مع spinner حتى تصل البيانات -->
                         <div class="row mb-3">
                             <div class="col-md-4">
                                 <div class="alert alert-info">
-                                    <strong>تاريخ أول استلام:</strong> <span id="firstReceivedDate">-</span>
+                                    <strong>تاريخ أول استلام:</strong>
+                                    <span id="firstReceivedDate">
+                                        <span class="loading-spinner"></span> جاري التحميل...
+                                    </span>
                                 </div>
                             </div>
                             <div class="col-md-4">
                                 <div class="alert alert-warning">
-                                    <strong>تاريخ آخر بيع:</strong> <span id="lastSaleDate">-</span>
+                                    <strong>تاريخ آخر بيع:</strong>
+                                    <span id="lastSaleDate">
+                                        <span class="loading-spinner"></span> جاري التحميل...
+                                    </span>
                                 </div>
                             </div>
                             <div class="col-md-4">
                                 <div class="alert alert-success">
-                                    <strong>إجمالي المبيعات:</strong> <span id="totalSales">0</span>
+                                    <strong>إجمالي المبيعات:</strong>
+                                    <span id="totalSales">
+                                        <span class="loading-spinner"></span> جاري التحميل...
+                                    </span>
                                 </div>
                             </div>
                         </div>
 
+                        <!-- الجدول يظهر فوراً مع spinner في tbody حتى تصل البيانات -->
                         <table class="table table-bordered table-striped table-hover table-sm" id="lifecycleTable">
                             <thead class="table-dark">
                                 <tr>
@@ -225,7 +232,14 @@
                                     <th class="text-center">ملاحظات</th>
                                 </tr>
                             </thead>
-                            <tbody></tbody>
+                            <tbody id="lifecycleTableBody">
+                                <tr>
+                                    <td colspan="13" class="text-center py-4">
+                                        <span class="loading-spinner loading-spinner-lg"></span>
+                                        <span class="ms-2">جاري تحميل البيانات...</span>
+                                    </td>
+                                </tr>
+                            </tbody>
                         </table>
                     </div>
                 </div>
@@ -279,6 +293,7 @@
                 $.ajax({
                     url: '@Url.Action("GetItemDetails", "VoucherReceipt")',
                     type: 'GET',
+                    global: false,
                     data: { itemCode: code },
                     timeout: 5000,
                     success: function (res) {
@@ -361,6 +376,7 @@
                     ajax: {
                         url: '@Url.Action("GetItemsListServerSide", "VoucherReceipt")',
                         type: 'GET',
+                        global: false,
                         data: function (d) {
                             return {
                                 draw: d.draw,
@@ -464,6 +480,7 @@
                 $.ajax({
                     url: '@Url.Action("GetItemTradeData", "VoucherReceipt")',
                     type: 'GET',
+                    global: false,
                     data: { barcode: barcode },
                     success: function (res) {
                         $('#loadingSpinner').hide();
@@ -598,29 +615,38 @@
 
             function showItemLifecycle(itemCode, year) {
                 $('#itemLifecycleModal').modal('show');
-                $('#lifecycleLoading').show();
-                $('#lifecycleContent').hide();
                 $('#lifecycleError').hide();
-
-                // عرض مؤشرات تحميل (Spinner) للمعلومات الإضافية التي قد تستغرق وقتاً طويلاً
-                $('#lastSaleDate').html('<i class="fa fa-spinner fa-spin text-warning"></i>');
-                $('#totalSales').html('<i class="fa fa-spinner fa-spin text-success"></i>');
 
                 // إذا لم يتم تحديد سنة، نستخدم السنة الحالية
                 if (!year) year = new Date().getFullYear();
 
-                // 1. جلب البيانات الرئيسية لحركات المادة وتاريخ أول استلام (سريع جداً)
+                // ✅ إعادة تعيين المحتوى فوراً مع spinners - الجدول والمعلومات يظهران مباشرة
+                $('#lifecycleContent').show();
+
+                // إعادة تعيين قسم المعلومات الإضافية مع loading-spinner
+                $('#firstReceivedDate').html('<span class="loading-spinner"></span> جاري التحميل...');
+                $('#lastSaleDate').html('<span class="loading-spinner"></span> جاري التحميل...');
+                $('#totalSales').html('<span class="loading-spinner"></span> جاري التحميل...');
+
+                // إعادة تعيين tbody مع spinner كبير
+                $('#lifecycleTableBody').html(`
+                    <tr>
+                        <td colspan="13" class="text-center py-4">
+                            <span class="loading-spinner loading-spinner-lg"></span>
+                            <span class="ms-2">جاري تحميل البيانات...</span>
+                        </td>
+                    </tr>
+                `);
+
+                // 1. جلب البيانات الرئيسية لحركات المادة
                 $.ajax({
                     url: '@Url.Action("GetItemLifecycle", "VoucherReceipt")',
                     type: 'GET',
+                    global: false,
                     data: { itemCode: itemCode, year: year },
-                    timeout: 20000, // زيادة الوقت المستقطع للبيانات الكبيرة
+                    timeout: 20000,
                     success: function (res) {
-                        $('#lifecycleLoading').hide();
-
                         if (res.success) {
-                            $('#firstReceivedDate').text(res.firstReceivedDate || '-');
-
                             if (res.data && res.data.length > 0) {
                                 var tbody = '';
                                 res.data.forEach(function(item) {
@@ -641,35 +667,44 @@
                                         <td class="text-center">${item.VCHT_NOTES || ''}</td>
                                     </tr>`;
                                 });
-                                $('#lifecycleTable tbody').html(tbody);
-                                $('#lifecycleContent').show();
+                                $('#lifecycleTableBody').html(tbody);
                             } else {
-                                $('#lifecycleTable tbody').html('<tr><td colspan="12" class="text-center">لا توجد حركات لهذه السنة</td></tr>');
-                                $('#lifecycleContent').show();
+                                $('#lifecycleTableBody').html('<tr><td colspan="13" class="text-center">لا توجد حركات لهذه السنة</td></tr>');
                             }
+
+                            // 2. جلب المعلومات الإضافية في الخلفية (lastSaleDate و totalSales)
+                            loadAdditionalLifecycleInfo(itemCode);
+
                         } else {
-                             $('#lifecycleContent').hide();
-                             $('#lifecycleError').text(res.message || 'حدث خطأ غير معروف').show();
+                            $('#lifecycleContent').hide();
+                            $('#lifecycleError').text(res.message || 'حدث خطأ غير معروف').show();
                         }
                     },
                     error: function (xhr, status, err) {
-                         $('#lifecycleLoading').hide();
-                         $('#lifecycleError').text('فشل جلب البيانات: ' + (err || status)).show();
+                        $('#lifecycleTableBody').html(`<tr><td colspan="13" class="text-center text-danger">فشل جلب البيانات: ${err || status}</td></tr>`);
+                        $('#firstReceivedDate').text('-');
+                        $('#lastSaleDate').text('-');
+                        $('#totalSales').text('-');
                     }
                 });
-
-                // 2. جلب تاريخ آخر بيع وإجمالي المبيعات بشكل منفصل وغير متزامن لتفادي تعليق الشاشة
-                loadAdditionalLifecycleInfo(itemCode);
             }
 
             function loadAdditionalLifecycleInfo(itemCode) {
                 $.ajax({
                     url: '@Url.Action("GetItemAdditionalLifecycleInfo", "VoucherReceipt")',
                     type: 'GET',
+                    global: false,
                     data: { itemCode: itemCode },
                     timeout: 10000, // مهلة 10 ثوانٍ في AJAX أيضاً
                     success: function (res) {
                         if (res.success) {
+                            // تحديث تاريخ أول استلام
+                            if (res.firstReceivedSuccess && res.firstReceivedDate) {
+                                $('#firstReceivedDate').text(res.firstReceivedDate);
+                            } else {
+                                $('#firstReceivedDate').html('<span class="text-danger fw-bold">لا يوجد بيانات</span>');
+                            }
+
                             // تحديث تاريخ آخر بيع
                             if (res.lastSaleSuccess && res.lastSaleDate) {
                                 $('#lastSaleDate').text(res.lastSaleDate);
@@ -684,12 +719,14 @@
                                 $('#totalSales').html('<span class="text-danger fw-bold">لا يوجد بيانات</span>');
                             }
                         } else {
+                            $('#firstReceivedDate').html('<span class="text-danger fw-bold">لا يوجد بيانات</span>');
                             $('#lastSaleDate').html('<span class="text-danger fw-bold">لا يوجد بيانات</span>');
                             $('#totalSales').html('<span class="text-danger fw-bold">لا يوجد بيانات</span>');
                         }
                     },
                     error: function () {
                         // في حال حدوث timeout أو أي خطأ اتصال
+                        $('#firstReceivedDate').html('<span class="text-danger fw-bold">لا يوجد بيانات</span>');
                         $('#lastSaleDate').html('<span class="text-danger fw-bold">لا يوجد بيانات</span>');
                         $('#totalSales').html('<span class="text-danger fw-bold">لا يوجد بيانات</span>');
                     }
@@ -754,6 +791,31 @@
             border: 1px solid #ddd !important;
             border-radius: 8px !important;
             padding: 15px !important;
+        }
+
+        /* Loading Spinner - مطابق لنمط GetItemData */
+        .loading-spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #007bff;
+            border-radius: 50%;
+            animation: lc-spin 1s linear infinite;
+            margin-right: 5px;
+            vertical-align: middle;
+        }
+
+        .loading-spinner-lg {
+            width: 28px;
+            height: 28px;
+            border-width: 3px;
+            border-top-color: #28a745;
+        }
+
+        @@keyframes lc-spin {
+            0%   { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
         }
     </style>
 }
