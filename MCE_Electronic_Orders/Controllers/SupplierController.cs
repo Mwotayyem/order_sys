@@ -1685,7 +1685,7 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
                             }
                         }
                     }
-                    // ============================================
+                    // ============================================ 
                     // 5. فحص توفر الكميات مسبقاً عبر البروسيجر
                     // ============================================
                     using (var checkCmd = new OracleCommand("commdiv.SP_CHECK_RECEIPT_QUANTITY", conn))
