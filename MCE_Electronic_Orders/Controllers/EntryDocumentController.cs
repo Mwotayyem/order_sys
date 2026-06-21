@@ -841,6 +841,276 @@ namespace MCE_Electronic_Orders.Controllers
             return View();
         }
 
+        // =====================================================
+        // طباعة جميع الوثائق لمستند واحد (نموذج المعاينة + الفحص المخبري + صورة الفاتورة)
+        // =====================================================
+
+        /// <summary>
+        /// التحقق من توفّر الوثائق قبل الطباعة، وإرجاع قائمة بالوثائق الناقصة لعرض رسالة تجميعية.
+        /// </summary>
+        [HttpGet("CheckDocumentsAvailability")]
+        public async Task<IActionResult> CheckDocumentsAvailability(int docNum)
+        {
+            try
+            {
+                var items = await GetDocumentItemList(docNum);
+                if (items.Count == 0)
+                    return Json(new { success = false, message = "لا توجد مواد في هذا المستند" });
+
+                var missing = new List<string>();
+                int inspectionCount = 0;
+                int labCount = 0;
+
+                using (var conn = new OracleConnection(_connectionString))
+                {
+                    await conn.OpenAsync();
+
+                    foreach (var item in items)
+                    {
+                        bool hasInspection = await HasInspection(conn, item.ItemNum);
+                        bool hasLab = await HasLabDocument(conn, item.ItemNum);
+
+                        if (hasInspection) inspectionCount++;
+                        else missing.Add($"نموذج المعاينة للمادة {item.ItemNum} ({item.ItemName})");
+
+                        if (hasLab) labCount++;
+                        else missing.Add($"الفحص المخبري للمادة {item.ItemNum} ({item.ItemName})");
+                    }
+
+                    bool hasBill = await HasBillImage(conn, docNum);
+                    if (!hasBill)
+                        missing.Add("صورة الفاتورة المخزنة");
+
+                    return Json(new
+                    {
+                        success = true,
+                        itemCount = items.Count,
+                        inspectionCount,
+                        labCount,
+                        hasBillImage = hasBill,
+                        missing
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = "حدث خطأ أثناء التحقق من الوثائق: " + ex.Message });
+            }
+        }
+
+        /// <summary>
+        /// صفحة الطباعة المدمجة: نموذج المعاينة لجميع المواد + صور الفحص المخبري + صورة الفاتورة.
+        /// </summary>
+        [HttpGet("PrintAllDocuments")]
+        public async Task<IActionResult> PrintAllDocuments(int docNum)
+        {
+            var model = new PrintAllDocumentsViewModel { DocNum = docNum };
+
+            try
+            {
+                var docItems = await GetDocumentItemList(docNum);
+
+                using (var conn = new OracleConnection(_connectionString))
+                {
+                    await conn.OpenAsync();
+
+                    // 1) نموذج المعاينة لكل المواد (نفس بيانات InspectItem)
+                    foreach (var di in docItems)
+                    {
+                        var inspectionRows = await GetInspectionRows(conn, di.ItemNum);
+                        model.InspectionItems.AddRange(inspectionRows);
+
+                        // 2) تحديد المواد التي لها فحص مخبري (لعرض صورها)
+                        if (await HasLabDocument(conn, di.ItemNum))
+                            model.LabItemNumbers.Add(di.ItemNum);
+                    }
+
+                    // إزالة التكرار من المعاينة بنفس طريقة شاشة التقارير
+                    model.InspectionItems = model.InspectionItems
+                        .GroupBy(x => new { x.Itemno, x.BatchNoH, x.CapturenoH })
+                        .Select(g => g.First())
+                        .ToList();
+
+                    // 3) صورة الفاتورة
+                    model.HasBillImage = await HasBillImage(conn, docNum);
+                }
+            }
+            catch (Exception ex)
+            {
+                model.ErrorMessage = ex.Message;
+            }
+
+            return View("~/Views/EntryDocument/PrintAllDocuments.cshtml", model);
+        }
+
+        /// <summary>
+        /// صورة الفاتورة لأغراض الطباعة فقط — بدون قيد صلاحية (الزر في شاشة الاعتماد متاح للجميع).
+        /// </summary>
+        [HttpGet("GetBillImageForPrint")]
+        public async Task<IActionResult> GetBillImageForPrint(int docNum)
+        {
+            try
+            {
+                using var conn = new OracleConnection(_connectionString);
+                await conn.OpenAsync();
+                using var cmd = new OracleCommand(@"
+                    SELECT BILL_IMAGE
+                    FROM ARMYINV.ENTRY_DOCUMENT
+                    WHERE DOC_NUM = :p_doc_num
+                      AND BILL_IMAGE IS NOT NULL", conn);
+                cmd.BindByName = true;
+                cmd.Parameters.Add("p_doc_num", OracleDbType.Decimal).Value = docNum;
+
+                using var reader = await cmd.ExecuteReaderAsync(CommandBehavior.SequentialAccess);
+                if (!await reader.ReadAsync() || reader.IsDBNull(0))
+                    return NotFound("لا توجد صورة مرفقة لهذه الفاتورة");
+
+                var oracleReader = (OracleDataReader)reader;
+                using var blob = oracleReader.GetOracleBlob(0);
+                if (blob == null || blob.Length == 0)
+                    return NotFound("لا توجد صورة مرفقة لهذه الفاتورة");
+
+                var bytes = new byte[(int)blob.Length];
+                blob.Read(bytes, 0, bytes.Length);
+
+                return File(bytes, DetectImageContentType(bytes));
+            }
+            catch (Exception ex)
+            {
+                return BadRequest("حدث خطأ أثناء جلب صورة الفاتورة: " + ex.Message);
+            }
+        }
+
+        #region Print-All Helper Methods
+
+        private class DocItemInfo
+        {
+            public string ItemNum { get; set; }
+            public string ItemName { get; set; }
+        }
+
+        /// <summary>جلب مواد المستند عبر البروسيجر GET_DOC_ITEMS_BY_DOC_NO</summary>
+        private async Task<List<DocItemInfo>> GetDocumentItemList(int docNum)
+        {
+            var list = new List<DocItemInfo>();
+            using var conn = new OracleConnection(_connectionString);
+            await conn.OpenAsync();
+            using var cmd = new OracleCommand("ARMYINV.GET_DOC_ITEMS_BY_DOC_NO", conn);
+            cmd.CommandType = CommandType.StoredProcedure;
+            cmd.Parameters.Add("p_doc_num", OracleDbType.Decimal).Value = docNum;
+            cmd.Parameters.Add("p_result", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
+
+            using var reader = await cmd.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+            {
+                var itemNum = !reader.IsDBNull(0) ? reader.GetValue(0).ToString().Trim() : "";
+                if (string.IsNullOrEmpty(itemNum)) continue;
+                list.Add(new DocItemInfo
+                {
+                    ItemNum = itemNum,
+                    ItemName = !reader.IsDBNull(3) ? reader.GetValue(3).ToString().Trim() : ""
+                });
+            }
+            return list;
+        }
+
+        /// <summary>هل يوجد نموذج معاينة للمادة (SP_GET_REPORT_ITEMS_DOC)</summary>
+        private async Task<bool> HasInspection(OracleConnection conn, string itemNum)
+        {
+            using var cmd = new OracleCommand("COMMDIV.SP_GET_REPORT_ITEMS_DOC", conn);
+            cmd.CommandType = CommandType.StoredProcedure;
+            cmd.Parameters.Add(new OracleParameter("P_ITEM_NUM", OracleDbType.Varchar2) { Value = itemNum });
+            cmd.Parameters.Add(new OracleParameter("P_CURSOR", OracleDbType.RefCursor) { Direction = ParameterDirection.Output });
+            using var reader = await cmd.ExecuteReaderAsync();
+            return await reader.ReadAsync();
+        }
+
+        /// <summary>جلب صفوف المعاينة للمادة (نفس منطق InspectItem)</summary>
+        private async Task<List<VStoreCheckItem>> GetInspectionRows(OracleConnection conn, string itemNum)
+        {
+            var rows = new List<VStoreCheckItem>();
+            using var cmd = new OracleCommand("COMMDIV.SP_GET_REPORT_ITEMS_DOC", conn);
+            cmd.CommandType = CommandType.StoredProcedure;
+            cmd.Parameters.Add(new OracleParameter("P_ITEM_NUM", OracleDbType.Varchar2) { Value = itemNum });
+            cmd.Parameters.Add(new OracleParameter("P_CURSOR", OracleDbType.RefCursor) { Direction = ParameterDirection.Output });
+
+            using var reader = await cmd.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+            {
+                var item = new VStoreCheckItem();
+                item.CapturenoH = reader["CAPTURENO_H"] != DBNull.Value ? Convert.ToDecimal(reader["CAPTURENO_H"]) : 0;
+                item.Itemno = reader["ITEMNO"] != DBNull.Value ? reader["ITEMNO"].ToString().Trim() : null;
+                item.BatchNoH = reader["BATCH_NO_H"] != DBNull.Value ? reader["BATCH_NO_H"].ToString().Trim() : null;
+                item.SeqD = reader["SEQ_D"] != DBNull.Value ? Convert.ToDecimal(reader["SEQ_D"]) : null;
+                item.Barcode = reader["BARCODE"] != DBNull.Value ? reader["BARCODE"].ToString().Trim() : null;
+                item.Aggno = reader["AGGNO"] != DBNull.Value ? Convert.ToDecimal(reader["AGGNO"]) : null;
+                item.Compname = reader["COMPNAME"] != DBNull.Value ? reader["COMPNAME"].ToString().Trim() : null;
+                item.StoreId = reader["STORE_ID"] != DBNull.Value ? Convert.ToDecimal(reader["STORE_ID"]) : null;
+                item.CaretedDateCd = reader["CARETED_DATE_CD"] != DBNull.Value ? Convert.ToDateTime(reader["CARETED_DATE_CD"]) : null;
+                item.FullName = reader["FULL_NAME"] != DBNull.Value ? reader["FULL_NAME"].ToString().Trim() : null;
+                item.Country = reader["COUNTRY"] != DBNull.Value ? reader["COUNTRY"].ToString().Trim() : null;
+                item.CheckQty = reader["CHECK_QTY"] != DBNull.Value ? Convert.ToDecimal(reader["CHECK_QTY"]) : null;
+                item.StartDateCd = reader["START_DATE_CD"] != DBNull.Value ? Convert.ToDateTime(reader["START_DATE_CD"]) : null;
+                item.EndDateCd = reader["END_DATE_CD"] != DBNull.Value ? Convert.ToDateTime(reader["END_DATE_CD"]) : null;
+                item.VolumeCapicity = reader["VOLUME_CAPICITY"] != DBNull.Value ? Convert.ToDecimal(reader["VOLUME_CAPICITY"]) : 0;
+                item.VolumeUnit = reader["VOLUME_UNIT"] != DBNull.Value ? reader["VOLUME_UNIT"].ToString().Trim() : null;
+                item.BrandName = reader["BRAND_NAME"] != DBNull.Value ? reader["BRAND_NAME"].ToString().Trim() : null;
+                item.CheckNotes = reader["CHECK_NOTES"] != DBNull.Value ? reader["CHECK_NOTES"].ToString().Trim() : null;
+                item.CreatedUserCd = reader["CREATED_USER_CD"] != DBNull.Value ? reader["CREATED_USER_CD"].ToString().Trim() : null;
+                item.CostPrice = reader["COST_PRICE"] != DBNull.Value ? Convert.ToDecimal(reader["COST_PRICE"]) : null;
+                item.Itemqty = reader["ITEMQTY"] != DBNull.Value ? Convert.ToDecimal(reader["ITEMQTY"]) : null;
+                item.ProvenanceCountry = reader["PROVENANCE_COUNTRY"] != DBNull.Value ? reader["PROVENANCE_COUNTRY"].ToString().Trim() : null;
+                item.AgrmntNo = reader["AGRMNT_NO"] != DBNull.Value ? reader["AGRMNT_NO"].ToString().Trim() : null;
+
+                string compName1 = reader["COMP_NAME"] != DBNull.Value ? reader["COMP_NAME"].ToString().Trim() : null;
+                DateTime? agrmntEndDate = reader["AGRMNT_END_DATE"] != DBNull.Value ? Convert.ToDateTime(reader["AGRMNT_END_DATE"]) : null;
+
+                item.CommdivData = new CommdivView
+                {
+                    ItemCode = item.Itemno,
+                    Barcode = item.Barcode,
+                    CompName = compName1 ?? item.Compname,
+                    AgrmntEndDate = agrmntEndDate
+                };
+
+                rows.Add(item);
+            }
+            return rows;
+        }
+
+        /// <summary>هل يوجد وثيقة فحص مخبري للمادة (SP_GET_LATEST_LAP_DOCU)</summary>
+        private async Task<bool> HasLabDocument(OracleConnection conn, string itemNum)
+        {
+            using var cmd = new OracleCommand("COMMDIV.SP_GET_LATEST_LAP_DOCU", conn);
+            cmd.CommandType = CommandType.StoredProcedure;
+            cmd.Parameters.Add(new OracleParameter("P_ITEMNO", OracleDbType.Varchar2) { Value = itemNum });
+            var outBlob = new OracleParameter("P_LAP_DOCU", OracleDbType.Blob) { Direction = ParameterDirection.Output };
+            cmd.Parameters.Add(outBlob);
+            await cmd.ExecuteNonQueryAsync();
+
+            if (outBlob.Value != null && outBlob.Value != DBNull.Value)
+            {
+                var blob = (Oracle.ManagedDataAccess.Types.OracleBlob)outBlob.Value;
+                return !blob.IsNull && blob.Length > 0;
+            }
+            return false;
+        }
+
+        /// <summary>هل يوجد صورة فاتورة للمستند</summary>
+        private async Task<bool> HasBillImage(OracleConnection conn, int docNum)
+        {
+            using var cmd = new OracleCommand(@"
+                SELECT CASE WHEN BILL_IMAGE IS NULL THEN 0 ELSE 1 END
+                FROM ARMYINV.ENTRY_DOCUMENT
+                WHERE DOC_NUM = :p_doc_num", conn);
+            cmd.BindByName = true;
+            cmd.Parameters.Add("p_doc_num", OracleDbType.Decimal).Value = docNum;
+            var res = await cmd.ExecuteScalarAsync();
+            return res != null && res != DBNull.Value && Convert.ToInt32(res) == 1;
+        }
+
+        #endregion
+
         [HttpGet("PrintCommitteeReport")]
         [Authorize(Roles = "print_committee_report")]
         public IActionResult PrintCommitteeReport(int docNum)

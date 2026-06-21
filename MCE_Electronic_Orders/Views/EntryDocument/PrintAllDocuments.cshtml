@@ -1,0 +1,158 @@
+@model MCE_Electronic_Orders.Models.PrintAllDocumentsViewModel
+@{
+    Layout = null;
+    var inspection = Model.InspectionItems ?? new List<MCE_Electronic_Orders.Models.VStoreCheckItem>();
+}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <title>طباعة جميع وثائق المستند رقم @Model.DocNum</title>
+    <style>
+        body { font-family: 'Arial', sans-serif; direction: rtl; margin: 0; }
+
+        .doc-page { page-break-after: always; padding: 10mm; }
+        .doc-page:last-child { page-break-after: auto; }
+
+        /* يضمن أن كل قسم (معاينة / فحص / فاتورة) يبدأ في صفحة جديدة مستقلة */
+        .section-break { page-break-before: always; padding: 10mm; }
+        /* أول قسم لا يحتاج فاصل قبله */
+        .section-break:first-of-type { page-break-before: auto; }
+        /* غلاف المعاينة: يفصل ما بعده عن آخر صفحة في النموذج */
+        .inspection-wrap { page-break-after: always; padding: 10mm; }
+        /* الـ partial يبدأ بـ .page-break في أول عنصر — نُلغي فاصله الأول حتى لا تظهر صفحة فارغة بالبداية */
+        .inspection-wrap .WordSection1 > .page-break:first-child { page-break-after: auto; display: none; }
+
+        .doc-title {
+            text-align: center; font-size: 16px; font-weight: bold;
+            border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 12px;
+        }
+
+        table.grid { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+        table.grid th, table.grid td {
+            border: 1px solid #000; padding: 4px 6px; text-align: center; font-size: 12px;
+        }
+        table.grid th { background: #B4C6E7; font-weight: bold; }
+
+        .lab-image, .bill-image {
+            display: block; max-width: 100%; max-height: 250mm;
+            margin: 0 auto; object-fit: contain;
+        }
+
+        .print-toolbar {
+            text-align: center; padding: 12px; background: #f1f3f5;
+            position: sticky; top: 0; z-index: 10;
+        }
+        .print-toolbar button {
+            background: #1a3c6e; color: #fff; border: none; border-radius: 6px;
+            padding: 8px 22px; font-size: 14px; cursor: pointer; margin: 0 4px;
+        }
+
+        @@media print {
+            .print-toolbar { display: none; }
+            @@page { size: A4; margin: 8mm; }
+        }
+    </style>
+</head>
+<body>
+    <div class="print-toolbar">
+        <button onclick="window.print()">🖨 طباعة</button>
+        <button onclick="window.close()" style="background:#6c757d;">إغلاق</button>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="doc-page">
+            <div class="doc-title">تعذّر تجهيز الوثائق</div>
+            <p style="text-align:center; color:#c0392b;">@Model.ErrorMessage</p>
+        </div>
+    }
+
+    @* ============ 1) نموذج المعاينة (بنفس شكل النموذج الأصلي عبر الـ partial المشترك) ============ *@
+    @if (inspection.Any())
+    {
+        <div class="inspection-wrap">
+            @await Html.PartialAsync("~/Views/Reports/_GoodsInspectionFormBody.cshtml",
+                new MCE_Electronic_Orders.Models.VStoreCheckItem { View_Collection = inspection })
+        </div>
+    }
+    else
+    {
+        <div class="inspection-wrap" style="padding:10mm;">
+            <div class="doc-title">نموذج معاينة البضاعة — المستند رقم @Model.DocNum</div>
+            <p style="text-align:center; color:#c0392b; font-weight:bold; margin-top:40px;">
+                نموذج المعاينة غير موجود لمواد هذا المستند
+            </p>
+        </div>
+    }
+
+    @* ============ 2) الفحص المخبري — صفحة مستقلة لكل مادة لها فحص ============ *@
+    @if (Model.LabItemNumbers != null && Model.LabItemNumbers.Any())
+    {
+        foreach (var itemNo in Model.LabItemNumbers)
+        {
+            <div class="section-break">
+                <div class="doc-title">الفحص المخبري — المادة رقم @itemNo</div>
+                <img class="lab-image"
+                     src="/MarketBranchHds/GetLabDocumentByItem?captureNo=@Model.DocNum&itemNo=@itemNo"
+                     alt="الفحص المخبري للمادة @itemNo" />
+            </div>
+        }
+    }
+
+    @* ============ 3) صورة الفاتورة المخزنة — صفحة مستقلة ============ *@
+    @if (Model.HasBillImage)
+    {
+        <div class="section-break">
+            <div class="doc-title">صورة الفاتورة المخزنة — المستند رقم @Model.DocNum</div>
+            <img class="bill-image"
+                 src="/EntryDocument/GetBillImageForPrint?docNum=@Model.DocNum"
+                 alt="صورة الفاتورة" />
+        </div>
+    }
+
+    <script>
+        // تحويل الأرقام إلى عربية (نفس سلوك نموذج المعاينة الأصلي، مع استثناء الباركود data-keep-english)
+        function convertToArabicNumbers(input) {
+            const arabicNumbers = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+            return input.replace(/\d/g, (digit) => arabicNumbers[digit]);
+        }
+        function convertAllNumbersToArabic() {
+            const elements = document.body.querySelectorAll(".inspection-wrap *");
+            elements.forEach((element) => {
+                if (element.childNodes.length === 1 && element.childNodes[0].nodeType === 3) {
+                    if (!element.hasAttribute('data-keep-english')) {
+                        element.textContent = convertToArabicNumbers(element.textContent);
+                    }
+                }
+            });
+        }
+
+        // الطباعة التلقائية بعد تحميل كل الصور (الفحص + الفاتورة)
+        window.addEventListener('load', function () {
+            convertAllNumbersToArabic();
+
+            var imgs = Array.prototype.slice.call(document.images);
+            if (imgs.length === 0) {
+                setTimeout(function () { window.print(); }, 300);
+                return;
+            }
+            var remaining = imgs.length;
+            function done() {
+                remaining--;
+                if (remaining <= 0) {
+                    setTimeout(function () { window.print(); }, 400);
+                }
+            }
+            imgs.forEach(function (img) {
+                if (img.complete) {
+                    done();
+                } else {
+                    img.addEventListener('load', done);
+                    img.addEventListener('error', done); // الصور الناقصة لا تمنع الطباعة
+                }
+            });
+        });
+    </script>
+</body>
+</html>

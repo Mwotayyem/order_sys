@@ -109,6 +109,14 @@ namespace MCE_Electronic_Orders
             services.AddIdentity<AppUser, IdentityRole>().AddEntityFrameworkStores<AppIdentityDbContext>().AddDefaultTokenProviders();
             services.Configure<DataProtectionTokenProviderOptions>(opts => opts.TokenLifespan = TimeSpan.FromHours(10));
 
+            // إعادة التحقق من بصمة الأمان كل 30 ثانية حتى تنعكس إضافة/إزالة الصلاحيات
+            // (مثل view_cost_price) على جلسة المستخدم خلال 30 ثانية كحد أقصى بدون تسجيل خروج/دخول.
+            // لا تستخدم TimeSpan.Zero (يسبب تسجيل خروج متكرر).
+            services.Configure<SecurityStampValidatorOptions>(opts =>
+            {
+                opts.ValidationInterval = TimeSpan.FromSeconds(30);
+            });
+
             //services.AddScoped<IClaimsTransformation, WindowsUserClaimHandler>();
 
             // إعدادات ملفات تعريف الارتباط للهوية

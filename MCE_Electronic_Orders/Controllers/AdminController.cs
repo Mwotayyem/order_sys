@@ -10,6 +10,7 @@ using Oracle.ManagedDataAccess.Client;
 using Oracle.ManagedDataAccess.Types;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Claims;
 using System.Threading.Tasks;
 
 namespace MCE_Electronic_Orders.Controllers
@@ -20,17 +21,19 @@ namespace MCE_Electronic_Orders.Controllers
         private UserManager<AppUser> userManager;
         private RoleManager<IdentityRole> roleManager;
         private IPasswordHasher<AppUser> passwordHasher;
+        private SignInManager<AppUser> signInManager;
         private readonly IConfiguration _configuration;
 
         public ModelContext _context = new ModelContext();
         public AppIdentityDbContext _contextUsers = new AppIdentityDbContext();
 
         public AdminController(UserManager<AppUser> usrMgr, RoleManager<IdentityRole> roleMgr, IPasswordHasher<AppUser> passwordHash,
-            ModelContext Commdiv, AppIdentityDbContext iden, IConfiguration configuration)
+            SignInManager<AppUser> signinMgr, ModelContext Commdiv, AppIdentityDbContext iden, IConfiguration configuration)
         {
             userManager = usrMgr;
             roleManager = roleMgr;
             passwordHasher = passwordHash;
+            signInManager = signinMgr;
             _context = Commdiv;
             _contextUsers = iden;
             _configuration = configuration;
@@ -443,8 +446,31 @@ namespace MCE_Electronic_Orders.Controllers
             return View(model);
         }
 
+        // تحديث بصمة الأمان للمستخدم بعد تعديل أدواره.
+        // إذا كان المستخدم المُعدَّل هو الأدمن الحالي نفسه، نُعيد بناء كوكيه بالبصمة الجديدة
+        // (RefreshSignInAsync) بدل تركه يُبطَل فيُسجَّل خروجاً في منتصف العملية (ويسبب 405 عند إعادة الطلب).
+        private async Task RefreshUserSecurityStamp(AppUser user)
+        {
+            try
+            {
+                await userManager.UpdateSecurityStampAsync(user);
+
+                var currentUserId = userManager.GetUserId(User);
+                if (!string.IsNullOrEmpty(currentUserId) && currentUserId == user.Id)
+                {
+                    await signInManager.RefreshSignInAsync(user);
+                }
+            }
+            catch
+            {
+                // عدم كسر العملية الأساسية إذا فشل تحديث البصمة
+            }
+        }
+
         // إضافة صلاحية لمستخدم
+        // نقبل GET أيضاً حتى لا تظهر شاشة 405 إذا أعاد المتصفح طلب الـ POST كـ GET بعد إعادة تسجيل الدخول
         [HttpPost]
+        [HttpGet]
         public async Task<IActionResult> AddUserRole(string userId, string roleName)
         {
             var user = await userManager.FindByIdAsync(userId);
@@ -459,6 +485,8 @@ namespace MCE_Electronic_Orders.Controllers
                 var result = await userManager.AddToRoleAsync(user, roleName);
                 if (result.Succeeded)
                 {
+                    // تحديث بصمة الأمان حتى تنعكس إضافة الصلاحية على جلسة المستخدم خلال ثوانٍ
+                    await RefreshUserSecurityStamp(user);
                     TempData["SuccessMessage"] = $"تم إضافة الصلاحية '{roleName}' للمستخدم '{user.UserName}' بنجاح";
                 }
                 else
@@ -470,7 +498,9 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         // إزالة صلاحية من مستخدم
+        // نقبل GET أيضاً حتى لا تظهر شاشة 405 إذا أعاد المتصفح طلب الـ POST كـ GET بعد إعادة تسجيل الدخول
         [HttpPost]
+        [HttpGet]
         public async Task<IActionResult> RemoveUserRole(string userId, string roleName)
         {
             var user = await userManager.FindByIdAsync(userId);
@@ -479,6 +509,8 @@ namespace MCE_Electronic_Orders.Controllers
                 var result = await userManager.RemoveFromRoleAsync(user, roleName);
                 if (result.Succeeded)
                 {
+                    // تحديث بصمة الأمان حتى تنعكس إزالة الصلاحية على جلسة المستخدم خلال ثوانٍ
+                    await RefreshUserSecurityStamp(user);
                     TempData["SuccessMessage"] = $"تم إزالة الصلاحية '{roleName}' من المستخدم '{user.UserName}' بنجاح";
                 }
                 else
