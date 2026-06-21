@@ -109,13 +109,11 @@ namespace MCE_Electronic_Orders
             services.AddIdentity<AppUser, IdentityRole>().AddEntityFrameworkStores<AppIdentityDbContext>().AddDefaultTokenProviders();
             services.Configure<DataProtectionTokenProviderOptions>(opts => opts.TokenLifespan = TimeSpan.FromHours(10));
 
-            // إعادة التحقق من بصمة الأمان كل 30 ثانية حتى تنعكس إضافة/إزالة الصلاحيات
-            // (مثل view_cost_price) على جلسة المستخدم خلال 30 ثانية كحد أقصى بدون تسجيل خروج/دخول.
-            // لا تستخدم TimeSpan.Zero (يسبب تسجيل خروج متكرر).
-            services.Configure<SecurityStampValidatorOptions>(opts =>
-            {
-                opts.ValidationInterval = TimeSpan.FromSeconds(30);
-            });
+            // ملاحظة: لا نضبط SecurityStampValidatorOptions.ValidationInterval — نترك الافتراضي (30 دقيقة).
+            // فاصل قصير (مثل 30 ثانية) يجبر Identity على الاستعلام من قاعدة البيانات كل طلب تقريباً
+            // فيستنزف connection pool على الإنتاج ويسبب: "Pooled connection request timed out".
+            // انعكاس الصلاحيات الفوري مضمون عند التعديل من شاشة الأدمن عبر RefreshUserSecurityStamp
+            // (UpdateSecurityStampAsync + RefreshSignInAsync) في AdminController.
 
             //services.AddScoped<IClaimsTransformation, WindowsUserClaimHandler>();
 
