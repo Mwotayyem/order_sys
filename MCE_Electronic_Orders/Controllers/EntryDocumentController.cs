@@ -1,10 +1,11 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using MCE_Electronic_Orders.Models;
@@ -44,7 +45,7 @@ namespace MCE_Electronic_Orders.Controllers
         /// عرض نموذج معاينة البضاعة — نفس Goods_Inspection_Form — بناءً على رقم المادة ورقم المستند
         /// </summary>
         [HttpGet("InspectItem")]
-        public async Task<IActionResult> InspectItem(string itemNum, int docNum)
+        public async Task<IActionResult> InspectItem(string itemNum, int docNum, string returnUrl = null)
         {
             try
             {
@@ -109,7 +110,7 @@ namespace MCE_Electronic_Orders.Controllers
                 header = header.GroupBy(x => new { x.Itemno, x.BatchNoH, x.CapturenoH }).Select(g => g.First()).ToList();
 
                 // تمرير مسار الرجوع لكي يرجع إلى نفس الشاشة
-                ViewBag.ReturnUrl = Url.Action("DocumentList", "EntryDocument");
+                ViewBag.ReturnUrl = !string.IsNullOrEmpty(returnUrl) ? returnUrl : Url.Action("DocumentList", "EntryDocument");
 
                 return View("~/Views/Reports/Goods_Inspection_Form.cshtml",
                     new VStoreCheckItem { View_Collection = header });
@@ -769,7 +770,9 @@ namespace MCE_Electronic_Orders.Controllers
                         docNum = !reader.IsDBNull(0) ? reader.GetValue(0).ToString() : "",
                         billNum = !reader.IsDBNull(1) ? reader.GetValue(1).ToString() : "",
                         compName = !reader.IsDBNull(2) ? reader.GetValue(2).ToString() : "",
-                        docDate = !reader.IsDBNull(3) ? Convert.ToDateTime(reader.GetValue(3)).ToString("yyyy-MM-dd") : ""
+                        docDate = !reader.IsDBNull(3) ? Convert.ToDateTime(reader.GetValue(3)).ToString("yyyy-MM-dd") : "",
+                        note = !reader.IsDBNull(4) ? reader.GetValue(4).ToString() : "",                                   // ✅ سبب الإرجاع
+                        hasBillImage = !reader.IsDBNull(5) && Convert.ToInt32(reader.GetValue(5)) == 1                       // ✅ هل توجد صورة فاتورة
                     });
                 }
 
@@ -778,6 +781,65 @@ namespace MCE_Electronic_Orders.Controllers
             catch (Exception ex)
             {
                 return Json(new { success = false, message = "حدث خطأ أثناء جلب المستندات المرتجعة: " + ex.Message });
+            }
+        }
+
+        /// <summary>
+        /// رفع/استبدال صورة الفاتورة لمستند مرتجع
+        /// </summary>
+        [HttpPost("UploadBillImage")]
+        public async Task<IActionResult> UploadBillImage([FromForm] int docNum, IFormFile billImageFile, [FromForm] string billImageBase64)
+        {
+            try
+            {
+                byte[] imageBytes = null;
+
+                var file = billImageFile ?? Request.Form.Files["billImageFile"];
+                if (file != null && file.Length > 0)
+                {
+                    const long maxSize = 10 * 1024 * 1024; // 10MB
+                    if (file.Length > maxSize)
+                    {
+                        return Json(new { success = false, message = "حجم الصورة يجب أن لا يتجاوز 10MB" });
+                    }
+                    using var ms = new System.IO.MemoryStream();
+                    await file.CopyToAsync(ms);
+                    imageBytes = ms.ToArray();
+                }
+                else if (!string.IsNullOrWhiteSpace(billImageBase64))
+                {
+                    var base64 = billImageBase64.Trim();
+                    if (base64.Contains(","))
+                        base64 = base64.Substring(base64.IndexOf(',') + 1);
+                    try { imageBytes = Convert.FromBase64String(base64); }
+                    catch (FormatException) { return Json(new { success = false, message = "صيغة الصورة غير صحيحة" }); }
+                }
+
+                if (imageBytes == null || imageBytes.Length == 0)
+                {
+                    return Json(new { success = false, message = "يجب اختيار صورة الفاتورة أولاً" });
+                }
+
+                using var conn = new OracleConnection(_connectionString);
+                await conn.OpenAsync();
+                using var cmd = new OracleCommand("ARMYINV.UPDATE_BILL_IMAGE", conn);
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.Add("P_DOC_NUM", OracleDbType.Decimal).Value = docNum;
+                cmd.Parameters.Add("P_BILL_IMAGE", OracleDbType.Blob).Value = imageBytes;
+                var pRows = cmd.Parameters.Add("P_ROWS", OracleDbType.Decimal);
+                pRows.Direction = ParameterDirection.Output;
+
+                await cmd.ExecuteNonQueryAsync();
+
+                int rows = pRows.Value != DBNull.Value ? Convert.ToInt32(pRows.Value.ToString()) : 0;
+                if (rows > 0)
+                    return Json(new { success = true, message = "تم إرفاق صورة الفاتورة بنجاح" });
+
+                return Json(new { success = false, message = "المستند غير موجود" });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = "حدث خطأ أثناء رفع صورة الفاتورة: " + ex.Message });
             }
         }
 
@@ -920,9 +982,13 @@ namespace MCE_Electronic_Orders.Controllers
                         var inspectionRows = await GetInspectionRows(conn, di.ItemNum);
                         model.InspectionItems.AddRange(inspectionRows);
 
-                        // 2) تحديد المواد التي لها فحص مخبري (لعرض صورها)
-                        if (await HasLabDocument(conn, di.ItemNum))
+                        // 2) تحديد المواد التي لها فحص مخبري (لعرض كل صورها)
+                        var labUrls = await GetLabImageUrlsForItem(conn, di.ItemNum);
+                        if (labUrls.Count > 0)
+                        {
                             model.LabItemNumbers.Add(di.ItemNum);
+                            model.LabImageUrlsByItem[di.ItemNum] = labUrls;
+                        }
                     }
 
                     // إزالة التكرار من المعاينة بنفس طريقة شاشة التقارير
@@ -979,6 +1045,42 @@ namespace MCE_Electronic_Orders.Controllers
             {
                 return BadRequest("حدث خطأ أثناء جلب صورة الفاتورة: " + ex.Message);
             }
+        }
+
+        /// <summary>
+        /// صورة الفحص المخبري لأغراض الطباعة فقط — بدون قيد صلاحية (متاحة للجميع في شاشة الاعتماد).
+        /// </summary>
+        [HttpGet("GetLabDocumentForPrint")]
+        public async Task<IActionResult> GetLabDocumentForPrint(string itemNo)
+        {
+            try
+            {
+                using var conn = new OracleConnection(_connectionString);
+                await conn.OpenAsync();
+                using var cmd = new OracleCommand("COMMDIV.SP_GET_LATEST_LAP_DOCU", conn);
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.Add(new OracleParameter("P_ITEMNO", OracleDbType.Varchar2) { Value = itemNo });
+                
+                var outBlobParam = new OracleParameter("P_LAP_DOCU", OracleDbType.Blob) { Direction = ParameterDirection.Output };
+                cmd.Parameters.Add(outBlobParam);
+
+                await cmd.ExecuteNonQueryAsync();
+
+                if (outBlobParam.Value != null && outBlobParam.Value != DBNull.Value)
+                {
+                    var blob = (Oracle.ManagedDataAccess.Types.OracleBlob)outBlobParam.Value;
+                    if (!blob.IsNull && blob.Length > 0)
+                    {
+                        byte[] imageBytes = blob.Value;
+                        return File(imageBytes, "image/jpeg");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                return BadRequest("حدث خطأ أثناء جلب صورة الفحص المخبري: " + ex.Message);
+            }
+            return NotFound("لا يوجد وثيقة فحص");
         }
 
         #region Print-All Helper Methods
@@ -1096,6 +1198,52 @@ namespace MCE_Electronic_Orders.Controllers
             return false;
         }
 
+        /// <summary>
+        /// روابط كل صور الفحص المخبري لمادة معيّنة:
+        /// الصورة القديمة LAP_DOCU + الصور المتعددة الجديدة، لأحدث SEQ يملك صورة لهذه المادة.
+        /// </summary>
+        private async Task<List<string>> GetLabImageUrlsForItem(OracleConnection conn, string itemNum)
+        {
+            var urls = new List<string>();
+
+            // أحدث SEQ يملك صورة فحص لهذه المادة (نفس منطق SP_GET_LATEST_LAP_DOCU)
+            long seq = 0;
+            using (var cmdSeq = conn.CreateCommand())
+            {
+                cmdSeq.CommandText = "SELECT MAX(SEQ) FROM COMMDIV.STORE_CHECK_ITEMS_DTL WHERE ITEMNO = :p_item AND LAP_DOCU IS NOT NULL";
+                cmdSeq.BindByName = true;
+                cmdSeq.Parameters.Add(new OracleParameter("p_item", OracleDbType.Varchar2) { Value = itemNum });
+                var v = await cmdSeq.ExecuteScalarAsync();
+                if (v != null && v != DBNull.Value)
+                    seq = Convert.ToInt64(v.ToString());
+            }
+
+            if (seq <= 0)
+                return urls;
+
+            // الصورة القديمة المفردة
+            urls.Add($"/MarketBranchHds/GetLabDocument?seq={seq}&_={DateTime.Now.Ticks}");
+
+            // الصور المتعددة الجديدة لنفس السطر
+            using (var cmd = new OracleCommand("COMMDIV.SP_GET_LAB_IMAGES", conn))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.Add(new OracleParameter("P_SEQ", OracleDbType.Decimal) { Value = seq });
+                var cur = new OracleParameter("P_CURSOR", OracleDbType.RefCursor) { Direction = ParameterDirection.Output };
+                cmd.Parameters.Add(cur);
+                using (var reader = await cmd.ExecuteReaderAsync())
+                {
+                    while (await reader.ReadAsync())
+                    {
+                        long imgId = Convert.ToInt64(reader["IMG_ID"]);
+                        urls.Add($"/MarketBranchHds/GetLabImageById?imgId={imgId}&_={DateTime.Now.Ticks}");
+                    }
+                }
+            }
+
+            return urls;
+        }
+
         /// <summary>هل يوجد صورة فاتورة للمستند</summary>
         private async Task<bool> HasBillImage(OracleConnection conn, int docNum)
         {
@@ -1119,13 +1267,20 @@ namespace MCE_Electronic_Orders.Controllers
             return View();
         }
 
+        [HttpGet("PrintEntryDocument")]
+        public IActionResult PrintEntryDocument(int docNum)
+        {
+            ViewBag.DocNum = docNum;
+            return View();
+        }
+
         /// <summary>
         /// جلب قائمة المستندات المعتمدة FLAG=3
         /// </summary>
         [HttpGet("GetApprovedDocumentListAPI")]
         public async Task<IActionResult> GetApprovedDocumentListAPI()
         {
-            var result = new List<object>();
+            var result = new List<Dictionary<string, object>>();
             try
             {
                 using var conn = new OracleConnection(_connectionString);
@@ -1137,18 +1292,37 @@ namespace MCE_Electronic_Orders.Controllers
                 using var reader = await cmd.ExecuteReaderAsync();
                 while (await reader.ReadAsync())
                 {
-                    result.Add(new
+                    result.Add(new Dictionary<string, object>
                     {
-                        docNum = !reader.IsDBNull(0) ? reader.GetValue(0).ToString() : "",
-                        gurNum = !reader.IsDBNull(1) ? reader.GetValue(1).ToString() : "",
-                        billNum = !reader.IsDBNull(2) ? reader.GetValue(2).ToString() : "",
-                        compName = !reader.IsDBNull(3) ? reader.GetValue(3).ToString() : "",
-                        docDate = !reader.IsDBNull(4) ? Convert.ToDateTime(reader.GetValue(4)).ToString("yyyy-MM-dd") : "",
-                        sarfDate = !reader.IsDBNull(5) ? Convert.ToDateTime(reader.GetValue(5)).ToString("yyyy-MM-dd") : "",
-                        note = !reader.IsDBNull(6) ? reader.GetValue(6).ToString() : "",
-                        recUser = !reader.IsDBNull(7) ? reader.GetValue(7).ToString() : ""
+                        ["docNum"] = !reader.IsDBNull(0) ? reader.GetValue(0).ToString() : "",
+                        ["gurNum"] = !reader.IsDBNull(1) ? reader.GetValue(1).ToString() : "",
+                        ["billNum"] = !reader.IsDBNull(2) ? reader.GetValue(2).ToString() : "",
+                        ["compName"] = !reader.IsDBNull(3) ? reader.GetValue(3).ToString() : "",
+                        ["docDate"] = !reader.IsDBNull(4) ? Convert.ToDateTime(reader.GetValue(4)).ToString("yyyy-MM-dd") : "",
+                        ["sarfDate"] = !reader.IsDBNull(5) ? Convert.ToDateTime(reader.GetValue(5)).ToString("yyyy-MM-dd") : "",
+                        ["note"] = !reader.IsDBNull(6) ? reader.GetValue(6).ToString() : "",
+                        ["recUser"] = !reader.IsDBNull(7) ? reader.GetValue(7).ToString() : ""
                     });
                 }
+
+                foreach (var doc in result)
+                {
+                    if (!decimal.TryParse(doc["docNum"]?.ToString(), out var docNum))
+                    {
+                        doc["hasBillImage"] = false;
+                        continue;
+                    }
+
+                    using var imageCmd = new OracleCommand(@"
+                        SELECT CASE WHEN BILL_IMAGE IS NULL THEN 0 ELSE 1 END
+                        FROM ARMYINV.ENTRY_DOCUMENT
+                        WHERE DOC_NUM = :p_doc_num", conn);
+                    imageCmd.BindByName = true;
+                    imageCmd.Parameters.Add("p_doc_num", OracleDbType.Decimal).Value = docNum;
+                    var hasImage = await imageCmd.ExecuteScalarAsync();
+                    doc["hasBillImage"] = hasImage != null && hasImage != DBNull.Value && Convert.ToInt32(hasImage) == 1;
+                }
+
                 return Json(new { success = true, data = result });
             }
             catch (Exception ex)

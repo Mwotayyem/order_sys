@@ -395,33 +395,7 @@
         if (window.refreshMatSelect) window.refreshMatSelect(selectId);
     }
 
-    document.getElementById("mainGroup").addEventListener("change", function () {
-        resetChild("subGroup");
-        if (this.value) loadOptions(`/MaterialEntry/GetSubGroups?mainGroup=${encodeURIComponent(this.value)}`, "subGroup");
-    });
-
-    document.getElementById("group1").addEventListener("change", function () {
-        resetChild("group2");
-        resetChild("group3");
-        if (this.value) loadOptions(`/MaterialEntry/GetGroup2?group1=${encodeURIComponent(this.value)}`, "group2");
-    });
-
-    document.getElementById("group2").addEventListener("change", function () {
-        resetChild("group3");
-        if (this.value) loadOptions(`/MaterialEntry/GetGroup3?group2=${encodeURIComponent(this.value)}`, "group3");
-    });
-
-    document.getElementById("flavCode").addEventListener("change", async function () {
-        if (!this.value) return;
-        const response = await fetch(`/MaterialEntry/GetFlavorMasterDesc?flavCode=${encodeURIComponent(this.value)}`);
-        if (!response.ok) return;
-        const data = await response.json();
-        if (data.text) document.getElementById("flavDesc").value = data.text;
-    });
-
     document.getElementById("buildNames").addEventListener("click", buildNames);
-    ["subGroup", "group2", "group3", "brandCode", "falvorCode", "countryCode", "volumeCode", "packCode", "volumeCapicity", "ItemDesce"]
-        .forEach(id => document.getElementById(id)?.addEventListener("change", buildNames));
 
     /* ===== صورة المادة: معاينة + سحب وإفلات ===== */
     (function () {
@@ -720,6 +694,39 @@
                     searching: function () { return 'جارٍ البحث...'; }
                 }
             });
+
+            // ربط أحداث التغيير باستخدام jQuery لكي تعمل مع Select2
+            jQuery("#mainGroup").on("change", function () {
+                resetChild("subGroup");
+                if (this.value) loadOptions(`/MaterialEntry/GetSubGroups?mainGroup=${encodeURIComponent(this.value)}`, "subGroup");
+            });
+
+            jQuery("#group1").on("change", function () {
+                resetChild("group2");
+                resetChild("group3");
+                if (this.value) loadOptions(`/MaterialEntry/GetGroup2?group1=${encodeURIComponent(this.value)}`, "group2");
+            });
+
+            jQuery("#group2").on("change", function () {
+                resetChild("group3");
+                if (this.value) loadOptions(`/MaterialEntry/GetGroup3?group2=${encodeURIComponent(this.value)}`, "group3");
+            });
+
+            jQuery("#flavCode").on("change keyup", async function () {
+                if (!this.value) {
+                    document.getElementById("flavDesc").value = "";
+                    return;
+                }
+                const response = await fetch(`/MaterialEntry/GetFlavorMasterDesc?flavCode=${encodeURIComponent(this.value)}`);
+                if (!response.ok) return;
+                const data = await response.json();
+                if (data.text !== undefined) document.getElementById("flavDesc").value = data.text;
+            });
+
+            ["subGroup", "group2", "group3", "brandCode", "falvorCode", "countryCode", "volumeCode", "packCode", "volumeCapicity", "ItemDesce"]
+                .forEach(id => {
+                    jQuery("#" + id).on("change keyup", buildNames);
+                });
         });
     })();
 </script>

@@ -91,12 +91,20 @@
     {
         foreach (var itemNo in Model.LabItemNumbers)
         {
-            <div class="section-break">
-                <div class="doc-title">الفحص المخبري — المادة رقم @itemNo</div>
-                <img class="lab-image"
-                     src="/MarketBranchHds/GetLabDocumentByItem?captureNo=@Model.DocNum&itemNo=@itemNo"
-                     alt="الفحص المخبري للمادة @itemNo" />
-            </div>
+            var labUrls = Model.LabImageUrlsByItem != null && Model.LabImageUrlsByItem.ContainsKey(itemNo)
+                ? Model.LabImageUrlsByItem[itemNo]
+                : new List<string>();
+            var imgIndex = 0;
+            foreach (var url in labUrls)
+            {
+                imgIndex++;
+                <div class="section-break">
+                    <div class="doc-title">الفحص المخبري — المادة رقم @itemNo @(labUrls.Count > 1 ? $"(صورة {imgIndex} من {labUrls.Count})" : "")</div>
+                    <img class="lab-image"
+                         src="@url"
+                         alt="الفحص المخبري للمادة @itemNo" />
+                </div>
+            }
         }
     }
 

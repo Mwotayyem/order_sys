@@ -1,4 +1,4 @@
-﻿using MCE_Electronic_Orders.Auth;
+using MCE_Electronic_Orders.Auth;
 using MCE_Electronic_Orders.Models;
 using MCE_Electronic_Orders.Helpers;
 using Microsoft.AspNetCore.Authorization;
@@ -352,6 +352,10 @@ namespace MCE_Electronic_Orders.Controllers
                                 }
                                 await userManager.AddToRoleAsync(user, newRoleName);
                             }
+
+                            // ✅ إبطال الـ Cookie القديم للمستخدم فوراً
+                            // بدون هذا السطر يظل المستخدم يعمل بالصلاحيات القديمة حتى 30 دقيقة
+                            await userManager.UpdateSecurityStampAsync(user);
                         }
 
                         return RedirectToAction("Index");

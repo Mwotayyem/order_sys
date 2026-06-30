@@ -16,6 +16,9 @@ namespace MCE_Electronic_Orders.Models
         /// <summary>أرقام المواد التي لها وثيقة فحص مخبري (لعرض صورها)</summary>
         public List<string> LabItemNumbers { get; set; } = new List<string>();
 
+        /// <summary>روابط كل صور الفحص المخبري لكل مادة (الصورة القديمة + الصور المتعددة)</summary>
+        public Dictionary<string, List<string>> LabImageUrlsByItem { get; set; } = new Dictionary<string, List<string>>();
+
         /// <summary>هل للمستند صورة فاتورة مخزنة</summary>
         public bool HasBillImage { get; set; }
 

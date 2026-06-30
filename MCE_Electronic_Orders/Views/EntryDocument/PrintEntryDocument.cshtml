@@ -1,0 +1,239 @@
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>طباعة مستند إدخال</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.rtl.min.css" />
+    <style>
+        body { font-family: Arial, sans-serif; direction: rtl; background: #fff; padding: 20px; color: #000; font-size: 13px; }
+        .loading-view { text-align: center; padding: 50px; font-size: 16pt; color: #666; }
+        .error-view { text-align: center; padding: 50px; font-size: 16pt; color: #d9534f; }
+        @@media print {
+            .no-print { display: none !important; }
+            @@page { margin: 1cm; size: auto; }
+            body { padding: 0; margin: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div id="print-area">
+        <div class="loading-view">
+            جاري تحضير المستند للطباعة...
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            var docNum = '@ViewBag.DocNum';
+            if (!docNum) {
+                $('#print-area').html('<div class="error-view">رقم المستند غير متوفر.</div>');
+                return;
+            }
+
+            $.ajax({
+                url: '/EntryDocument/GetCommitteeReport',
+                type: 'GET',
+                data: { docNum: docNum },
+                success: function (res) {
+                    if (!res.success) {
+                        $('#print-area').html('<div class="error-view">' + res.message + '</div>');
+                        return;
+                    }
+                    if (!res.header || !res.items || res.items.length === 0) {
+                        $('#print-area').html('<div class="error-view">لا توجد بيانات مطابقة للطباعة.</div>');
+                        return;
+                    }
+                    
+                    const header = res.header;
+                    const items = res.items;
+
+                    let compName = header.compName || '';
+                    let companyCode = '';
+                    let companyName = compName;
+                    const match = compName.match(/^\((.*?)\)\s*(.*)$/);
+                    if(match) {
+                        companyCode = match[1];
+                        companyName = match[2];
+                    }
+
+                    const invDate = header.docDate || '-';
+                    const billNum = header.billNum || '-';
+                    const storeNum = header.storeNum || '-';
+                    let agrmntNo = header.agrmntEndDate ? header.agrmntEndDate : '-';
+
+                    const julianDate  = Math.floor(new Date().getTime() / 86400000) + 2440588;
+                    const currentYear = new Date().getFullYear();
+                    const now = new Date();
+                    const timeStr = now.toLocaleTimeString('en-GB');
+                    const dateStr = now.toLocaleDateString('en-GB');
+                    const userName = '@(User.Identity?.Name ?? "المستخدم")';
+
+                    let totalNet = 0, totalNetAfterTax = 0, totalTax = 0;
+
+                    const fmt  = (v, d) => parseFloat(v || 0).toFixed(d !== undefined ? d : 3);
+                    const fmtN = (v)    => parseFloat(v || 0).toFixed(0);
+
+                    let rowsHtml = '';
+                    items.forEach(function(row) {
+                        const qty    = parseFloat(row.qunt || 0);
+                        const price  = parseFloat(row.price || 0);
+                        const net    = qty * price;
+                        const netAt  = net;
+                        const tax    = 0;
+
+                        totalNet         += net;
+                        totalNetAfterTax += netAt;
+                        totalTax         += tax;
+
+                        rowsHtml += '<tr style="font-size:12px;">'
+                            + '<td style="border:1px solid #000;padding:4px 6px;text-align:center;">' + (row.itemNum || '-') + '</td>'
+                            + '<td style="border:1px solid #000;padding:4px 6px;text-align:right;">'  + (row.itemName || '-') + '</td>'
+                            + '<td style="border:1px solid #000;padding:4px 6px;text-align:center;">' + (row.countryName ||'-') + '</td>'
+                            + '<td style="border:1px solid #000;padding:4px 6px;text-align:center;">' + fmtN(qty)             + '</td>'
+                            + '<td style="border:1px solid #000;padding:4px 6px;text-align:center;">' + fmt(price)            + '</td>'
+                            + '<td style="border:1px solid #000;padding:4px 6px;text-align:center;">0.000</td>'
+                            + '<td style="border:1px solid #000;padding:4px 6px;text-align:center;">0.000</td>'
+                            + '<td style="border:1px solid #000;padding:4px 6px;text-align:center;">' + fmt(net)              + '</td>'
+                            + '</tr>';
+                    });
+
+                    const logoPath = '/img/image004.png';
+
+                    const html =
+                        '<div class="no-print" style="margin-bottom:20px;text-align:left;">'
+                        + '<button onclick="window.print()" class="btn btn-success" style="font-size:14px;padding:6px 12px;cursor:pointer;">طباعة المستند</button> '
+                        + '<button onclick="window.close()" class="btn btn-secondary" style="font-size:14px;padding:6px 12px;cursor:pointer;">إغلاق</button>'
+                        + '</div>'
+                        + '<div dir="rtl" style="font-family:Arial,sans-serif;color:#000;padding:0px;font-size:13px;">'
+
+                        // ===== HEADER =====
+                        + '<table style="width:100%;border:none;border-collapse:collapse;margin-bottom:6px;">'
+                        +   '<tr>'
+                        +   '<td style="width:25%;vertical-align:top;text-align:right;border:none;">'
+                        +     '<table style="border:none;border-collapse:collapse;width:100%;">'
+                        +       '<tr><td style="border:none;font-weight:bold;white-space:nowrap;">تسلسل</td><td style="border:none;font-weight:bold;">' + julianDate + '</td></tr>'
+                        +       '<tr><td style="border:none;font-weight:bold;">الرقم</td><td style="border:none;font-weight:bold;">' + currentYear + '&nbsp;&nbsp;&nbsp;' + docNum + '</td></tr>'
+                        +     '</table>'
+                        +   '</td>'
+                        +   '<td style="width:50%;vertical-align:middle;text-align:center;border:none;">'
+                        +     '<img src="' + logoPath + '" style="height:55px;margin-bottom:4px;" onerror="this.style.display=\'none\'">'
+                        +     '<div style="font-weight:bold;font-size:14px;">قيادة مستودعات المؤسسة الاستهلاكية العسكرية</div>'
+                        +     '<div style="font-weight:bold;font-size:13px;margin-top:3px;">مستند ادخال / وهمي</div>'
+                        +   '</td>'
+                        +   '<td style="width:25%;vertical-align:top;text-align:left;border:none;">'
+                        +     '<div style="font-size:12px;margin-bottom:2px;">' + timeStr + ' ' + dateStr + '</div>'
+                        +     '<div style="font-size:11px;color:#444;margin-bottom:6px;font-weight:bold;">طبع بواسطة: ' + userName + '</div>'
+                        +     '<span style="font-weight:bold;margin-right:4px;">' + companyCode + '</span>'
+                        +   '</td>'
+                        +   '</tr>'
+                        + '</table>'
+
+                        // ===== SUB-HEADER =====
+                        + '<table style="width:100%;border:1px solid #000;border-collapse:collapse;margin-bottom:4px;">'
+                        +   '<tr>'
+                        +   '<td style="border:1px solid #000;padding:4px 8px;width:15%;">رمز الشركة</td>'
+                        +   '<td style="border:1px solid #000;padding:4px 8px;width:15%;font-weight:bold;">' + companyCode + '</td>'
+                        +   '<td style="border:1px solid #000;padding:4px 8px;width:40%;text-align:center;"> </td>'
+                        +   '<td style="border:1px solid #000;padding:4px 8px;width:30%;text-align:center;">تاريخ فترة المستند</td>'
+                        +   '</tr>'
+                        + '</table>'
+
+                        // ===== MAIN TABLE =====
+                        + '<table style="width:100%;border:2px solid #000;border-collapse:collapse;text-align:center;margin-bottom:0;">'
+                        +   '<thead>'
+                        +   '<tr style="background:#f0f0f0;font-weight:bold;font-size:12px;">'
+                        +     '<th style="border:1px solid #000;padding:5px;">رقم المادة</th>'
+                        +     '<th style="border:1px solid #000;padding:5px;min-width:140px;">اسم المادة</th>'
+                        +     '<th style="border:1px solid #000;padding:5px;">بلد المنشأ</th>'
+                        +     '<th style="border:1px solid #000;padding:5px;">الكمية</th>'
+                        +     '<th style="border:1px solid #000;padding:5px;">سعر البيع<br>الافرادي</th>'
+                        +     '<th style="border:1px solid #000;padding:5px;">سعر الشراء<br>الافرادي</th>'
+                        +     '<th style="border:1px solid #000;padding:5px;">اجمالي<br>سعر الشراء</th>'
+                        +     '<th style="border:1px solid #000;padding:5px;">اجمالي<br>سعر البيع</th>'
+                        +   '</tr>'
+                        +   '</thead>'
+                        +   '<tbody>' + rowsHtml + '</tbody>'
+                        + '</table>'
+
+                        // ===== TOTALS ROW =====
+                        + '<table style="width:100%;border:2px solid #000;border-top:none;border-collapse:collapse;margin-bottom:10px;">'
+                        +   '<tr style="font-weight:bold;font-size:12px;">'
+                        +   '<td style="border:1px solid #000;padding:5px;width:35%;text-align:right;">المجموع كتابة: ........................................</td>'
+                        +   '<td style="border:1px solid #000;padding:5px;width:15%;text-align:center;">اجمالي سعر الشراء</td>'
+                        +   '<td style="border:1px solid #000;padding:5px;width:10%;text-align:center;">00000.000</td>'
+                        +   '<td style="border:1px solid #000;padding:5px;width:10%;text-align:center;">الضريبة</td>'
+                        +   '<td style="border:1px solid #000;padding:5px;width:10%;text-align:center;">' + fmt(totalTax) + '</td>'
+                        +   '<td style="border:1px solid #000;padding:5px;width:8%;text-align:center;">اجمالي</td>'
+                        +   '<td style="border:1px solid #000;padding:5px;width:12%;text-align:center;">' + fmt(totalNet) + '</td>'
+                        +   '</tr>'
+                        + '</table>'
+
+                        // ===== BOTTOM =====
+                        + '<table style="width:100%;border:none;border-collapse:collapse;margin-bottom:18px;">'
+                        +   '<tr>'
+                        +   '<td style="width:30%;vertical-align:top;border:none;text-align:right;line-height:2;">'
+                        +     '<table style="border:none;border-collapse:collapse;width:100%;">'
+                        +       '<tr><td style="border:none;width:40%;text-align:right;">اسم الشركة</td><td style="border:none;font-weight:bold;">' + companyName + '</td></tr>'
+                        +       '<tr><td style="border:none;text-align:right;">رقم الاتفاقية</td><td style="border:none;font-weight:bold;">' + agrmntNo + '</td></tr>'
+                        +       '<tr><td style="border:none;text-align:right;"><span style="text-decoration:underline;">ركن اتفاقيات</span></td><td style="border:none;"> </td></tr>'
+                        +       '<tr><td style="border:none;text-align:right;">رقم الفاتورة</td><td style="border:none;font-weight:bold;">' + billNum + '</td></tr>'
+                        +       '<tr><td style="border:none;text-align:right;">تاريخ الفاتورة</td><td style="border:none;">' + invDate + '</td></tr>'
+                        +     '</table>'
+                        +   '</td>'
+                        +   '<td style="width:40%;vertical-align:top;border:none;"> </td>'
+                        +   '<td style="width:30%;vertical-align:top;border:none;text-align:left;">'
+                        +     '<table style="border:none;border-collapse:collapse;float:left;">'
+                        +       '<tr>'
+                        +         '<td style="border:2px solid #000;padding:8px 16px;font-weight:bold;font-size:15px;text-align:center;">' + fmt(totalNetAfterTax) + '</td>'
+                        +         '<td style="border:none;padding:6px;font-weight:bold;">صافي الفاتورة</td>'
+                        +       '</tr>'
+                        +     '</table>'
+                        +   '</td>'
+                        +   '</tr>'
+                        + '</table>'
+
+                        // ===== SIGNATURES =====
+                        + '<table style="width:100%;border:none;border-collapse:collapse;font-size:13px;margin-top:20px;">'
+                        +   '<tr>'
+                        +   '<td style="width:33%;vertical-align:top;text-align:right;border:none;line-height:2.4;">'
+                        +     '<div style="font-weight:bold;">استلمت البضائع المذكورة اعلاه</div>'
+                        +     '<div style="font-weight:bold;">ضابط مستودع رقم ( ' + storeNum + ' )</div>'
+                        +     '<div style="font-weight:bold;">ادخلت في القيود المالية</div>'
+                        +     '<div>التوقيع: ..........................</div>'
+                        +     '<div>التاريخ: ..........................</div>'
+                        +   '</td>'
+                        +   '<td style="width:33%;vertical-align:top;text-align:center;border:none;line-height:2.4;padding-top:40px;">'
+                        +     '<div style="font-weight:bold;">ادخلت في الليدجرات</div>'
+                        +     '<div>التوقيع: ..........................</div>'
+                        +     '<div>التاريخ: ..........................</div>'
+                        +   '</td>'
+                        +   '<td style="width:33%;vertical-align:top;text-align:center;border:none;line-height:2.4;padding-top:40px;">'
+                        +     '<div style="font-weight:bold;">مصدق /</div>'
+                        +     '<div style="font-weight:bold;">المقدم تزويد فني</div>'
+                        +     '<div style="font-weight:bold;">قائد مستودعات المؤسسة الاستهلاكية العسكرية</div>'
+                        +     '<div style="font-weight:bold;margin-top:10px;">أواب الخلايـــــــــــلة</div>'
+                        +   '</td>'
+                        +   '</tr>'
+                        + '</table>'
+                        + '</div>';
+
+                    $('#print-area').html(html);
+
+                    setTimeout(function () {
+                        window.print();
+                    }, 500);
+
+                },
+                error: function () {
+                    $('#print-area').html('<div class="error-view">خطأ في الاتصال بالخادم</div>');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

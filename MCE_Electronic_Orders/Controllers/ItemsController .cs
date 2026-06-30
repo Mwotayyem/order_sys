@@ -1281,30 +1281,41 @@ public class ItemsController : Controller
         {
             await connection.OpenAsync();
 
-            // استخدام الـ Stored Procedure الموجود
-            var itemCodesParam = string.Join(",", itemCodes);
+            // تقسيم الأكواد إلى دفعات صغيرة لتجنّب تجاوز حد bind لـ Varchar2 (4000 بايت)
+            // وحد قائمة IN (1000) في Oracle عند الاتفاقيات الكبيرة ذات المواد الكثيرة.
+            const int BATCH_SIZE = 400;
+            var batches = itemCodes
+                .Select((code, index) => new { code, index })
+                .GroupBy(x => x.index / BATCH_SIZE)
+                .Select(g => g.Select(x => x.code).ToList());
 
-            using (var command = new OracleCommand("GetLastTransactionDates", connection))
+            foreach (var batch in batches)
             {
-                command.CommandType = CommandType.StoredProcedure;
-                command.Parameters.Add(new OracleParameter("p_item_codes", OracleDbType.Varchar2)).Value = itemCodesParam;
+                // استخدام الـ Stored Procedure الموجود — دفعة واحدة لكل استدعاء
+                var itemCodesParam = string.Join(",", batch);
 
-                var refCursor = new OracleParameter
+                using (var command = new OracleCommand("GetLastTransactionDates", connection))
                 {
-                    ParameterName = "p_cursor",
-                    OracleDbType = OracleDbType.RefCursor,
-                    Direction = ParameterDirection.Output
-                };
-                command.Parameters.Add(refCursor);
+                    command.CommandType = CommandType.StoredProcedure;
+                    command.Parameters.Add(new OracleParameter("p_item_codes", OracleDbType.Varchar2)).Value = itemCodesParam;
 
-                using (var reader = await command.ExecuteReaderAsync())
-                {
-                    while (await reader.ReadAsync())
+                    var refCursor = new OracleParameter
                     {
-                        var itemCode = reader["HIS_STNO"].ToString();
-                        if (reader["LAST_TRANSACTION_DATE"] != DBNull.Value)
+                        ParameterName = "p_cursor",
+                        OracleDbType = OracleDbType.RefCursor,
+                        Direction = ParameterDirection.Output
+                    };
+                    command.Parameters.Add(refCursor);
+
+                    using (var reader = await command.ExecuteReaderAsync())
+                    {
+                        while (await reader.ReadAsync())
                         {
-                            result[itemCode] = Convert.ToDateTime(reader["LAST_TRANSACTION_DATE"]);
+                            var itemCode = reader["HIS_STNO"].ToString();
+                            if (reader["LAST_TRANSACTION_DATE"] != DBNull.Value)
+                            {
+                                result[itemCode] = Convert.ToDateTime(reader["LAST_TRANSACTION_DATE"]);
+                            }
                         }
                     }
                 }
