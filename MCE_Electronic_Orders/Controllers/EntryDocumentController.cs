@@ -226,7 +226,7 @@ namespace MCE_Electronic_Orders.Controllers
         /// تنفيذ بروسيجر ARMYINV.GET_HIST_TRAN_SUMMARY1 لجلب حركات المستودع
         /// </summary>
         [HttpGet("QueryHistTran")]
-        public async Task<IActionResult> QueryHistTran(string dateFrom, string dateTo, int store, int company)
+        public async Task<IActionResult> QueryHistTran(string dateFrom, string dateTo, int store, int company, int unit = 0)
         {
             var result = new List<HistTranQueryRow>();
             try
@@ -245,11 +245,13 @@ namespace MCE_Electronic_Orders.Controllers
                 await conn.OpenAsync();
                 using var cmd = new OracleCommand("ARMYINV.GET_HIST_TRAN_SUMMARY1", conn);
                 cmd.CommandType = CommandType.StoredProcedure;
+                cmd.BindByName = true; // ربط بالاسم لضمان تمرير كل بارامتر لموضعه الصحيح
 
                 cmd.Parameters.Add("p_date_from", OracleDbType.Date).Value = dtFrom;
                 cmd.Parameters.Add("p_date_to", OracleDbType.Date).Value = dtTo.AddDays(1);
                 cmd.Parameters.Add("p_store", OracleDbType.Decimal).Value = store;
                 cmd.Parameters.Add("p_company", OracleDbType.Decimal).Value = company;
+                cmd.Parameters.Add("p_unit", OracleDbType.Decimal).Value = (unit == 1 ? 1 : 0); // خاص للعقبة (وحدة 507)
                 cmd.Parameters.Add("p_result", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
 
                 using var reader = await cmd.ExecuteReaderAsync();
