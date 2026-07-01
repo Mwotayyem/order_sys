@@ -1223,10 +1223,7 @@ namespace MCE_Electronic_Orders.Controllers
             if (seq <= 0)
                 return urls;
 
-            // الصورة القديمة المفردة
-            urls.Add($"/MarketBranchHds/GetLabDocument?seq={seq}&_={DateTime.Now.Ticks}");
-
-            // الصور المتعددة الجديدة لنفس السطر
+            // 1) الصور المتعددة الجديدة لنفس السطر (STORE_CHECK_LAB_IMAGES)
             using (var cmd = new OracleCommand("COMMDIV.SP_GET_LAB_IMAGES", conn))
             {
                 cmd.CommandType = CommandType.StoredProcedure;
@@ -1238,10 +1235,15 @@ namespace MCE_Electronic_Orders.Controllers
                     while (await reader.ReadAsync())
                     {
                         long imgId = Convert.ToInt64(reader["IMG_ID"]);
-                        urls.Add($"/MarketBranchHds/GetLabImageById?imgId={imgId}&_={DateTime.Now.Ticks}");
+                        urls.Add($"/LabImages/GetLabImageById?imgId={imgId}&_={DateTime.Now.Ticks}");
                     }
                 }
             }
+
+            // 2) الصورة القديمة المفردة LAP_DOCU — فقط إن لم توجد صور متعددة (تجنّب التكرار:
+            //    الصورة الأولى تُحفظ في الجدولين). عبر LabImages (متاح لأي مسجّل دخول).
+            if (urls.Count == 0)
+                urls.Add($"/LabImages/GetLabDocument?seq={seq}&_={DateTime.Now.Ticks}");
 
             return urls;
         }
