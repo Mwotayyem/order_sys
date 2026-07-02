@@ -1281,30 +1281,41 @@ public class ItemsController : Controller
         {
             await connection.OpenAsync();
 
-            // استخدام الـ Stored Procedure الموجود
-            var itemCodesParam = string.Join(",", itemCodes);
+            // تقسيم الأكواد إلى دفعات صغيرة لتجنّب تجاوز حد bind لـ Varchar2 (4000 بايت)
+            // وحد قائمة IN (1000) في Oracle عند الاتفاقيات الكبيرة ذات المواد الكثيرة.
+            const int BATCH_SIZE = 400;
+            var batches = itemCodes
+                .Select((code, index) => new { code, index })
+                .GroupBy(x => x.index / BATCH_SIZE)
+                .Select(g => g.Select(x => x.code).ToList());
 
-            using (var command = new OracleCommand("GetLastTransactionDates", connection))
+            foreach (var batch in batches)
             {
-                command.CommandType = CommandType.StoredProcedure;
-                command.Parameters.Add(new OracleParameter("p_item_codes", OracleDbType.Varchar2)).Value = itemCodesParam;
+                // استخدام الـ Stored Procedure الموجود — دفعة واحدة لكل استدعاء
+                var itemCodesParam = string.Join(",", batch);
 
-                var refCursor = new OracleParameter
+                using (var command = new OracleCommand("GetLastTransactionDates", connection))
                 {
-                    ParameterName = "p_cursor",
-                    OracleDbType = OracleDbType.RefCursor,
-                    Direction = ParameterDirection.Output
-                };
-                command.Parameters.Add(refCursor);
+                    command.CommandType = CommandType.StoredProcedure;
+                    command.Parameters.Add(new OracleParameter("p_item_codes", OracleDbType.Varchar2)).Value = itemCodesParam;
 
-                using (var reader = await command.ExecuteReaderAsync())
-                {
-                    while (await reader.ReadAsync())
+                    var refCursor = new OracleParameter
                     {
-                        var itemCode = reader["HIS_STNO"].ToString();
-                        if (reader["LAST_TRANSACTION_DATE"] != DBNull.Value)
+                        ParameterName = "p_cursor",
+                        OracleDbType = OracleDbType.RefCursor,
+                        Direction = ParameterDirection.Output
+                    };
+                    command.Parameters.Add(refCursor);
+
+                    using (var reader = await command.ExecuteReaderAsync())
+                    {
+                        while (await reader.ReadAsync())
                         {
-                            result[itemCode] = Convert.ToDateTime(reader["LAST_TRANSACTION_DATE"]);
+                            var itemCode = reader["HIS_STNO"].ToString();
+                            if (reader["LAST_TRANSACTION_DATE"] != DBNull.Value)
+                            {
+                                result[itemCode] = Convert.ToDateTime(reader["LAST_TRANSACTION_DATE"]);
+                            }
                         }
                     }
                 }
@@ -2421,6 +2432,9 @@ AND TO_DATE(a.OFFER_END_DATE, 'dd/MM/yyyy')", connection);
 
         try
         {
+            // التحقق من صلاحية مشاهدة سعر التكلفة - إن لم تتوفر يُحذف العمود من ملف الإكسل بالكامل
+            bool canViewCost = User.IsInRole("view_cost_price") || User.IsInRole("view_cost_price ");
+
             var query = _context.CommdivViews.AsNoTracking();
 
             // If there are filtered items, only export those
@@ -2495,20 +2509,25 @@ AND TO_DATE(a.OFFER_END_DATE, 'dd/MM/yyyy')", connection);
             {
                 var worksheet = package.Workbook.Worksheets.Add("نتائج البحث");
 
-                string[] headers = new string[]
+                // بناء العناوين ديناميكياً: يُحذف عمود "سعر التكلفة" عند عدم توفر الصلاحية
+                var headersList = new List<string>
                 {
-                "رقم المادة",
-                "الباركود",
-                "اسم المادة",
-                "الاتفاقية",
-                "بداية الاتفاقية",
-                "نهاية الاتفاقية",
-                "البلد",
-                "سعر التكلفة",
-                "السعر",
-                "الشركة",
-                "تاريخ آخر صرف" // إضافة العمود الجديد
+                    "رقم المادة",
+                    "الباركود",
+                    "اسم المادة",
+                    "الاتفاقية",
+                    "بداية الاتفاقية",
+                    "نهاية الاتفاقية",
+                    "البلد"
                 };
+                if (canViewCost)
+                {
+                    headersList.Add("سعر التكلفة");
+                }
+                headersList.Add("السعر");
+                headersList.Add("الشركة");
+                headersList.Add("تاريخ آخر صرف");
+                string[] headers = headersList.ToArray();
 
                 // كتابة العناوين
                 for (int i = 0; i < headers.Length; i++)
@@ -2525,8 +2544,13 @@ AND TO_DATE(a.OFFER_END_DATE, 'dd/MM/yyyy')", connection);
                     range.Style.Font.Color.SetColor(Color.Black);
                 }
 
-                // كتابة البيانات
+                // كتابة البيانات (أرقام الأعمدة ديناميكية حسب توفر عمود سعر التكلفة)
                 int row = 2;
+                int costCol = canViewCost ? 8 : 0;
+                int salesCol = canViewCost ? 9 : 8;
+                int companyCol = canViewCost ? 10 : 9;
+                int lastTransCol = canViewCost ? 11 : 10;
+
                 foreach (var item in searchResults)
                 {
                     worksheet.Cells[row, 1].Value = item.ItemCode;
@@ -2536,19 +2560,29 @@ AND TO_DATE(a.OFFER_END_DATE, 'dd/MM/yyyy')", connection);
                     worksheet.Cells[row, 5].Value = item.AgrmntStartDate;
                     worksheet.Cells[row, 6].Value = item.AgrmntEndDate;
                     worksheet.Cells[row, 7].Value = item.Country;
-                    worksheet.Cells[row, 8].Value = item.CostPrice;
-                    worksheet.Cells[row, 9].Value = item.SalesPrice;
-                    worksheet.Cells[row, 10].Value = item.CompanyName;
-                    worksheet.Cells[row, 11].Value = item.LastTransactionDate; // إضافة تاريخ آخر صرف
+                    if (canViewCost)
+                    {
+                        worksheet.Cells[row, costCol].Value = item.CostPrice;
+                    }
+                    worksheet.Cells[row, salesCol].Value = item.SalesPrice;
+                    worksheet.Cells[row, companyCol].Value = item.CompanyName;
+                    worksheet.Cells[row, lastTransCol].Value = item.LastTransactionDate; // إضافة تاريخ آخر صرف
                     row++;
                 }
 
                 // تنسيق التواريخ
                 worksheet.Cells[2, 5, row - 1, 6].Style.Numberformat.Format = "yyyy-mm-dd";
-                worksheet.Cells[2, 11, row - 1, 11].Style.Numberformat.Format = "yyyy-mm-dd"; // تنسيق تاريخ آخر صرف
+                worksheet.Cells[2, lastTransCol, row - 1, lastTransCol].Style.Numberformat.Format = "yyyy-mm-dd"; // تنسيق تاريخ آخر صرف
 
-                // تنسيق الأرقام
-                worksheet.Cells[2, 8, row - 1, 9].Style.Numberformat.Format = "#,##0.00";
+                // تنسيق الأرقام (سعر التكلفة إن وُجد + السعر)
+                if (canViewCost)
+                {
+                    worksheet.Cells[2, costCol, row - 1, salesCol].Style.Numberformat.Format = "#,##0.00";
+                }
+                else
+                {
+                    worksheet.Cells[2, salesCol, row - 1, salesCol].Style.Numberformat.Format = "#,##0.00";
+                }
 
                 // تعديل عرض الأعمدة تلقائياً
                 worksheet.Cells.AutoFitColumns();
@@ -2573,6 +2607,9 @@ AND TO_DATE(a.OFFER_END_DATE, 'dd/MM/yyyy')", connection);
         ExcelPackage.LicenseContext = LicenseContext.NonCommercial; // إضافة الترخيص
         try
         {
+            // التحقق من صلاحية مشاهدة سعر التكلفة - إن لم تتوفر يُحذف العمود من ملف الإكسل بالكامل
+            bool canViewCost = User.IsInRole("view_cost_price") || User.IsInRole("view_cost_price ");
+
             // جلب البيانات المرتبطة فقط برقم الاتفاقية
             var items = _context.CommdivViews
                 .Where(i => i.AgrmntNo == agreementNo)
@@ -2599,29 +2636,67 @@ AND TO_DATE(a.OFFER_END_DATE, 'dd/MM/yyyy')", connection);
             {
                 var worksheet = package.Workbook.Worksheets.Add("Items");
 
-                // إضافة أسماء الأعمدة
-                worksheet.Cells["A1"].Value = "رمز المادة";
-                worksheet.Cells["B1"].Value = "الباركود";
-                worksheet.Cells["C1"].Value = "اسم المادة";
-                worksheet.Cells["D1"].Value = "سعر البيع";
-                worksheet.Cells["E1"].Value = "سعر التكلفة";
-                worksheet.Cells["F1"].Value = "البلد";
-                worksheet.Cells["G1"].Value = "الماركة";
-                worksheet.Cells["H1"].Value = "الحجم";
-                worksheet.Cells["I1"].Value = "وحدة القياس";
-
-                // تنسيق الأعمدة
-                using (var range = worksheet.Cells["A1:I1"])
+                if (canViewCost)
                 {
-                    range.Style.Font.Bold = true;
-                    range.Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
-                    range.Style.VerticalAlignment = ExcelVerticalAlignment.Center;
-                    range.Style.Fill.PatternType = ExcelFillStyle.Solid;
-                    range.Style.Fill.BackgroundColor.SetColor(Color.LightGray);
-                }
+                    // إضافة أسماء الأعمدة (مع سعر التكلفة)
+                    worksheet.Cells["A1"].Value = "رمز المادة";
+                    worksheet.Cells["B1"].Value = "الباركود";
+                    worksheet.Cells["C1"].Value = "اسم المادة";
+                    worksheet.Cells["D1"].Value = "سعر البيع";
+                    worksheet.Cells["E1"].Value = "سعر التكلفة";
+                    worksheet.Cells["F1"].Value = "البلد";
+                    worksheet.Cells["G1"].Value = "الماركة";
+                    worksheet.Cells["H1"].Value = "الحجم";
+                    worksheet.Cells["I1"].Value = "وحدة القياس";
 
-                // إضافة البيانات
-                worksheet.Cells["A2"].LoadFromCollection(items, false);
+                    // تنسيق الأعمدة
+                    using (var range = worksheet.Cells["A1:I1"])
+                    {
+                        range.Style.Font.Bold = true;
+                        range.Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+                        range.Style.VerticalAlignment = ExcelVerticalAlignment.Center;
+                        range.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                        range.Style.Fill.BackgroundColor.SetColor(Color.LightGray);
+                    }
+
+                    worksheet.Cells["A2"].LoadFromCollection(items, false);
+                }
+                else
+                {
+                    // بدون صلاحية: لا يُدرج عمود سعر التكلفة إطلاقاً
+                    worksheet.Cells["A1"].Value = "رمز المادة";
+                    worksheet.Cells["B1"].Value = "الباركود";
+                    worksheet.Cells["C1"].Value = "اسم المادة";
+                    worksheet.Cells["D1"].Value = "سعر البيع";
+                    worksheet.Cells["E1"].Value = "البلد";
+                    worksheet.Cells["F1"].Value = "الماركة";
+                    worksheet.Cells["G1"].Value = "الحجم";
+                    worksheet.Cells["H1"].Value = "وحدة القياس";
+
+                    // تنسيق الأعمدة
+                    using (var range = worksheet.Cells["A1:H1"])
+                    {
+                        range.Style.Font.Bold = true;
+                        range.Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+                        range.Style.VerticalAlignment = ExcelVerticalAlignment.Center;
+                        range.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                        range.Style.Fill.BackgroundColor.SetColor(Color.LightGray);
+                    }
+
+                    var itemsNoCost = items.Select(i => new
+                    {
+                        i.ItemCode,
+                        i.Barcode,
+                        i.FullName,
+                        i.SalesPrice,
+                        i.Country,
+                        i.BrandName,
+                        i.VolumeCapacity,
+                        i.VolumeUnit
+                    }).ToList();
+
+                    worksheet.Cells["A2"].LoadFromCollection(itemsNoCost, false);
+                }
 
                 // حفظ الملف في الذاكرة
                 var stream = new MemoryStream();

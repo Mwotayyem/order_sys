@@ -23,6 +23,9 @@ namespace MCE_Electronic_Orders.Controllers
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _environment;
 
+        // وصف الخيار "غير معرف" في جداول المستويات — يُستبعد دائماً من قوائم المستوى 1/2/3
+        private const string UndefinedGroupDesc = "غير معرف";
+
         public MaterialEntryController(ModelContext context, IConfiguration configuration, IWebHostEnvironment environment)
         {
             _context = context;
@@ -51,6 +54,25 @@ namespace MCE_Electronic_Orders.Controllers
             if (!IsAllowedImage(vm.ItemImage))
             {
                 ModelState.AddModelError(nameof(vm.ItemImage), "يرجى اختيار ملف صورة صالح");
+            }
+
+            // المستويات 1/2/3 إجبارية ولا يُسمح بأن تكون "غير معرف"
+            ValidateRequiredGroups(vm);
+
+            // في وضع التعديل: رقم المادة لا يجوز تغييره عن الرقم الأصلي المجلوب،
+            // حتى لا يُنشأ مادة جديدة بالخطأ بدل تعديل المادة القائمة.
+            if (vm.IsEditMode)
+            {
+                var original = (vm.OriginalItemCode ?? "").Trim();
+                var current = (vm.ItemCode ?? "").Trim();
+                if (string.IsNullOrEmpty(original))
+                {
+                    ModelState.AddModelError(nameof(vm.ItemCode), "يجب جلب بيانات المادة أولاً قبل الحفظ في وضع التعديل");
+                }
+                else if (!string.Equals(original, current, StringComparison.Ordinal))
+                {
+                    ModelState.AddModelError(nameof(vm.ItemCode), "لا يمكن تغيير رقم المادة في وضع التعديل. استخدم «جلب مادة أخرى» لتعديل مادة مختلفة.");
+                }
             }
 
             if (!ModelState.IsValid)
@@ -185,32 +207,11 @@ namespace MCE_Electronic_Orders.Controllers
                 }
             }
 
-            var barcodes = new List<string>();
-            using (var cmd = con.CreateCommand())
-            {
-                cmd.BindByName = true;
-                cmd.CommandText = @"
-                    SELECT BARCODE
-                      FROM COMMDIV.ITEM_BARCODE
-                     WHERE ITEM_CODE = :itemCode
-                     ORDER BY BARCODE";
-                cmd.Parameters.Add("itemCode", OracleDbType.Varchar2).Value = itemCode;
-                using var reader = cmd.ExecuteReader();
-                while (reader.Read())
-                {
-                    if (reader["BARCODE"] != DBNull.Value)
-                    {
-                        barcodes.Add(reader["BARCODE"].ToString());
-                    }
-                }
-            }
-
             return Json(new
             {
                 item,
                 flavCode,
-                flavDesc,
-                barcodes = string.Join("\n", barcodes)
+                flavDesc
             });
         }
 
@@ -230,7 +231,7 @@ namespace MCE_Electronic_Orders.Controllers
         public IActionResult GetGroup2(decimal group1)
         {
             var data = _context.ItemGroup2s
-                .Where(x => x.Group1 == group1)
+                .Where(x => x.Group1 == group1 && x.GroupDesc != UndefinedGroupDesc)
                 .OrderBy(x => x.GroupDesc)
                 .Select(x => new { value = x.Group2, text = x.GroupDesc })
                 .ToList();
@@ -242,7 +243,7 @@ namespace MCE_Electronic_Orders.Controllers
         public IActionResult GetGroup3(decimal group2)
         {
             var data = _context.ItemGroup3s
-                .Where(x => x.Group2 == group2)
+                .Where(x => x.Group2 == group2 && x.GroupDesc != UndefinedGroupDesc)
                 .OrderBy(x => x.GroupDesc)
                 .Select(x => new { value = x.Group3, text = x.GroupDesc })
                 .ToList();
@@ -300,7 +301,7 @@ namespace MCE_Electronic_Orders.Controllers
             cmd.Parameters.Add(itemCode);
             cmd.Parameters.Add("p_user_name", OracleDbType.Varchar2, 500).Value = DbValue(GetOracleUserName());
             cmd.Parameters.Add("p_tran_user", OracleDbType.Int32).Value = GetUserId();
-            cmd.Parameters.Add("p_barcodes", OracleDbType.Varchar2, 1500).Value = DbValue(vm.Barcodes);
+            cmd.Parameters.Add("p_barcodes", OracleDbType.Varchar2, 1500).Value = DBNull.Value;
             cmd.Parameters.Add("p_main_group", OracleDbType.Decimal).Value = DbValue(vm.MainGroup);
             cmd.Parameters.Add("p_sub_group", OracleDbType.Decimal).Value = DbValue(vm.SubGroup);
             cmd.Parameters.Add("p_group_1", OracleDbType.Decimal).Value = DbValue(vm.Group1);
@@ -369,16 +370,17 @@ namespace MCE_Electronic_Orders.Controllers
                 .Select(x => new LookupItem(x.CCode, x.CDesc)).ToList(), vm.SubGroup);
 
             vm.Group1List = ToSelectList(_context.ItemGroup1s
+                .Where(x => x.GroupDesc != UndefinedGroupDesc)
                 .OrderBy(x => x.GroupDesc)
                 .Select(x => new LookupItem(x.Group1, x.GroupDesc)).ToList(), vm.Group1);
 
             vm.Group2List = ToSelectList(_context.ItemGroup2s
-                .Where(x => !vm.Group1.HasValue || x.Group1 == vm.Group1)
+                .Where(x => (!vm.Group1.HasValue || x.Group1 == vm.Group1) && x.GroupDesc != UndefinedGroupDesc)
                 .OrderBy(x => x.GroupDesc)
                 .Select(x => new LookupItem(x.Group2, x.GroupDesc)).ToList(), vm.Group2);
 
             vm.Group3List = ToSelectList(_context.ItemGroup3s
-                .Where(x => !vm.Group2.HasValue || x.Group2 == vm.Group2)
+                .Where(x => (!vm.Group2.HasValue || x.Group2 == vm.Group2) && x.GroupDesc != UndefinedGroupDesc)
                 .OrderBy(x => x.GroupDesc)
                 .Select(x => new LookupItem(x.Group3, x.GroupDesc)).ToList(), vm.Group3);
 
@@ -413,6 +415,28 @@ namespace MCE_Electronic_Orders.Controllers
                 .Select(x => new LookupItem(x.CCode, x.CDesc)).ToList(), null);
 
             LoadRecentItems(vm);
+        }
+
+        // المستوى الأول/الثاني/الثالث إجبارية، ولا يُسمح بقيمة "غير معرف"
+        private void ValidateRequiredGroups(MaterialEntryViewModel vm)
+        {
+            if (!vm.Group1.HasValue
+                || _context.ItemGroup1s.Any(x => x.Group1 == vm.Group1 && x.GroupDesc == UndefinedGroupDesc))
+            {
+                ModelState.AddModelError(nameof(vm.Group1), "يجب اختيار المستوى الأول (لا يُسمح بـ «غير معرف»)");
+            }
+
+            if (!vm.Group2.HasValue
+                || _context.ItemGroup2s.Any(x => x.Group2 == vm.Group2 && x.GroupDesc == UndefinedGroupDesc))
+            {
+                ModelState.AddModelError(nameof(vm.Group2), "يجب اختيار المستوى الثاني (لا يُسمح بـ «غير معرف»)");
+            }
+
+            if (!vm.Group3.HasValue
+                || _context.ItemGroup3s.Any(x => x.Group3 == vm.Group3 && x.GroupDesc == UndefinedGroupDesc))
+            {
+                ModelState.AddModelError(nameof(vm.Group3), "يجب اختيار المستوى الثالث (لا يُسمح بـ «غير معرف»)");
+            }
         }
 
         private void LoadRecentItems(MaterialEntryViewModel vm)

@@ -274,8 +274,9 @@
         popup.resizeTo(window.innerWidth * 100 * 100, window.innerHeight * 100 * 100);
     }
 
-    function inspectLabDoc(itemno, captureno) {
-        window.open('/MarketBranchHds/GetLabDocumentByItem?captureNo=' + captureno + '&itemNo=' + encodeURIComponent(itemno), '_blank');
+    function inspectLabDoc(seq) {
+        // ✅ عرض معرض كل صور الفحص المخبري لهذا السطر (SEQ) — يدعم عدة صور.
+        window.open('/LabImages/LabImagesGallery?seq=' + seq + '&_=' + new Date().getTime(), '_blank');
     }
 
     function GetData(input) {
@@ -481,14 +482,17 @@
                         var Receive_Button    = `<button class='btn btn-primary received' onclick='openCreatePopup(${item.seq}, ${item.captureno}, ${item.resultid}, ${item.itemqty})'>استلام</button>`;
 
                         var hasLapDocu = item.hasLapDocu === true || item.hasLapDocu === 1 || item.hasLapDocu === "true";
-                        var canEditLabResult = item.batchNo && (!item.tesT_RESULT || !hasLapDocu);
+                        // ✅ يبقى الزر ظاهراً دائماً طالما تمت المعاينة (batchNo موجود)،
+                        //    حتى بعد إدخال النتيجة/الصورة، ليتمكن المستخدم من التعديل (مثلاً تصحيح صورة خاطئة).
+                        var canEditLabResult = item.batchNo;
+                        var hasLabResult = item.tesT_RESULT && hasLapDocu; // نتيجة مكتملة (نتيجة + صورة)
 
                         var Result_Button = canEditLabResult
-                            ? `<button class='btn btn-primary received' onclick='openResultPopup(${item.seq}, ${item.captureno}, ${item.resultid}, ${item.itemqty})'>ادخال النتيجة</button>`
+                            ? `<button class='btn btn-primary received' onclick='openResultPopup(${item.seq}, ${item.captureno}, ${item.resultid}, ${item.itemqty})'>${hasLabResult ? 'تعديل النتيجة' : 'ادخال النتيجة'}</button>`
                             : "";
 
                         var Inspect_Doc_Button = item.batchNo && hasLapDocu
-                            ? `<button class='btn btn-info ms-1' style="color:white;font-size:12px;" onclick='inspectLabDoc("${item.itemno}", ${item.captureno})'><i class="fas fa-file-image"></i> استعلام عن الفحص</button>`
+                            ? `<button class='btn btn-info ms-1' style="color:white;font-size:12px;" onclick='inspectLabDoc(${item.seq})'><i class="fas fa-file-image"></i> استعلام عن الفحص</button>`
                             : "";
 
                         var row = `<tr class='table-active'>

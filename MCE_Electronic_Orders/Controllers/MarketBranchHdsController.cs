@@ -2026,6 +2026,7 @@ AND J_NNN IS NOT NULL";
                 var capturedImageData = !string.IsNullOrWhiteSpace(CapturedImageData)
                     ? CapturedImageData
                     : Request.Form["CapturedImageData"].ToString();
+                var capturedImagesJson = Request.Form["CapturedImagesData"].ToString();   // المتعدد الجديد
 
                 if (lapDocuFile != null && lapDocuFile.Length > 0)
                 {
@@ -2055,6 +2056,22 @@ AND J_NNN IS NOT NULL";
                     {
                         return Json(new { success = false, message = "صيغة صورة الفحص غير صحيحة، يرجى اختيار الصورة مرة أخرى" });
                     }
+                }
+                else if (!string.IsNullOrWhiteSpace(capturedImagesJson))
+                {
+                    // أول صورة من القائمة المتعددة → LAP_DOCU القديم
+                    try
+                    {
+                        var firstList = Newtonsoft.Json.JsonConvert.DeserializeObject<List<string>>(capturedImagesJson);
+                        var first = firstList?.FirstOrDefault(x => !string.IsNullOrWhiteSpace(x));
+                        if (!string.IsNullOrWhiteSpace(first))
+                        {
+                            var b = first.Trim();
+                            if (b.Contains(",")) b = b.Substring(b.IndexOf(',') + 1);
+                            lapDocuBytes = Convert.FromBase64String(b);
+                        }
+                    }
+                    catch { /* تجاهل */ }
                 }
 
                 if (lapDocuBytes == null || lapDocuBytes.Length == 0)
@@ -2088,6 +2105,122 @@ AND J_NNN IS NOT NULL";
 
                 _context.Update(result_update);
                 _context.SaveChanges();
+
+                // ===== حفظ مرآة في الجدول المنفصل لنتائج الفحص المخبري =====
+                // يبقى الحفظ القديم (EF) كما هو، ويُضاف حفظ مستقل في STORE_CHECK_LAB_RESULTS (MERGE حسب SEQ).
+                // يُستدعى بعد حفظ النتيجة والصورة كي يلتقط أحدث القيم.
+                try
+                {
+                    var labConnStr = _configuration.GetConnectionString("DefaultConnection");
+                    using (var labConn = new OracleConnection(labConnStr))
+                    {
+                        labConn.Open();
+                        using (var cmdLab = labConn.CreateCommand())
+                        {
+                            cmdLab.CommandText = "COMMDIV.SP_SAVE_LAB_RESULT";
+                            cmdLab.CommandType = CommandType.StoredProcedure;
+                            cmdLab.Parameters.Add(new OracleParameter("P_SEQ", OracleDbType.Decimal) { Value = DTL.Seq });
+                            cmdLab.Parameters.Add(new OracleParameter("P_USER_NAME", OracleDbType.Varchar2)
+                            {
+                                Value = (object)(HttpContext.User.Identity.Name) ?? DBNull.Value
+                            });
+                            var pLabSuccess = new OracleParameter("P_SUCCESS", OracleDbType.Decimal) { Direction = ParameterDirection.Output };
+                            var pLabMsg = new OracleParameter("P_MESSAGE", OracleDbType.Varchar2, 500) { Direction = ParameterDirection.Output };
+                            cmdLab.Parameters.Add(pLabSuccess);
+                            cmdLab.Parameters.Add(pLabMsg);
+                            cmdLab.ExecuteNonQuery();
+                        }
+                    }
+                }
+                catch (Exception exLab)
+                {
+                    // لا نُفشل الحفظ القديم إن تعذّر حفظ المرآة
+                    Console.WriteLine($"فشل حفظ نتيجة الفحص في الجدول المنفصل STORE_CHECK_LAB_RESULTS للـ SEQ={DTL.Seq}: {exLab.Message}");
+                }
+                // ===================================================
+
+                // ===== حفظ عدة صور للفحص المخبري في الجدول المنفصل STORE_CHECK_LAB_IMAGES =====
+                try
+                {
+                    var allImages = new List<byte[]>();
+
+                    // 1) الملفات المتعددة
+                    foreach (var f in Request.Form.Files)
+                    {
+                        if (f == null || f.Length == 0) continue;
+                        if (f.Name != "LapDocuFiles" && f.Name != "LapDocuFile") continue;
+                        using (var ms = new System.IO.MemoryStream())
+                        {
+                            f.CopyTo(ms);
+                            var bytes = ms.ToArray();
+                            if (bytes.Length > 0) allImages.Add(bytes);
+                        }
+                    }
+
+                    // 2) صور الكاميرا المتعددة (JSON array of base64)
+                    if (!string.IsNullOrWhiteSpace(capturedImagesJson))
+                    {
+                        try
+                        {
+                            var list = Newtonsoft.Json.JsonConvert.DeserializeObject<List<string>>(capturedImagesJson);
+                            if (list != null)
+                            {
+                                foreach (var b64 in list)
+                                {
+                                    if (string.IsNullOrWhiteSpace(b64)) continue;
+                                    var s = b64.Trim();
+                                    if (s.Contains(",")) s = s.Substring(s.IndexOf(',') + 1);
+                                    try { var bytes = Convert.FromBase64String(s); if (bytes.Length > 0) allImages.Add(bytes); }
+                                    catch { }
+                                }
+                            }
+                        }
+                        catch { }
+                    }
+
+                    if (allImages.Count > 0)
+                    {
+                        var imgConnStr = _configuration.GetConnectionString("DefaultConnection");
+                        using (var imgConn = new OracleConnection(imgConnStr))
+                        {
+                            imgConn.Open();
+
+                            // التعديل = استبدال: نحذف الصور القديمة لهذا السطر أولاً
+                            // فيبقى فقط ما رُفع حديثاً (لا تتراكم الصور فوق بعضها).
+                            using (var cmdDel = imgConn.CreateCommand())
+                            {
+                                cmdDel.CommandText = "COMMDIV.SP_DELETE_LAB_IMAGES_BY_SEQ";
+                                cmdDel.CommandType = CommandType.StoredProcedure;
+                                cmdDel.Parameters.Add(new OracleParameter("P_SEQ", OracleDbType.Decimal) { Value = DTL.Seq });
+                                cmdDel.Parameters.Add(new OracleParameter("P_ROWS", OracleDbType.Decimal) { Direction = ParameterDirection.Output });
+                                cmdDel.ExecuteNonQuery();
+                            }
+
+                            foreach (var imgBytes in allImages)
+                            {
+                                using (var cmdImg = imgConn.CreateCommand())
+                                {
+                                    cmdImg.CommandText = "COMMDIV.SP_ADD_LAB_IMAGE";
+                                    cmdImg.CommandType = CommandType.StoredProcedure;
+                                    cmdImg.Parameters.Add(new OracleParameter("P_SEQ", OracleDbType.Decimal) { Value = DTL.Seq });
+                                    cmdImg.Parameters.Add(new OracleParameter("P_LAP_DOCU", OracleDbType.Blob) { Value = imgBytes });
+                                    cmdImg.Parameters.Add(new OracleParameter("P_USER_NAME", OracleDbType.Varchar2)
+                                    {
+                                        Value = (object)(HttpContext.User.Identity.Name) ?? DBNull.Value
+                                    });
+                                    var pImgId = new OracleParameter("P_IMG_ID", OracleDbType.Decimal) { Direction = ParameterDirection.Output };
+                                    cmdImg.Parameters.Add(pImgId);
+                                    cmdImg.ExecuteNonQuery();
+                                }
+                            }
+                        }
+                    }
+                }
+                catch (Exception exImgs)
+                {
+                    Console.WriteLine($"فشل حفظ صور الفحص المتعددة للـ SEQ={DTL.Seq}: {exImgs.Message}");
+                }
+                // ===================================================
 
                 // Get the corresponding header record
                 var header = _context.StoreCheckItemsHds.FirstOrDefault(h => h.Captureno == result_update.Captureno);
@@ -2264,6 +2397,10 @@ AND J_NNN IS NOT NULL";
                             if (!blob.IsNull && blob.Length > 0)
                             {
                                 byte[] imageBytes = blob.Value;
+                                // ✅ منع الكاش حتى تظهر الصورة المحدّثة فوراً بعد التعديل
+                                Response.Headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0";
+                                Response.Headers["Pragma"] = "no-cache";
+                                Response.Headers["Expires"] = "0";
                                 return File(imageBytes, "image/jpeg");
                             }
                         }
@@ -2304,6 +2441,10 @@ AND J_NNN IS NOT NULL";
                             if (!blob.IsNull && blob.Length > 0)
                             {
                                 byte[] imageBytes = blob.Value;
+                                // ✅ منع الكاش حتى تظهر الصورة المحدّثة فوراً بعد التعديل
+                                Response.Headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0";
+                                Response.Headers["Pragma"] = "no-cache";
+                                Response.Headers["Expires"] = "0";
                                 return File(imageBytes, "image/jpeg");
                             }
                         }
@@ -2315,6 +2456,259 @@ AND J_NNN IS NOT NULL";
                 return Content("Error loading image: " + ex.Message);
             }
             return NotFound("لا يوجد وثيقة فحص");
+        }
+
+        // ===== صور الفحص المخبري المتعددة =====
+
+        [HttpGet]
+        public async Task<JsonResult> GetLabImagesList(long seq)
+        {
+            var ids = new List<long>();
+            try
+            {
+                using (var conn = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
+                {
+                    await conn.OpenAsync();
+                    using (var cmd = new OracleCommand("COMMDIV.SP_GET_LAB_IMAGES", conn))
+                    {
+                        cmd.CommandType = CommandType.StoredProcedure;
+                        cmd.Parameters.Add(new OracleParameter("P_SEQ", OracleDbType.Decimal) { Value = seq });
+                        var cur = new OracleParameter("P_CURSOR", OracleDbType.RefCursor) { Direction = ParameterDirection.Output };
+                        cmd.Parameters.Add(cur);
+                        using (var reader = await cmd.ExecuteReaderAsync())
+                        {
+                            while (await reader.ReadAsync())
+                                ids.Add(Convert.ToInt64(reader["IMG_ID"]));
+                        }
+                    }
+                }
+                return Json(new { success = true, ids = ids });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ex.Message, ids = ids });
+            }
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetLabImageById(long imgId)
+        {
+            try
+            {
+                using (var conn = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
+                {
+                    await conn.OpenAsync();
+                    using (var cmd = new OracleCommand("COMMDIV.SP_GET_LAB_IMAGE_BY_ID", conn))
+                    {
+                        cmd.CommandType = CommandType.StoredProcedure;
+                        cmd.Parameters.Add(new OracleParameter("P_IMG_ID", OracleDbType.Decimal) { Value = imgId });
+                        var outBlob = new OracleParameter("P_LAP_DOCU", OracleDbType.Blob) { Direction = ParameterDirection.Output };
+                        cmd.Parameters.Add(outBlob);
+                        await cmd.ExecuteNonQueryAsync();
+                        if (outBlob.Value != null && outBlob.Value != DBNull.Value)
+                        {
+                            var blob = (Oracle.ManagedDataAccess.Types.OracleBlob)outBlob.Value;
+                            if (!blob.IsNull && blob.Length > 0)
+                            {
+                                Response.Headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0";
+                                return File(blob.Value, "image/jpeg");
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                return Content("Error loading image: " + ex.Message);
+            }
+            return NotFound("لا توجد صورة");
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> LabImagesGallery(long seq)
+        {
+            var imgUrls = new List<string>();
+            try
+            {
+                using (var conn = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
+                {
+                    await conn.OpenAsync();
+
+                    using (var cmdOld = conn.CreateCommand())
+                    {
+                        cmdOld.CommandText = "SELECT CASE WHEN LAP_DOCU IS NULL THEN 0 ELSE 1 END FROM COMMDIV.STORE_CHECK_ITEMS_DTL WHERE SEQ = :p_seq";
+                        cmdOld.BindByName = true;
+                        cmdOld.Parameters.Add(new OracleParameter("p_seq", OracleDbType.Decimal) { Value = seq });
+                        var hasOld = await cmdOld.ExecuteScalarAsync();
+                        if (hasOld != null && hasOld != DBNull.Value && Convert.ToInt32(hasOld) == 1)
+                            imgUrls.Add($"/MarketBranchHds/GetLabDocument?seq={seq}&_={DateTime.Now.Ticks}");
+                    }
+
+                    using (var cmd = new OracleCommand("COMMDIV.SP_GET_LAB_IMAGES", conn))
+                    {
+                        cmd.CommandType = CommandType.StoredProcedure;
+                        cmd.Parameters.Add(new OracleParameter("P_SEQ", OracleDbType.Decimal) { Value = seq });
+                        var cur = new OracleParameter("P_CURSOR", OracleDbType.RefCursor) { Direction = ParameterDirection.Output };
+                        cmd.Parameters.Add(cur);
+                        using (var reader = await cmd.ExecuteReaderAsync())
+                        {
+                            while (await reader.ReadAsync())
+                            {
+                                long imgId = Convert.ToInt64(reader["IMG_ID"]);
+                                imgUrls.Add($"/MarketBranchHds/GetLabImageById?imgId={imgId}&_={DateTime.Now.Ticks}");
+                            }
+                        }
+                    }
+                }
+
+                var sb = new StringBuilder();
+                sb.Append("<!DOCTYPE html><html lang='ar' dir='rtl'><head><meta charset='utf-8'><title>صور الفحص المخبري</title>");
+                sb.Append("<style>body{font-family:Arial;background:#f5f5f5;margin:0;padding:16px;} h3{text-align:center;color:#2c3e50;} ");
+                sb.Append(".grid{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;} ");
+                sb.Append(".card{background:#fff;border:1px solid #dee2e6;border-radius:10px;padding:8px;box-shadow:0 2px 6px rgba(0,0,0,.08);} ");
+                sb.Append(".card img{max-width:320px;max-height:380px;display:block;border-radius:6px;cursor:zoom-in;} ");
+                sb.Append(".card .n{text-align:center;color:#6c757d;font-size:13px;margin-top:6px;} ");
+                sb.Append(".empty{text-align:center;color:#888;padding:40px;font-size:16px;}</style></head><body>");
+                sb.Append($"<h3>صور الفحص المخبري — السطر رقم {seq} ({imgUrls.Count} صورة)</h3>");
+
+                if (imgUrls.Count == 0)
+                {
+                    sb.Append("<div class='empty'>لا توجد صور فحص مخبري لهذا السطر</div>");
+                }
+                else
+                {
+                    sb.Append("<div class='grid'>");
+                    int i = 1;
+                    foreach (var u in imgUrls)
+                    {
+                        sb.Append($"<div class='card'><a href='{u}' target='_blank'><img src='{u}' /></a><div class='n'>صورة {i}</div></div>");
+                        i++;
+                    }
+                    sb.Append("</div>");
+                }
+                sb.Append("</body></html>");
+                return Content(sb.ToString(), "text/html");
+            }
+            catch (Exception ex)
+            {
+                return Content($"<html dir='rtl'><body><h3 style='color:red'>خطأ: {ex.Message}</h3></body></html>", "text/html");
+            }
+        }
+
+        /// <summary>
+        /// صفحة معرض تعرض كل صور الفحص المخبري حسب رقم المادة (ITEMNO).
+        /// تُستخدم في شاشات DocumentList/ApprovedDocuments حيث لا يتوفّر SEQ مباشرة.
+        /// تختار أحدث SEQ يملك LAP_DOCU لنفس المادة (نفس منطق SP_GET_LATEST_LAP_DOCU).
+        /// </summary>
+        [HttpGet]
+        public async Task<IActionResult> LabImagesGalleryByItem(string itemNo)
+        {
+            var imgUrls = new List<string>();
+            try
+            {
+                using (var conn = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
+                {
+                    await conn.OpenAsync();
+
+                    long seq = 0;
+                    using (var cmdSeq = conn.CreateCommand())
+                    {
+                        cmdSeq.CommandText = "SELECT MAX(SEQ) FROM COMMDIV.STORE_CHECK_ITEMS_DTL WHERE ITEMNO = :p_item AND LAP_DOCU IS NOT NULL";
+                        cmdSeq.BindByName = true;
+                        cmdSeq.Parameters.Add(new OracleParameter("p_item", OracleDbType.Varchar2) { Value = itemNo });
+                        var v = await cmdSeq.ExecuteScalarAsync();
+                        if (v != null && v != DBNull.Value)
+                            seq = Convert.ToInt64(v.ToString());
+                    }
+
+                    if (seq > 0)
+                    {
+                        imgUrls.Add($"/MarketBranchHds/GetLabDocument?seq={seq}&_={DateTime.Now.Ticks}");
+
+                        using (var cmd = new OracleCommand("COMMDIV.SP_GET_LAB_IMAGES", conn))
+                        {
+                            cmd.CommandType = CommandType.StoredProcedure;
+                            cmd.Parameters.Add(new OracleParameter("P_SEQ", OracleDbType.Decimal) { Value = seq });
+                            var cur = new OracleParameter("P_CURSOR", OracleDbType.RefCursor) { Direction = ParameterDirection.Output };
+                            cmd.Parameters.Add(cur);
+                            using (var reader = await cmd.ExecuteReaderAsync())
+                            {
+                                while (await reader.ReadAsync())
+                                {
+                                    long imgId = Convert.ToInt64(reader["IMG_ID"]);
+                                    imgUrls.Add($"/MarketBranchHds/GetLabImageById?imgId={imgId}&_={DateTime.Now.Ticks}");
+                                }
+                            }
+                        }
+                    }
+                }
+
+                return Content(BuildLabGalleryHtml(imgUrls, $"المادة رقم {itemNo}"), "text/html");
+            }
+            catch (Exception ex)
+            {
+                return Content($"<html dir='rtl'><body><h3 style='color:red'>خطأ: {ex.Message}</h3></body></html>", "text/html");
+            }
+        }
+
+        /// <summary>
+        /// بناء HTML لمعرض صور الفحص المخبري.
+        /// </summary>
+        private string BuildLabGalleryHtml(List<string> imgUrls, string title)
+        {
+            var sb = new StringBuilder();
+            sb.Append("<!DOCTYPE html><html lang='ar' dir='rtl'><head><meta charset='utf-8'><title>صور الفحص المخبري</title>");
+            sb.Append("<style>body{font-family:Arial;background:#f5f5f5;margin:0;padding:16px;} h3{text-align:center;color:#2c3e50;} ");
+            sb.Append(".grid{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;} ");
+            sb.Append(".card{background:#fff;border:1px solid #dee2e6;border-radius:10px;padding:8px;box-shadow:0 2px 6px rgba(0,0,0,.08);} ");
+            sb.Append(".card img{max-width:320px;max-height:380px;display:block;border-radius:6px;cursor:zoom-in;} ");
+            sb.Append(".card .n{text-align:center;color:#6c757d;font-size:13px;margin-top:6px;} ");
+            sb.Append(".empty{text-align:center;color:#888;padding:40px;font-size:16px;}</style></head><body>");
+            sb.Append($"<h3>صور الفحص المخبري — {title} ({imgUrls.Count} صورة)</h3>");
+
+            if (imgUrls.Count == 0)
+            {
+                sb.Append("<div class='empty'>لا توجد صور فحص مخبري</div>");
+            }
+            else
+            {
+                sb.Append("<div class='grid'>");
+                int i = 1;
+                foreach (var u in imgUrls)
+                {
+                    sb.Append($"<div class='card'><a href='{u}' target='_blank'><img src='{u}' /></a><div class='n'>صورة {i}</div></div>");
+                    i++;
+                }
+                sb.Append("</div>");
+            }
+            sb.Append("</body></html>");
+            return sb.ToString();
+        }
+
+        [HttpPost]
+        public async Task<JsonResult> DeleteLabImage(long imgId)
+        {
+            try
+            {
+                using (var conn = new OracleConnection(_configuration.GetConnectionString("DefaultConnection")))
+                {
+                    await conn.OpenAsync();
+                    using (var cmd = new OracleCommand("COMMDIV.SP_DELETE_LAB_IMAGE", conn))
+                    {
+                        cmd.CommandType = CommandType.StoredProcedure;
+                        cmd.Parameters.Add(new OracleParameter("P_IMG_ID", OracleDbType.Decimal) { Value = imgId });
+                        var pRows = new OracleParameter("P_ROWS", OracleDbType.Decimal) { Direction = ParameterDirection.Output };
+                        cmd.Parameters.Add(pRows);
+                        await cmd.ExecuteNonQueryAsync();
+                        int rows = pRows.Value != DBNull.Value ? Convert.ToInt32(pRows.Value.ToString()) : 0;
+                        return Json(new { success = rows > 0, message = rows > 0 ? "تم حذف الصورة" : "الصورة غير موجودة" });
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ex.Message });
+            }
         }
 
         private void DeleteRowFromMOH(string itemNo, long aggno, long Captureno)

@@ -742,7 +742,7 @@
                         }
 
                         <!-- قائمة إدارة المواد -->
-                        @if (User.Identity.IsAuthenticated && (User.IsInRole("material_entry") || User.IsInRole("enter_materials") || User.IsInRole("attach_images") || User.IsInRole("edit_prices") || User.IsInRole("approve_prices") || User.IsInRole("inquiry_market_materials") || User.IsInRole("market_analysis") || User.IsInRole("upload_installment_items") || User.IsInRole("market_sys_settings") || User.IsInRole("admin")))
+                        @if (User.Identity.IsAuthenticated && (User.IsInRole("material_entry") || User.IsInRole("enter_materials") || User.IsInRole("attach_images") || User.IsInRole("edit_prices") || User.IsInRole("approve_prices") || User.IsInRole("inquiry_market_materials") || User.IsInRole("market_analysis") || User.IsInRole("upload_installment_items") || User.IsInRole("market_sys_settings") || User.IsInRole("supply_inv") || User.IsInRole("admin")))
                         {
                             <li class="nav-item dropdown DDL">
                                 <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">

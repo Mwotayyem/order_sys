@@ -10,8 +10,8 @@ namespace MCE_Electronic_Orders.Models
         [Display(Name = "رقم المادة")]
         public string ItemCode { get; set; }
 
-        [Display(Name = "الباركودات")]
-        public string Barcodes { get; set; }
+        // رقم المادة الأصلي المجلوب في وضع التعديل — يُستخدم لمنع تغيير الرقم وإنشاء مادة جديدة بالخطأ
+        public string OriginalItemCode { get; set; }
 
         [Display(Name = "تصنيف تجاري رئيسي")]
         public decimal? MainGroup { get; set; }

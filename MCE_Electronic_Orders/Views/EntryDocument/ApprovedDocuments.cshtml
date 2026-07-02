@@ -2,6 +2,7 @@
     ViewData["Title"] = "المستندات المعتمدة";
     Layout = "~/Views/Shared/_Layout.cshtml";
     var canPrintCommitteeReport = User.IsInRole("print_committee_report");
+    var canViewBillImage = User.IsInRole("view_entry_document_bill_image") || User.IsInRole("admin");
 }
 
 <style>
@@ -42,6 +43,8 @@
         transition: all 0.2s; margin: 2px;
     }
     .btn-details:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(26,60,110,0.3); }
+    .btn-inspect { background-color: #198754; color: white; border: none; padding: 5px 15px; border-radius: 5px; cursor: pointer; font-size: 14px; }
+    .btn-inspect:hover { background-color: #157347; color: white; }
     .btn-print {
         background: linear-gradient(135deg, #7b2d00, #c0392b);
         color: white; border: none; border-radius: 8px;
@@ -49,6 +52,23 @@
         transition: all 0.2s; margin: 2px;
     }
     .btn-print:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(192,57,43,0.35); }
+    .btn-print-all {
+        background: linear-gradient(135deg, #0f766e, #14b8a6);
+        color: white; border: none; border-radius: 8px;
+        padding: 6px 14px; font-size: 0.82rem; cursor: pointer;
+        transition: all 0.2s; margin: 2px;
+    }
+    .btn-print-all:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(15,118,110,0.35); }
+    .btn-print-entry {
+        background: linear-gradient(135deg, #d97706, #b45309);
+        color: white; border: none; border-radius: 8px;
+        padding: 6px 14px; font-size: 0.82rem; cursor: pointer;
+        transition: all 0.2s; margin: 2px;
+    }
+    .btn-print-entry:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(217,119,6,0.35); }
+    .btn-image { background-color: #0f766e; color: white; border: none; padding: 6px 14px; border-radius: 7px; cursor: pointer; font-size: 14px; font-weight: bold; }
+    .btn-image:hover { background-color: #115e59; color: white; }
+    #billImagePreview { max-width: 100%; max-height: 78vh; object-fit: contain; background: #f8f9fa; border: 1px solid #dfe5ea; border-radius: 8px; }
 
     /* Modal تفاصيل المواد */
     .modal-header { background: #1a3c6e; color: white; }
@@ -107,16 +127,39 @@
                         <th>اسم المادة</th>
                         <th>الكمية</th>
                         <th>رقم البلد</th>
+                        <th>إجراءات إضافية</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <tr><td colspan="4">جاري التحميل...</td></tr>
+                    <tr><td colspan="5">جاري التحميل...</td></tr>
                 </tbody>
             </table>
         </div>
       </div>
       <div class="modal-footer">
+        <button type="button" class="btn-image d-none" id="detailsImageButton" onclick="showCurrentDetailsBillImage()">
+            <i class="fas fa-image me-1"></i>عرض صورة الفاتورة المخزنة
+        </button>
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal لعرض صورة الفاتورة -->
+<div class="modal fade" id="imageModal" tabindex="-1" aria-hidden="true" dir="rtl">
+  <div class="modal-dialog modal-xl modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+            <i class="fas fa-image me-2"></i>صورة فاتورة الشركة رقم: <span id="imageBillNum"></span>
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" onclick="closeImageModal()"></button>
+      </div>
+      <div class="modal-body text-center">
+        <div id="imageLoading" class="py-4">جاري تحميل الصورة...</div>
+        <div id="imageError" class="alert alert-warning d-none">لا يمكن عرض صورة الفاتورة.</div>
+        <img id="billImagePreview" class="d-none" alt="صورة فاتورة الشركة">
       </div>
     </div>
   </div>
@@ -146,6 +189,9 @@
     <script src="~/js/sweetalert2.all.min.js"></script>
     <script>
         const canPrintCommitteeReport = @Html.Raw(Json.Serialize(canPrintCommitteeReport));
+        const canViewBillImage = @Html.Raw(Json.Serialize(canViewBillImage));
+        let currentDetailsBillNum = '';
+        let currentDetailsHasBillImage = false;
 
         $(document).ready(function() {
             loadApprovedList();
@@ -184,8 +230,14 @@
                                 <td>${doc.recUser || '---'}</td>
                                 <td>
                                     <div class="d-flex justify-content-center align-items-center gap-1">
-                                        <button class="btn-details" onclick="showDetails(${doc.docNum})">
+                                        <button class="btn-details" onclick="showDetails(${doc.docNum}, '${doc.billNum}', ${doc.hasBillImage ? 'true' : 'false'})">
                                             <i class="fas fa-eye me-1"></i>التفاصيل
+                                        </button>
+                                        <button class="btn-print-all" onclick="printAllDocuments(${doc.docNum})">
+                                            <i class="fas fa-print me-1"></i>طباعة جميع الوثائق
+                                        </button>
+                                        <button class="btn-print-entry" onclick="printEntryDocument(${doc.docNum})">
+                                            <i class="fas fa-file-invoice me-1"></i>طباعة مستند الادخال
                                         </button>
                                         ${printButton}
                                     </div>
@@ -201,9 +253,12 @@
         }
 
         // تفاصيل المواد
-        function showDetails(docNum) {
+        function showDetails(docNum, billNum, hasBillImage) {
+            currentDetailsBillNum = billNum || docNum;
+            currentDetailsHasBillImage = !!hasBillImage;
+            $('#detailsImageButton').toggleClass('d-none', !(canViewBillImage && currentDetailsHasBillImage));
             $('#modalDocNum').text(docNum);
-            $('#itemsTable tbody').html('<tr><td colspan="4">جاري التحميل...</td></tr>');
+            $('#itemsTable tbody').html('<tr><td colspan="5">جاري التحميل...</td></tr>');
             var modal = new bootstrap.Modal(document.getElementById('detailsModal'));
             modal.show();
             $.ajax({
@@ -220,19 +275,145 @@
                                 <td>${item.itemName}</td>
                                 <td>${item.qunt}</td>
                                 <td>${item.cuntNum}</td>
+                                <td>
+                                    <button class="btn-inspect" onclick="inspectItem('${item.itemNum}', ${docNum})">
+                                        <i class="fas fa-search-plus me-1"></i>استعلام عن المعاينة
+                                    </button>
+                                    <button class="btn btn-info ms-1" style="font-size:12px;" onclick="inspectLabDoc('${item.itemNum}', ${docNum})">
+                                        <i class="fas fa-file-image me-1"></i>استعلام عن الفحص
+                                    </button>
+                                </td>
                             </tr>`);
                         });
                     } else {
-                        tbody.html('<tr><td colspan="4">لا توجد تفاصيل</td></tr>');
+                        tbody.html('<tr><td colspan="5">لا توجد تفاصيل</td></tr>');
                     }
                 }
             });
         }
 
-        // طباعة ضبط لجنة الاستلام في صفحة جديدة
+        // زر استعلام عن المعاينة - يفتح صفحة التقرير في نفس النافذة
+        function inspectItem(itemNum, docNum) {
+            $.ajax({
+                url: '/EntryDocument/CheckInspectionExists',
+                type: 'GET',
+                data: { itemNum: itemNum },
+                success: function(res) {
+                    if (res.exists) {
+                        window.location.href = '/EntryDocument/InspectItem?itemNum=' + encodeURIComponent(itemNum) + '&docNum=' + encodeURIComponent(docNum) + '&returnUrl=/EntryDocument/ApprovedDocuments';
+                    } else {
+                        Swal.fire({
+                            icon: 'info',
+                            title: 'تنبيه',
+                            text: 'لا يوجد له معاينة',
+                            confirmButtonColor: '#3085d6',
+                            confirmButtonText: 'حسناً'
+                        });
+                    }
+                },
+                error: function(err) {
+                    console.error(err);
+                    Swal.fire('خطأ!', 'فشل التحقق من المعاينة.', 'error');
+                }
+            });
+        }
+
+        // زر استعلام عن الفحص - يعرض كل صور الفحص المخبري (معرض) في نافذة جديدة
+        function inspectLabDoc(itemNum, docNum) {
+            window.open('/LabImages/LabImagesGalleryByItem?itemNo=' + encodeURIComponent(itemNum) + '&_=' + Date.now(), '_blank');
+        }
+
+        // طباعة ضبط لجنة الاستلام في نافذة جديدة
         function printCommitteeReport(docNum) {
             const printUrl = '/EntryDocument/PrintCommitteeReport?docNum=' + docNum;
             window.open(printUrl, '_blank');
+        }
+
+        function printEntryDocument(docNum) {
+            const printUrl = '/EntryDocument/PrintEntryDocument?docNum=' + docNum;
+            window.open(printUrl, '_blank');
+        }
+
+        // طباعة جميع الوثائق (نموذج المعاينة + الفحص المخبري + صورة الفاتورة)
+        function printAllDocuments(docNum) {
+            Swal.fire({
+                title: 'جاري التحقق من الوثائق...',
+                allowOutsideClick: false,
+                didOpen: () => { Swal.showLoading(); }
+            });
+
+            $.ajax({
+                url: '/EntryDocument/CheckDocumentsAvailability',
+                type: 'GET',
+                data: { docNum: docNum },
+                success: function (res) {
+                    if (!res.success) {
+                        Swal.fire('خطأ', res.message || 'تعذّر التحقق من الوثائق', 'error');
+                        return;
+                    }
+
+                    const openPrint = function () {
+                        window.open('/EntryDocument/PrintAllDocuments?docNum=' + docNum, '_blank');
+                    };
+
+                    if (res.missing && res.missing.length > 0) {
+                        const list = res.missing.map(m => `<li style="text-align:right;">${m}</li>`).join('');
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'بعض الوثائق غير موجودة',
+                            html: `<p style="text-align:right;">الوثائق التالية غير متوفرة وسيتم طباعة المتوفر فقط:</p>
+                                   <ul style="text-align:right; direction:rtl;">${list}</ul>`,
+                            showCancelButton: true,
+                            confirmButtonText: 'متابعة الطباعة',
+                            cancelButtonText: 'إلغاء',
+                            confirmButtonColor: '#0f766e',
+                            cancelButtonColor: '#6c757d'
+                        }).then(result => {
+                            if (result.isConfirmed) openPrint();
+                        });
+                    } else {
+                        Swal.close();
+                        openPrint();
+                    }
+                },
+                error: function () {
+                    Swal.fire('خطأ', 'فشل الاتصال بالخادم', 'error');
+                }
+            });
+        }
+        function showCurrentDetailsBillImage() {
+            const docNum = $('#modalDocNum').text();
+            if (!docNum || !currentDetailsHasBillImage) return;
+            showBillImage(docNum, currentDetailsBillNum);
+        }
+
+        function showBillImage(docNum, billNum) {
+            $('#imageBillNum').text(billNum || docNum);
+            $('#imageLoading').removeClass('d-none');
+            $('#imageError').addClass('d-none');
+            $('#billImagePreview').addClass('d-none').removeAttr('src');
+
+            var modal = new bootstrap.Modal(document.getElementById('imageModal'));
+            modal.show();
+
+            const imageUrl = '/EntryDocument/GetBillImage?docNum=' + encodeURIComponent(docNum) + '&v=' + Date.now();
+            $('#billImagePreview')
+                .off('load error')
+                .on('load', function () {
+                    $('#imageLoading').addClass('d-none');
+                    $('#billImagePreview').removeClass('d-none');
+                })
+                .on('error', function () {
+                    $('#imageLoading').addClass('d-none');
+                    $('#imageError').removeClass('d-none');
+                })
+                .attr('src', imageUrl);
+        }
+
+        function closeImageModal() {
+            var el = document.getElementById('imageModal');
+            var modal = bootstrap.Modal.getInstance(el);
+            if(modal) modal.hide();
         }
     </script>
 }

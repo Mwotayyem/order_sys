@@ -1,4 +1,4 @@
-﻿namespace MCE_Electronic_Orders.Controllers
+namespace MCE_Electronic_Orders.Controllers
 {
     using ClosedXML.Excel;
     using Microsoft.AspNetCore.Authorization;
@@ -660,6 +660,9 @@
         {
             try
             {
+                // ✅ اسم المستخدم الذي يقوم بإضافة المادة
+                AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+
                 using (var conn = new OracleConnection(GetConnectionString()))
                 {
                     await conn.OpenAsync();
@@ -751,6 +754,20 @@
                                 cmd.Parameters.Add(new OracleParameter("expiryDate", (object)request.ExpiryDate ?? DBNull.Value));
 
                                 await cmd.ExecuteNonQueryAsync();
+                            }
+
+                            // ✅ ختم اسم المستخدم الذي أضاف المادة على الهدر (ضمن نفس المعاملة)
+                            using (var updUser = new OracleCommand(
+                                "UPDATE BRANCHES.RECIPTS_MASTER SET USER_NAME = :userName WHERE RECIPT_NO = :receiptNo AND R_ID = :rId", conn))
+                            {
+                                updUser.Transaction = transaction;
+                                updUser.Parameters.Add(new OracleParameter("userName", OracleDbType.Varchar2)
+                                {
+                                    Value = currentUser?.UserName ?? (object)DBNull.Value
+                                });
+                                updUser.Parameters.Add(new OracleParameter("receiptNo", request.ReceiptNo));
+                                updUser.Parameters.Add(new OracleParameter("rId", rId));
+                                await updUser.ExecuteNonQueryAsync();
                             }
 
                             transaction.Commit();
@@ -961,12 +978,20 @@
             if (value == null || value == DBNull.Value)
                 return DateTime.MinValue;
 
-            if (DateTime.TryParse(value.ToString(), out DateTime result))
+            // ✅ إذا كانت القيمة أصلاً DateTime (كما هو الحال مع عمود DATE في Oracle)
+            // نأخذها مباشرة بدون تحويلها لنص، لتجنب اختلاف الـ Culture بين الأجهزة
+            if (value is DateTime dt)
+                return dt;
+
+            // احتياطي: تحليل صريح بثقافة ثابتة (InvariantCulture) لا تعتمد على إعدادات الخادم
+            if (DateTime.TryParse(value.ToString(),
+                                  System.Globalization.CultureInfo.InvariantCulture,
+                                  System.Globalization.DateTimeStyles.None,
+                                  out DateTime result))
                 return result;
 
             return DateTime.MinValue;
         }
-
 
 
         [HttpPost]
@@ -981,9 +1006,23 @@
                 {
                     await conn.OpenAsync();
 
-                    using (var cmd = new OracleCommand("COMMDIV.SP_SAVE_RECEIPT", conn))
+                    string sql = @"BEGIN 
+                        COMMDIV.SP_SAVE_RECEIPT(
+                            P_SUPPLIER_NO => :P_SUPPLIER_NO,
+                            P_STORE_NO => :P_STORE_NO,
+                            P_MARKET_NO => :P_MARKET_NO,
+                            P_USER_TYPE => :P_USER_TYPE,
+                            P_ITEMS_XML => XMLTYPE(:P_ITEMS_XML),
+                            P_RECEIPT_NO => :P_RECEIPT_NO,
+                            P_R_ID => :P_R_ID,
+                            P_SUCCESS => :P_SUCCESS,
+                            P_MESSAGE => :P_ERROR_MSG
+                        ); 
+                    END;";
+                    using (var cmd = new OracleCommand(sql, conn))
                     {
-                        cmd.CommandType = CommandType.StoredProcedure;
+                        cmd.CommandType = CommandType.Text;
+                        cmd.BindByName = true;
 
                         // تحويل المواد إلى XML
                         var xmlDoc = new XDocument(
@@ -994,7 +1033,18 @@
                                         new XElement("Quantity", item.Quantity),
                                         new XElement("Price", item.Price),
                                         new XElement("AqabaPrice", item.AqabaPrice),
-                                        new XElement("TrnExdate", item.TrnExdate ?? "") // ✅ إضافة تاريخ الانتهاء
+                                        // ✅ إرسال التاريخ بفورمات ثابت yyyy-MM-dd دائماً
+                                        // لتجنب اختلاف الفورمات بين الأجهزة داخل البروسيجر Oracle
+                                        new XElement("TrnExdate",
+                                            !string.IsNullOrWhiteSpace(item.TrnExdate) &&
+                                            DateTime.TryParse(
+                                                item.TrnExdate,
+                                                System.Globalization.CultureInfo.InvariantCulture,
+                                                System.Globalization.DateTimeStyles.None,
+                                                out DateTime parsedExdate) &&
+                                            parsedExdate > DateTime.MinValue
+                                                ? parsedExdate.ToString("yyyy-MM-dd")
+                                                : "")
                                     )
                                 )
                             )
@@ -1007,7 +1057,9 @@
                         cmd.Parameters.Add("P_STORE_NO", OracleDbType.Int32).Value = request.StoreNo;
                         cmd.Parameters.Add("P_MARKET_NO", OracleDbType.Int32).Value = request.MarketNo;
                         cmd.Parameters.Add("P_USER_TYPE", OracleDbType.Int32).Value = userType;
-                        cmd.Parameters.Add("P_ITEMS_XML", OracleDbType.XmlType).Value = itemsXml;
+                        cmd.Parameters.Add("P_ITEMS_XML", OracleDbType.Clob).Value = itemsXml;
+                        // ملاحظة: BRANCHES.SP_SAVE_RECEIPT لا يقبل P_USER_NAME،
+                        // لذلك نختم اسم المستخدم عبر UPDATE مباشر بعد النجاح (master يسمح بـ SQL مباشر).
 
                         // Output Parameters
                         var receiptNoParam = cmd.Parameters.Add("P_RECEIPT_NO", OracleDbType.Varchar2, 50);
@@ -1029,11 +1081,28 @@
 
                         if (success == 1)
                         {
+                            string newReceiptNo = receiptNoParam.Value.ToString();
+
+                            // ✅ تسجيل اسم المستخدم الذي أدخل الوصل على الهدر (UPDATE مباشر بعد النجاح)
+                            using (var updUser = new OracleCommand(
+                                "UPDATE BRANCHES.RECIPTS_MASTER SET USER_NAME = :userName WHERE RECIPT_NO = :receiptNo", conn))
+                            {
+                                updUser.Parameters.Add(new OracleParameter("userName", OracleDbType.Varchar2)
+                                {
+                                    Value = currentUser?.UserName ?? (object)DBNull.Value
+                                });
+                                updUser.Parameters.Add(new OracleParameter("receiptNo", OracleDbType.Varchar2)
+                                {
+                                    Value = newReceiptNo
+                                });
+                                await updUser.ExecuteNonQueryAsync();
+                            }
+
                             return Json(new
                             {
                                 success = true,
                                 message = errorMsg,
-                                receiptNo = receiptNoParam.Value.ToString(),
+                                receiptNo = newReceiptNo,
                                 rId = Convert.ToInt64(rIdParam.Value.ToString())
                             });
                         }
@@ -1158,7 +1227,7 @@
             return PartialView("_ReceiptItemsPartial", results);
         }
         [HttpPost]
-        public JsonResult DeleteReceipt(string receiptNo, string rid)
+        public async Task<JsonResult> DeleteReceipt(string receiptNo, string rid)
         {
             if (string.IsNullOrWhiteSpace(receiptNo))
             {
@@ -1167,9 +1236,12 @@
 
             try
             {
+                // ✅ اسم المستخدم الذي يقوم بإلغاء الوصل
+                AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+
                 using (var conn = new OracleConnection(GetConnectionString()))
                 {
-                    conn.Open();
+                    await conn.OpenAsync();
 
                     object ridValue = DBNull.Value;
                     if (!string.IsNullOrWhiteSpace(rid))
@@ -1215,16 +1287,18 @@
                         UPDATE BRANCHES.RECIPTS_MASTER
                         SET RECIPT_FLAG = 3,
                             NUM_OF_PRINT = 0,
-                            PRINT_DATE = NULL
+                            PRINT_DATE = NULL,
+                            USER_NAME = :userName
                         WHERE RECIPT_NO = :receiptNo
                           AND (:ridCheck IS NULL OR R_ID = :ridValue)
                           AND RECIPT_FLAG = :vFlag";
+                            updateCmd.Parameters.Add(new OracleParameter("userName", OracleDbType.Varchar2) { Value = currentUser?.UserName ?? (object)DBNull.Value });
                             updateCmd.Parameters.Add(new OracleParameter("receiptNo", OracleDbType.Varchar2) { Value = receiptNo });
                             updateCmd.Parameters.Add(new OracleParameter("ridCheck", OracleDbType.Decimal) { Value = ridValue });
                             updateCmd.Parameters.Add(new OracleParameter("ridValue", OracleDbType.Decimal) { Value = ridValue });
                             updateCmd.Parameters.Add(new OracleParameter("vFlag", OracleDbType.Int32) { Value = vFlag });
 
-                            int rows = updateCmd.ExecuteNonQuery();
+                            int rows = await updateCmd.ExecuteNonQueryAsync();
                             if (rows > 0)
                             {
                                 return Json(new { success = true, message = "تم إلغاء الوصل بنجاح" });
@@ -1250,13 +1324,16 @@
         }
 
         [HttpPost]
-        public IActionResult UpdateQty(string itemCode, int newQty, string fullReceiptNo, string storeNo, string expiryDate)
+        public async Task<IActionResult> UpdateQty(string itemCode, int newQty, string fullReceiptNo, string storeNo, string expiryDate)
         {
             try
             {
+                // ✅ اسم المستخدم الذي يقوم بتعديل الكمية
+                AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+
                 using (var conn = new OracleConnection(GetConnectionString()))
                 {
-                    conn.Open();
+                    await conn.OpenAsync();
 
                     using (var cmd = new OracleCommand("COMMDIV.SP_UPDATE_RECEIPT_ITEM_QTY", conn))
                     {
@@ -1269,6 +1346,8 @@
                         cmd.Parameters.Add("p_fullReceiptNo", OracleDbType.Varchar2).Value = fullReceiptNo ?? (object)DBNull.Value;
                         cmd.Parameters.Add("p_storeNo", OracleDbType.Varchar2).Value = storeNo ?? (object)DBNull.Value;
                         cmd.Parameters.Add("p_expiryDate", OracleDbType.Varchar2).Value = expiryDate ?? (object)DBNull.Value;
+                        cmd.Parameters.Add("p_userName", OracleDbType.Varchar2).Value =
+                            currentUser?.UserName ?? (object)DBNull.Value;
 
                         // المعاملات الخارجة
                         OracleParameter successParam = new OracleParameter("p_success", OracleDbType.Decimal);
@@ -1284,7 +1363,7 @@
                         cmd.Parameters.Add(availableQtyParam);
 
                         // تنفيذ الـ Procedure
-                        cmd.ExecuteNonQuery();
+                        await cmd.ExecuteNonQueryAsync();
 
                         // قراءة النتائج
                         int success = Convert.ToInt32(successParam.Value.ToString());
@@ -1685,7 +1764,7 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
                             }
                         }
                     }
-                    // ============================================
+                    // ============================================ 
                     // 5. فحص توفر الكميات مسبقاً عبر البروسيجر
                     // ============================================
                     using (var checkCmd = new OracleCommand("commdiv.SP_CHECK_RECEIPT_QUANTITY", conn))
@@ -2404,18 +2483,22 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
 
 
         [HttpPost]
-        public JsonResult DeleteReceiptItem(string itemCode, string receiptNo)
+        public async Task<JsonResult> DeleteReceiptItem(string itemCode, string receiptNo)
         {
             try
             {
+                // ✅ اسم المستخدم الذي يقوم بحذف المادة
+                AppUser currentUser = await _userManager.GetUserAsync(HttpContext.User);
+
                 string connectionString = GetConnectionString();
                 using (OracleConnection conn = new OracleConnection(connectionString))
                 {
-                    conn.Open();
+                    await conn.OpenAsync();
 
                     using (OracleCommand cmd = new OracleCommand("commdiv.SP_DELETE_RECEIPT_ITEM", conn))
                     {
                         cmd.CommandType = CommandType.StoredProcedure;
+                        cmd.BindByName = true; // ✅ مطابقة المعاملات بالأسماء بعد إضافة p_userName
 
                         // إضافة المعاملات الداخلة
                         cmd.Parameters.Add("p_itemCode", OracleDbType.Varchar2).Value = itemCode;
@@ -2434,8 +2517,12 @@ AND ({priceColumn} != ms.MSS_PRICE OR ms.MSS_PRICE IS NULL)";
                         messageParam.Direction = ParameterDirection.Output;
                         cmd.Parameters.Add(messageParam);
 
+                        // ✅ اسم المستخدم
+                        cmd.Parameters.Add("p_userName", OracleDbType.Varchar2).Value =
+                            currentUser?.UserName ?? (object)DBNull.Value;
+
                         // تنفيذ الـ Procedure
-                        cmd.ExecuteNonQuery();
+                        await cmd.ExecuteNonQueryAsync();
 
                         // قراءة النتائج
                         int success = Convert.ToInt32(successParam.Value.ToString());

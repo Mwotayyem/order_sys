@@ -101,7 +101,7 @@
                     <p class="mt-2">اضغط هنا أو اسحب الصورة / الملف لرفعه</p>
                     <p style="font-size:0.8rem; color:#adb5bd;">يدعم: JPG, PNG, PDF, BMP, TIFF</p>
                 </div>
-                <input type="file" id="fileInput" name="LapDocuFile" accept="image/*,.pdf" onchange="previewFile(this)" />
+                <input type="file" id="fileInput" accept="image/*,.pdf" multiple onchange="previewFile(this)" />
             </div>
 
             <!-- تبويب: الكاميرا / السكانر -->
@@ -123,20 +123,22 @@
                 </div>
             </div>
 
-            <!-- معاينة الوثيقة -->
-            <div id="imagePreviewContainer">
+            <!-- معاينة الوثائق (عدة صور) -->
+            <div id="imagePreviewContainer" style="display:none;">
                 <hr />
-                <p class="text-center fw-bold text-success"><i class="fas fa-check-circle me-1"></i>تم اختيار الوثيقة:</p>
-                <img id="imagePreview" src="" alt="معاينة الوثيقة" />
+                <p class="text-center fw-bold text-success">
+                    <i class="fas fa-check-circle me-1"></i>الصور المختارة (<span id="imgCount">0</span>):
+                </p>
+                <div id="imagesGallery" style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center;"></div>
                 <div class="preview-actions">
-                    <button type="button" class="btn btn-danger btn-sm" onclick="clearImage()">
-                        <i class="fas fa-trash me-1"></i>حذف
+                    <button type="button" class="btn btn-danger btn-sm" onclick="clearAllImages()">
+                        <i class="fas fa-trash me-1"></i>حذف الكل
                     </button>
                 </div>
             </div>
 
-            <!-- بيانات الكاميرا (base64) مخفية -->
-            <input type="hidden" id="capturedImageData" name="CapturedImageData" />
+            <!-- بيانات الصور المتعددة (JSON array of base64) مخفية -->
+            <input type="hidden" id="capturedImagesData" name="CapturedImagesData" />
         </div>
 
         <!-- الحقول المخفية -->
@@ -169,37 +171,98 @@
         stopCamera();
     }
 
-    function previewFile(input) {
-        if (input.files && input.files[0]) {
-            const file = input.files[0];
-            document.getElementById('capturedImageData').value = '';
-            if (file.type === 'application/pdf') {
-                document.getElementById('imagePreview').src = '';
-                document.getElementById('imagePreview').alt = 'ملف PDF';
-                document.getElementById('imagePreviewContainer').style.display = 'block';
+    // مصفوفة كل الصور المختارة (ملفات + كاميرا) كـ base64 data URLs
+    var labImages = [];
+
+    function renderGallery() {
+        const gallery = document.getElementById('imagesGallery');
+        gallery.innerHTML = '';
+        labImages.forEach(function (src, idx) {
+            const isPdf = typeof src === 'string' && src.indexOf('application/pdf') !== -1;
+            const cell = document.createElement('div');
+            cell.style.cssText = 'position:relative; width:110px; height:110px; border:1px solid #dee2e6; border-radius:8px; overflow:hidden; background:#f8f9fa; display:flex; align-items:center; justify-content:center;';
+            if (isPdf) {
+                cell.innerHTML = '<div style="text-align:center; color:#6c757d;"><i class="fas fa-file-pdf" style="font-size:34px;"></i><br><small>PDF</small></div>';
             } else {
-                const reader = new FileReader();
-                reader.onload = function (e) {
-                    document.getElementById('imagePreview').src = e.target.result;
-                    document.getElementById('imagePreviewContainer').style.display = 'block';
-                };
-                reader.readAsDataURL(file);
+                cell.innerHTML = '<img src="' + src + '" style="width:100%; height:100%; object-fit:cover;" />';
             }
-        }
+            const del = document.createElement('button');
+            del.type = 'button';
+            del.innerHTML = '&times;';
+            del.title = 'حذف';
+            del.style.cssText = 'position:absolute; top:2px; left:2px; width:22px; height:22px; border:none; border-radius:50%; background:rgba(220,53,69,0.9); color:#fff; cursor:pointer; line-height:1;';
+            del.onclick = function () { removeImage(idx); };
+            cell.appendChild(del);
+            gallery.appendChild(cell);
+        });
+        document.getElementById('imgCount').textContent = labImages.length;
+        document.getElementById('imagePreviewContainer').style.display = labImages.length > 0 ? 'block' : 'none';
     }
 
-    // Drag & Drop
+    // ضغط الصورة في المتصفح: تصغير الأبعاد (أقصى 1600px) + خفض الجودة إلى 0.6،
+    // فيقلّ الحجم 70-85% ويتجنّب رفض الخادم عند رفع عدة صور. يعيد dataURL مضغوط (JPEG).
+    // ملفات PDF أو غير الصور تُترك كما هي (لا تُضغط).
+    function compressImage(dataUrl, mimeType) {
+        return new Promise(function (resolve) {
+            if (!dataUrl || (mimeType && mimeType.indexOf('image/') !== 0)) {
+                resolve(dataUrl); // ليست صورة (PDF مثلاً) — بلا ضغط
+                return;
+            }
+            const img = new Image();
+            img.onload = function () {
+                const MAX = 1600;
+                let w = img.width, h = img.height;
+                if (w > MAX || h > MAX) {
+                    if (w >= h) { h = Math.round(h * MAX / w); w = MAX; }
+                    else { w = Math.round(w * MAX / h); h = MAX; }
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = w; canvas.height = h;
+                canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                resolve(canvas.toDataURL('image/jpeg', 0.6));
+            };
+            img.onerror = function () { resolve(dataUrl); }; // فشل التحميل — أعد الأصل
+            img.src = dataUrl;
+        });
+    }
+
+    function addFiles(fileList) {
+        if (!fileList || fileList.length === 0) return;
+        Array.prototype.forEach.call(fileList, function (file) {
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                compressImage(e.target.result, file.type).then(function (compressed) {
+                    labImages.push(compressed);
+                    renderGallery();
+                });
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    function previewFile(input) {
+        addFiles(input.files);
+        input.value = '';
+    }
+
+    function removeImage(idx) {
+        labImages.splice(idx, 1);
+        renderGallery();
+    }
+
+    function clearAllImages() {
+        labImages = [];
+        renderGallery();
+    }
+
+    // Drag & Drop (يدعم عدة ملفات)
     const dropZone = document.getElementById('dropZone');
     dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.style.borderColor = '#3498db'; });
     dropZone.addEventListener('dragleave', () => { dropZone.style.borderColor = '#adb5bd'; });
     dropZone.addEventListener('drop', e => {
         e.preventDefault();
         dropZone.style.borderColor = '#adb5bd';
-        const dt = new DataTransfer();
-        dt.items.add(e.dataTransfer.files[0]);
-        const fi = document.getElementById('fileInput');
-        fi.files = dt.files;
-        previewFile(fi);
+        addFiles(e.dataTransfer.files);
     });
 
     async function startCamera() {
@@ -223,11 +286,12 @@
         canvas.height = video.videoHeight;
         canvas.getContext('2d').drawImage(video, 0, 0);
         const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
-        document.getElementById('imagePreview').src = dataUrl;
-        document.getElementById('imagePreviewContainer').style.display = 'block';
-        document.getElementById('capturedImageData').value = dataUrl;
-        document.getElementById('fileInput').value = '';
-        stopCamera();
+        // ضغط اللقطة قبل الإضافة (تصغير + خفض جودة) لتقليل حجم الرفع
+        compressImage(dataUrl, 'image/jpeg').then(function (compressed) {
+            labImages.push(compressed);   // ✅ إضافة اللقطة المضغوطة للمجموعة (تسمح بعدة لقطات)
+            renderGallery();
+        });
+        // لا نوقف الكاميرا تلقائياً كي يلتقط المستخدم عدة صور؛ يوقفها بزر الإيقاف
     }
 
     function stopCamera() {
@@ -236,13 +300,6 @@
         document.getElementById('btnStartCamera').style.display = 'inline-block';
         document.getElementById('btnCapture').style.display = 'none';
         document.getElementById('btnStopCamera').style.display = 'none';
-    }
-
-    function clearImage() {
-        document.getElementById('imagePreview').src = '';
-        document.getElementById('imagePreviewContainer').style.display = 'none';
-        document.getElementById('fileInput').value = '';
-        document.getElementById('capturedImageData').value = '';
     }
 
     function closewindow() { window.close(); }
@@ -260,13 +317,15 @@
         const form = this;
         const saveButton = document.getElementById('saveResultBtn');
         const originalText = saveButton.value;
-        const fileInput = document.getElementById('fileInput');
-        const capturedImageData = document.getElementById('capturedImageData').value;
 
-        if ((!fileInput.files || fileInput.files.length === 0) && !capturedImageData) {
+        // ✅ التحقق من وجود صورة واحدة على الأقل ضمن المجموعة المتعددة
+        if (!labImages || labImages.length === 0) {
             alert('يجب إرفاق صورة نتيجة الفحص المخبري قبل الحفظ');
             return;
         }
+
+        // ✅ وضع كل الصور المختارة (ملفات + كاميرا) في الحقل المخفي كـ JSON قبل الإرسال
+        document.getElementById('capturedImagesData').value = JSON.stringify(labImages);
 
         const formData = new FormData(form);
         saveButton.disabled = true;
@@ -293,6 +352,15 @@
                 var message = 'حدث خطأ أثناء الإضافة';
                 if (xhr.responseJSON && xhr.responseJSON.message) {
                     message = xhr.responseJSON.message;
+                } else if (xhr.status === 413 || xhr.status === 404) {
+                    // 413 = Payload Too Large، أو 404.13 من IIS لتجاوز حد حجم الطلب
+                    message = 'حجم الصور المرفقة كبير جداً على الخادم. الرجاء تقليل عدد الصور أو استخدام صور أصغر ثم إعادة المحاولة.';
+                } else if (xhr.status === 0) {
+                    message = 'انقطع الاتصال بالخادم أثناء رفع الصور (قد يكون الحجم كبيراً). حاول بعدد أقل من الصور.';
+                } else if (xhr.status >= 500) {
+                    message = 'خطأ في الخادم أثناء حفظ نتيجة الفحص (رمز ' + xhr.status + '). راجع إدارة النظام.';
+                } else if (xhr.statusText) {
+                    message = 'حدث خطأ أثناء الإضافة: ' + xhr.statusText + ' (رمز ' + xhr.status + ')';
                 }
 
                 alert(message);

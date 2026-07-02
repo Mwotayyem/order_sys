@@ -121,6 +121,16 @@
             </div>
         </div>
 
+        <!-- خيار خاص للعقبة: عند التأشير يُرسل p_unit=1 (وحدة 507) للبروسيجر، وإلا 0 -->
+        <div class="row g-3 text-end mt-1" dir="rtl">
+            <div class="col-md-12">
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="checkbox" id="u1UnitAqaba">
+                    <label class="form-check-label fw-bold small" for="u1UnitAqaba">خاص للعقبة</label>
+                </div>
+            </div>
+        </div>
+
         <!-- اللودر -->
         <div id="u1LoadingSpinner" class="text-center py-5" style="display:none">
             <div class="spinner-border text-primary" role="status"></div>
@@ -418,11 +428,15 @@
             resetEntryDocumentSelectionState();
             $('#u1SearchBtn').prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span> جاري البحث...');
 
+            // خاص للعقبة: 1 عند التأشير (وحدة 507)، 0 خلاف ذلك → يُمرَّر كـ p_unit للبروسيجر
+            const unit = $('#u1UnitAqaba').is(':checked') ? 1 : 0;
+
             $.getJSON('/EntryDocument/QueryHistTran', {
                 dateFrom: dateFrom,
                 dateTo: dateTo,
                 store: store,
-                company: company
+                company: company,
+                unit: unit
             }, function(data) {
                 $('#u1LoadingSpinner').hide();
                 $('#u1SearchBtn').prop('disabled', false).html('<i class="fas fa-search me-1"></i> استعلام');
@@ -663,7 +677,7 @@
         }
 
         function u1Save() {
-            const printAfterSave = false;
+            const printAfterSave = true;
             const billNum = $('#u1InvNum').val();
             const docDate = $('#u1InvDate').val();
             const companyNum = $('#u1Company').val();
@@ -891,9 +905,9 @@
                 +   '</td>'
                 +   '<td style="width:33%;vertical-align:top;text-align:center;border:none;line-height:2.4;padding-top:40px;">'
                 +     '<div style="font-weight:bold;">مصدق /</div>'
-                +     '<div style="font-weight:bold;">العقيد تزويد فني</div>'
+                +     '<div style="font-weight:bold;">المقدم تزويد فني</div>'
                 +     '<div style="font-weight:bold;">قائد مستودعات المؤسسة الاستهلاكية العسكرية</div>'
-                +     '<div style="font-weight:bold;margin-top:10px;">ثائر حسـيـــــــــن القرعـــــــــان</div>'
+                +     '<div style="font-weight:bold;margin-top:10px;">أواب الخلايـــــــــــلة</div>'
                 +   '</td>'
                 +   '</tr>'
                 + '</table>'

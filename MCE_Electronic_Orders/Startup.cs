@@ -109,6 +109,12 @@ namespace MCE_Electronic_Orders
             services.AddIdentity<AppUser, IdentityRole>().AddEntityFrameworkStores<AppIdentityDbContext>().AddDefaultTokenProviders();
             services.Configure<DataProtectionTokenProviderOptions>(opts => opts.TokenLifespan = TimeSpan.FromHours(10));
 
+            // ملاحظة: لا نضبط SecurityStampValidatorOptions.ValidationInterval — نترك الافتراضي (30 دقيقة).
+            // فاصل قصير (مثل 30 ثانية) يجبر Identity على الاستعلام من قاعدة البيانات كل طلب تقريباً
+            // فيستنزف connection pool على الإنتاج ويسبب: "Pooled connection request timed out".
+            // انعكاس الصلاحيات الفوري مضمون عند التعديل من شاشة الأدمن عبر RefreshUserSecurityStamp
+            // (UpdateSecurityStampAsync + RefreshSignInAsync) في AdminController.
+
             //services.AddScoped<IClaimsTransformation, WindowsUserClaimHandler>();
 
             // إعدادات ملفات تعريف الارتباط للهوية
