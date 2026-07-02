@@ -9,6 +9,6 @@ namespace MCE_Electronic_Orders.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public int ID { get; set; }
 
-        public string CARDSEQUENCE { get; set; }
+        public string CARDSEQUENCE { get; set; } 
     }
 }
