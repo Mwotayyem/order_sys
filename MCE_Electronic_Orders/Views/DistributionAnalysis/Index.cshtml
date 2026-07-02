@@ -1,0 +1,620 @@
+@model MCE_Electronic_Orders.Models.QOH.DistributionAnalysisViewModel
+@{
+    ViewData["Title"] = "دراسة صرف التوزيعة";
+    int currentYear = DateTime.Now.Year;
+    int seq = 1;
+}
+
+@section Styles {
+    <style>
+        /* ===== SEARCH CARD ===== */
+        .dist-search-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 3px 18px rgba(49,130,206,0.10);
+            padding: 24px 28px;
+            margin-bottom: 22px;
+            border: 1px solid #e2e8f0;
+        }
+
+            .dist-search-card .card-title-bar {
+                font-size: 1.05rem;
+                font-weight: 700;
+                color: #2b6cb0;
+                border-bottom: 2px solid #bee3f8;
+                padding-bottom: 10px;
+                margin-bottom: 20px;
+            }
+
+            .dist-search-card label {
+                font-weight: 600;
+                color: #4a5568;
+                margin-bottom: 4px;
+                display: block;
+                font-size: 0.88rem;
+            }
+
+            .dist-search-card .form-control,
+            .dist-search-card select.form-control {
+                border: 1.5px solid #bee3f8;
+                border-radius: 8px;
+                padding: 8px 12px;
+                font-size: 0.92rem;
+                transition: border-color .2s, box-shadow .2s;
+            }
+
+                .dist-search-card .form-control:focus,
+                .dist-search-card select.form-control:focus {
+                    border-color: #3182ce;
+                    box-shadow: 0 0 0 3px rgba(49,130,206,0.15);
+                    outline: none;
+                }
+
+        .btn-dist-search {
+            background: linear-gradient(135deg,#2b6cb0,#3182ce);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 9px 26px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all .2s;
+            box-shadow: 0 2px 8px rgba(49,130,206,.25);
+        }
+
+            .btn-dist-search:hover {
+                background: linear-gradient(135deg,#1a365d,#2b6cb0);
+                transform: translateY(-1px);
+                box-shadow: 0 4px 14px rgba(49,130,206,.35);
+            }
+
+        .btn-dist-pdf {
+            background: linear-gradient(135deg,#276749,#38a169);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 8px 22px;
+            font-weight: 700;
+            font-size: 0.92rem;
+            cursor: pointer;
+            transition: all .2s;
+            box-shadow: 0 2px 8px rgba(56,161,105,.25);
+        }
+
+            .btn-dist-pdf:hover {
+                background: linear-gradient(135deg,#22543d,#276749);
+                transform: translateY(-1px);
+            }
+
+        /* ===== REPORT HEADER ===== */
+        .report-header-box {
+            background: linear-gradient(135deg,#ebf8ff,#bee3f8);
+            border: 1.5px solid #90cdf4;
+            border-radius: 12px;
+            text-align: center;
+            padding: 14px 20px 10px;
+            margin-bottom: 14px;
+        }
+
+            .report-header-box .rh-main {
+                font-size: 1.25rem;
+                font-weight: 900;
+                color: #1a365d;
+            }
+
+            .report-header-box .rh-sub {
+                font-size: 1rem;
+                font-weight: 700;
+                color: #2b6cb0;
+                margin-top: 3px;
+            }
+
+            .report-header-box .rh-meta {
+                font-size: 0.88rem;
+                color: #4a5568;
+                margin-top: 5px;
+            }
+
+        /* ===== RESULTS WRAPPER ===== */
+        .dist-results-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 3px 18px rgba(0,0,0,.07);
+            border: 1px solid #e2e8f0;
+            overflow: hidden;
+            margin-bottom: 30px;
+        }
+
+        .dist-results-header {
+            background: linear-gradient(135deg,#2b6cb0,#3182ce);
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+            .dist-results-header h6 {
+                color: #fff;
+                margin: 0;
+                font-weight: 700;
+                font-size: 1rem;
+            }
+
+        .dist-badge {
+            background: rgba(255,255,255,.25);
+            color: #fff;
+            border-radius: 20px;
+            padding: 2px 14px;
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+
+        /* ===== TABLE ===== */
+        .dist-table-wrap {
+            overflow-x: auto;
+        }
+
+        .dist-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.86rem;
+        }
+
+            .dist-table thead tr {
+                background: #2c5282;
+                color: #fff;
+            }
+
+            .dist-table thead th {
+                padding: 10px 9px;
+                text-align: center;
+                white-space: nowrap;
+                font-weight: 700;
+                border: 1px solid rgba(255,255,255,.12);
+            }
+
+            .dist-table tbody tr:nth-child(even) {
+                background: #f7fbff;
+            }
+
+            .dist-table tbody tr:hover {
+                background: #ebf8ff;
+            }
+
+            .dist-table tbody td {
+                padding: 9px 9px;
+                text-align: center;
+                border: 1px solid #e2e8f0;
+                vertical-align: middle;
+            }
+
+            .dist-table tfoot tr {
+                background: #ebf8ff;
+            }
+
+            .dist-table tfoot td {
+                padding: 9px 9px;
+                text-align: center;
+                border: 1px solid #bee3f8;
+                font-weight: 700;
+                color: #2b6cb0;
+            }
+
+        /* red when zero */
+        .cell-zero {
+            background-color: #fed7d7 !important;
+            color: #c53030 !important;
+            font-weight: 700;
+        }
+
+        /* sequence */
+        .td-seq {
+            color: #718096;
+            font-weight: 700;
+            background: #f7fafc !important;
+        }
+
+        /* proposed input */
+        .proposed-input {
+            width: 85px;
+            border: 1.5px solid #bee3f8;
+            border-radius: 6px;
+            padding: 4px 7px;
+            text-align: center;
+            font-size: 0.86rem;
+        }
+
+            .proposed-input:focus {
+                outline: none;
+                border-color: #3182ce;
+                box-shadow: 0 0 0 2px rgba(49,130,206,.2);
+            }
+
+        /* ===== PRINT ===== */
+        @@media print {
+            .ignorForPdf, nav, .navbar, .navbar-custom {
+                display: none !important;
+            }
+
+            .dist-results-header {
+                background: #1a365d !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .dist-table thead tr {
+                background: #2c5282 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .dist-table tbody tr:nth-child(even) {
+                background: #f0f4f8 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .cell-zero {
+                background-color: #fed7d7 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .dist-table thead th, .dist-table tbody td, .dist-table tfoot td {
+                padding: 5px 6px !important;
+                font-size: 9px !important;
+            }
+
+            .report-header-box {
+                background: #ebf8ff !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            body {
+                font-size: 11px;
+            }
+        }
+    </style>
+}
+
+<div class="container-fluid px-3" dir="rtl">
+
+    <!-- ===== PAGE TITLE ===== -->
+    @*     <div class="d-flex align-items-center justify-content-between mb-3 mt-2 ignorForPdf">
+        <h4 class="mb-0 fw-bold text-primary">📊 دراسة صرف التوزيعة</h4>
+        @if (ViewData["DbSource"] != null)
+        {
+            <span class="badge bg-secondary px-3 py-2 text-wrap" style="font-size: 0.85rem; font-weight: 600; background-color: #4a5568 !important; color: white;">
+                قاعدة البيانات المتصلة: @ViewData["DbSource"]
+            </span>
+        }
+    </div>
+ *@
+    <!-- ===== SEARCH FORM ===== -->
+    <div class="dist-search-card ignorForPdf">
+        <div class="card-title-bar">🔍 معايير البحث</div>
+
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="alert alert-danger py-2 rounded-3" role="alert">
+                @foreach (var err in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                {
+                    <div>⚠️ @err.ErrorMessage</div>
+                }
+            </div>
+        }
+
+        <form method="post" asp-action="Index" asp-controller="DistributionAnalysis">
+            @Html.AntiForgeryToken()
+            <div class="row g-3 align-items-end">
+
+                <div class="col-lg-2 col-md-3 col-sm-6">
+                    <label for="qohNo">📋 رقم التوزيعة <span class="text-danger">*</span></label>
+                    <input type="number" id="qohNo" name="qohNo"
+                           class="form-control"
+                           value="@Model.QohNo"
+                           placeholder="رقم التوزيعة"
+                           min="1" required />
+                </div>
+
+                <div class="col-lg-2 col-md-2 col-sm-6">
+                    <label for="year">📅 السنة <span class="text-danger">*</span></label>
+                    <select id="year" name="year" class="form-control">
+                        @for (int y = currentYear + 2; y >= currentYear - 5; y--)
+                        {
+                            if (y == Model.Year)
+                            {
+                                <option value="@y" selected="selected">@y</option>
+                            }
+                            else
+                            {
+                                <option value="@y">@y</option>
+                            }
+                        }
+                    </select>
+                </div>
+
+                <div class="col-lg-2 col-md-3 col-sm-6">
+                    <label for="fromDate">📆 التاريخ من</label>
+                    <input type="date" id="fromDate" name="fromDate"
+                           class="form-control"
+                           value="@(Model.FromDate?.ToString("yyyy-MM-dd"))" />
+                </div>
+
+                <div class="col-lg-2 col-md-3 col-sm-6">
+                    <label for="toDate">📆 التاريخ إلى</label>
+                    <input type="date" id="toDate" name="toDate"
+                           class="form-control"
+                           value="@(Model.ToDate?.ToString("yyyy-MM-dd"))" />
+                </div>
+
+                <div class="col-lg-1 col-md-2 col-sm-6">
+                    <button type="submit" class="btn-dist-search w-100">بحث</button>
+                </div>
+
+            </div>
+        </form>
+    </div>
+
+    <!-- ===== RESULTS ===== -->
+    @if (Model.Items != null && Model.Items.Count > 0)
+    {
+        <!-- Report header (always visible with results) -->
+        <div class="report-header-box" id="reportHeader">
+            <div class="rh-main">المؤسسة الاستهلاكية العسكرية</div>
+            <div class="rh-sub">دراسة صرف التوزيعة</div>
+            <div class="rh-meta">
+                السنة: <strong>@Model.Year</strong>
+                &nbsp;|&nbsp;
+                رقم التوزيعة: <strong>@Model.QohNo</strong>
+                @if (Model.FromDate.HasValue || Model.ToDate.HasValue)
+                {
+                    <span>
+                        &nbsp;|&nbsp; الفترة:
+                        @(Model.FromDate.HasValue? Model.FromDate.Value.ToString("yyyy/MM/dd") : "—")
+                        إلى
+                        @(Model.ToDate.HasValue? Model.ToDate.Value.ToString("yyyy/MM/dd") : "—")
+                    </span>
+                }
+            </div>
+        </div>
+
+        <div class="dist-results-card" id="resultsSection">
+            <div class="dist-results-header">
+                <h6>
+                    📋 نتائج التوزيعة
+                    <span class="dist-badge">@Model.Items.Count سجل</span>
+                </h6>
+                <div class="d-flex gap-2 ignorForPdf">
+                    <button class="btn-dist-pdf" id="btnExportPdf" type="button">
+                        📄 تصدير PDF
+                    </button>
+                </div>
+            </div>
+
+            <div class="dist-table-wrap">
+                <table class="dist-table" id="distTable">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>رقم الصنف</th>
+                            <th>اسم المادة</th>
+                            <th>الموجود (صافي)</th>
+                            <th>متوسط السعر</th>
+                            <th>صرف</th>
+                            <th>مرتجع</th>
+                            <th>تدوير إليه</th>
+                            <th>تدوير منه</th>
+                            <th>التوزيعة المقترحة</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @{
+                            seq = 1;
+                        }
+                        @foreach (var item in Model.Items)
+                        {
+                            <tr>
+                                <td class="td-seq">@seq</td>
+                                <td>@item.ItemCode</td>
+                                <td style="text-align:right;min-width:190px;">@item.ItemName</td>
+                                <td class="@(item.Net == 0 ? "cell-zero" : "")">
+                                    @item.Net.ToString("N2")
+                                </td>
+                                <td>@item.AveragePrice</td>
+                                <td>@item.Disbursed.ToString("N2")</td>
+                                <td>@item.Returned.ToString("N2")</td>
+                                <td>@item.AutoRollForwardTo.ToString("N2")</td>
+                                <td>@item.AutoRollForwardFrom.ToString("N2")</td>
+                                <td>
+                                    <input type="number" class="proposed-input"
+                                           step="0.01" min="0" placeholder="0"
+                                           title="التوزيعة المقترحة" />
+                                </td>
+                            </tr>
+                            seq++;
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="3">المجموع الكلي</td>
+                            <td>@Model.Items.Sum(i => i.Net).ToString("N2")</td>
+                            <td>—</td>
+                            <td>@Model.Items.Sum(i => i.Disbursed).ToString("N2")</td>
+                            <td>@Model.Items.Sum(i => i.Returned).ToString("N2")</td>
+                            <td>@Model.Items.Sum(i => i.AutoRollForwardTo).ToString("N2")</td>
+                            <td>@Model.Items.Sum(i => i.AutoRollForwardFrom).ToString("N2")</td>
+                            <td>—</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    }
+    else if (Model.QohNo.HasValue)
+    {
+        <div class="alert alert-warning rounded-3 ignorForPdf" role="alert">
+            ⚠️ لا توجد بيانات لرقم التوزيعة <strong>@Model.QohNo</strong> في السنة <strong>@Model.Year</strong>.
+        </div>
+    }
+
+</div>
+
+@section Scripts {
+
+    <script src="~/js/jspdf.umd.min.js"></script>
+
+
+    <script src="~/js/html2canvas.min.js"></script>
+    <script>
+        document.getElementById('btnExportPdf')?.addEventListener('click', async function () {
+            const btn = this;
+            btn.disabled = true;
+            btn.textContent = '⏳ جارٍ التصدير...';
+
+            try {
+                const { jsPDF } = window.jspdf;
+
+                // Elements to capture
+                const headerEl = document.getElementById('reportHeader');
+                const tableEl  = document.getElementById('resultsSection');
+
+                // 1. Temporarily replace inputs with text values in the DOM so html2canvas renders them
+                const inputs = Array.from(tableEl.querySelectorAll('.proposed-input'));
+                const originalInputsData = [];
+                inputs.forEach(input => {
+                    const parent = input.parentElement;
+                    const val = input.value || '';
+                    originalInputsData.push({ parent: parent, input: input });
+
+                    // Create a text span
+                    const span = document.createElement('span');
+                    span.className = 'temp-print-val';
+                    span.textContent = val || '—';
+                    span.style.fontWeight = 'bold';
+                    span.style.fontSize = '12px';
+                    parent.appendChild(span);
+                    input.style.display = 'none'; // hide input
+                });
+
+                // 2. Capture report header (with scroll reset)
+                const headerCanvas = await html2canvas(headerEl, {
+                    scale: 1.5,
+                    useCORS: true,
+                    backgroundColor: '#ebf8ff',
+                    logging: false,
+                    scrollY: 0,
+                    scrollX: 0
+                });
+
+                // 3. Capture results table (with scroll reset and safe scale to prevent browser canvas limits)
+                const tableCanvas = await html2canvas(tableEl, {
+                    scale: 1.2,
+                    useCORS: true,
+                    backgroundColor: '#ffffff',
+                    logging: false,
+                    scrollY: 0,
+                    scrollX: 0
+                });
+
+                // 4. Restore inputs in the DOM immediately
+                originalInputsData.forEach(item => {
+                    item.input.style.display = ''; // show input
+                    const span = item.parent.querySelector('.temp-print-val');
+                    if (span) item.parent.removeChild(span);
+                });
+
+                // 5. Build PDF
+                const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
+                const pdfW = doc.internal.pageSize.getWidth();   // 841.89 pt
+                const pdfH = doc.internal.pageSize.getHeight();  // 595.28 pt
+                const margin = 20;
+                const usableW = pdfW - margin * 2;
+
+                let cursorY = margin;
+
+                // Add header image
+                const hRatio  = headerCanvas.height / headerCanvas.width;
+                const hImgH   = usableW * hRatio;
+                doc.addImage(headerCanvas.toDataURL('image/png'), 'PNG',
+                             margin, cursorY, usableW, hImgH);
+                cursorY += hImgH + 8;
+
+                // Add separator line
+                doc.setDrawColor(43, 108, 176);
+                doc.setLineWidth(1);
+                doc.line(margin, cursorY, pdfW - margin, cursorY);
+                cursorY += 8;
+
+                // Slice and Add table image across pages
+                const tImgW    = usableW;
+                const tRatio   = tableCanvas.height / tableCanvas.width;
+                const tImgH    = tImgW * tRatio;
+                const usableH  = pdfH - cursorY - margin;
+
+                if (tImgH <= usableH) {
+                    // Table fits on first page
+                    doc.addImage(tableCanvas.toDataURL('image/png'), 'PNG',
+                                 margin, cursorY, tImgW, tImgH);
+                } else {
+                    // Table too tall — slice it using canvas context cropping
+                    const scaleRatio = tableCanvas.width / tImgW;   // px per pt
+                    let srcY = 0;  // source Y in canvas pixels
+
+                    while (srcY < tableCanvas.height) {
+                        const sliceH_pt  = (srcY === 0) ? usableH : (pdfH - margin * 2);
+                        const sliceH_px  = sliceH_pt * scaleRatio;
+
+                        // Create a temporary canvas slice
+                        const sliceCanvas = document.createElement('canvas');
+                        sliceCanvas.width  = tableCanvas.width;
+                        sliceCanvas.height = Math.min(sliceH_px, tableCanvas.height - srcY);
+
+                        const ctx = sliceCanvas.getContext('2d');
+                        ctx.drawImage(tableCanvas,
+                                      0, srcY, sliceCanvas.width, sliceCanvas.height,
+                                      0, 0,    sliceCanvas.width, sliceCanvas.height);
+
+                        const sliceRatio = sliceCanvas.height / sliceCanvas.width;
+                        const sliceImgH  = tImgW * sliceRatio;
+
+                        doc.addImage(sliceCanvas.toDataURL('image/png'), 'PNG',
+                                     margin, cursorY, tImgW, sliceImgH);
+
+                        srcY += sliceH_px;
+                        if (srcY < tableCanvas.height) {
+                            doc.addPage();
+                            cursorY = margin; // Reset cursor position for next pages
+                        }
+                    }
+                }
+
+                // Add Page numbering
+                const totalPages = doc.getNumberOfPages();
+                for (let p = 1; p <= totalPages; p++) {
+                    doc.setPage(p);
+                    doc.setFontSize(8);
+                    doc.setTextColor(130);
+                    doc.text('صفحة ' + p + ' / ' + totalPages, pdfW - margin - 60, pdfH - 8);
+                }
+
+                // Save PDF file
+                const year  = '@Model.Year';
+                const qohNo = '@Model.QohNo';
+                doc.save('distribution_analysis_' + year + '_' + qohNo + '.pdf');
+
+            } catch (err) {
+                alert('حدث خطأ أثناء التصدير: ' + err.message);
+                console.error(err);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '📄 تصدير PDF';
+            }
+        });
+    </script>
+}
+

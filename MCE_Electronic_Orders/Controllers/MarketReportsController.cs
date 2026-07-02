@@ -226,7 +226,6 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         [HttpGet]
-        [HttpGet]
         public async Task<IActionResult> SearchItemsForPeriod(string q)
         {
             var list = new List<object>();
@@ -246,68 +245,29 @@ namespace MCE_Electronic_Orders.Controllers
                     branchConn = BuildDynamicConnectionString(marketIp);
 
                 using (var conn = new OracleConnection(branchConn))
+                using (var cmd = new OracleCommand("ORION.GET_ITEMS_FOR_PERIOD", conn))
                 {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.BindByName = true;
+
+                    cmd.Parameters.Add("p_q", OracleDbType.Varchar2).Value = q;
+                    cmd.Parameters.Add("p_cursor", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
+
                     conn.Open();
-
-                    // 1. Search by Item Code or Name (ALL RESULTS)
-                    string sqlItems = @"
-                SELECT ITEMNO, ITEMNAME 
-                FROM ORION.ITEMSDATA 
-                WHERE ITEMNO LIKE :q 
-                   OR ITEMNAME LIKE :q";
-
-                    using (var cmd = new OracleCommand(sqlItems, conn))
+                    using (var dr = cmd.ExecuteReader())
                     {
-                        cmd.BindByName = true;
-                        cmd.Parameters.Add("q", $"%{q}%");
-
-                        using (var dr = cmd.ExecuteReader())
+                        while (dr.Read())
                         {
-                            while (dr.Read())
+                            string itemCode = dr["ITEM_CODE"].ToString();
+                            string itemName = dr["ITEM_NAME"].ToString();
+                            string resultType = dr["RESULT_TYPE"].ToString();
+
+                            list.Add(new
                             {
-                                list.Add(new
-                                {
-                                    value = dr["ITEMNO"].ToString(),
-                                    text = $"{dr["ITEMNO"]} - {dr["ITEMNAME"]}",
-                                    type = "item"
-                                });
-                            }
-                        }
-                    }
-
-                    // 2. Search by Agreement Number
-                    string sqlAgreements = @"
-                SELECT DISTINCT I.ITM_CODE, I.ITM_NAME 
-                FROM ORION.IN_ITEMS_AGGREMANT AG
-                JOIN ORION.IN_ITEMS I ON AG.AGG_ITEMNO = I.ITM_CODE
-                JOIN ORION.IN_BRANCH_ITEMS B ON AG.AGG_ITEMNO = B.IB_ITEM
-                JOIN ORION.IN_ITEMS_UPC UP ON B.IB_ITEM = UP.IB_ITEM
-                WHERE AG.AGG_AGRMNT_NO = :q
-                  AND AG.AGG_ENDATE >= SYSDATE
-                  AND AG.AGG_STATUS = 1";
-
-                    using (var cmd = new OracleCommand(sqlAgreements, conn))
-                    {
-                        cmd.BindByName = true;
-                        cmd.Parameters.Add("q", q);
-
-                        using (var dr = cmd.ExecuteReader())
-                        {
-                            while (dr.Read())
-                            {
-                                string code = dr["ITM_CODE"].ToString();
-
-                                // avoid duplicates
-                                if (!list.Any(x => ((dynamic)x).value == code))
-                                {
-                                    list.Add(new
-                                    {
-                                        value = code,
-                                        text = $"{code} - {dr["ITM_NAME"]} (اتفاقية)",
-                                        type = "agreement"
-                                    });
-                                }
-                            }
+                                value = itemCode,
+                                text = resultType == "agreement" ? $"{itemCode} - {itemName} (اتفاقية)" : $"{itemCode} - {itemName}",
+                                type = resultType
+                            });
                         }
                     }
                 }

@@ -1,4 +1,4 @@
-﻿@using Microsoft.AspNet.Identity
+@using Microsoft.AspNet.Identity
 @using Microsoft.AspNetCore.Http
 
 @{
@@ -687,6 +687,12 @@
                                     {
                                         <a class="dropdown-item" asp-controller="ElDstpOrderHds" asp-action="search">استعلام التوزيعات</a>
                                     }
+
+                                    <!-- دراسة صرف التوزيعة -->
+                                    @if (User.IsInRole("create_electronic_distribution") || User.IsInRole("view_distributions") || User.IsInRole("inquiry_distributions") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item fw-bold text-primary" asp-controller="DistributionAnalysis" asp-action="Index">📊 دراسة صرف التوزيعة</a>
+                                    }
                                 </div>
                             </li>
                         }
@@ -853,7 +859,7 @@
                         }
 
                         <!-- قائمة التقارير -->
-                        @if (User.Identity.IsAuthenticated && (User.IsInRole("company_agreement_sales") || User.IsInRole("Marketsales") || User.IsInRole("dispensed_quantities_report") || User.IsInRole("market_inventory_report") || User.IsInRole("agreements_analysis") || User.IsInRole("aggregate_sales_report") || User.IsInRole("admin") || User.IsInRole("Report_sales") || User.IsInRole("LATE_RECEIPTS") || User.IsInRole("top_selling_items_report") || User.IsInRole("emp_punches_report")))
+                        @if (User.Identity.IsAuthenticated && (User.IsInRole("company_agreement_sales") || User.IsInRole("Marketsales") || User.IsInRole("dispensed_quantities_report") || User.IsInRole("market_inventory_report") || User.IsInRole("agreements_analysis") || User.IsInRole("aggregate_sales_report") || User.IsInRole("admin") || User.IsInRole("Report_sales") || User.IsInRole("LATE_RECEIPTS") || User.IsInRole("top_selling_items_report") || (User.IsInRole("Dist_Analysis") )|| User.IsInRole("emp_punches_report")))
                         {
                             <li class="nav-item dropdown DDL">
                                 <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownReports" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -919,6 +925,14 @@
                                     {
                                         <a class="dropdown-item" asp-controller="EmpPunches" asp-action="Index">سجلات دوام موظفين تحضير طلبات</a>
                                     }
+
+
+                                    @if (User.IsInRole("Dist_Analysis") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="DistributionAnalysis" asp-action="Index">دراسة صرف التوزيعة</a>
+                                    }
+
+
                                 </div>
                             </li>
                         }

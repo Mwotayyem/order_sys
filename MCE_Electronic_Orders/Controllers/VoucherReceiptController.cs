@@ -4152,8 +4152,8 @@ WHERE ROWNUM <= {limit}";
             foreach (var r in salesResults) salesTable.Rows.Add(r);
             foreach (var r in discoResults) discoTable.Rows.Add(r);
 
-            // ─── ترتيب تنازلي حسب صافي المبيعات ─────────────────────────
-            salesTable.DefaultView.Sort = "NETSUMSALES DESC";
+            // ─── ترتيب تصاعدي حسب رقم السوق MARKETID ─────────────────────────
+            salesTable.DefaultView.Sort = "MARKETID ASC";
             salesTable = salesTable.DefaultView.ToTable();
 
             return (salesTable, discoTable, successCount, failCount);
