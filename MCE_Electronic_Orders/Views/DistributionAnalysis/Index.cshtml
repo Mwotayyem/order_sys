@@ -181,7 +181,7 @@
             }
 
             .dist-table tbody tr:hover {
-                background: #ebf8ff;
+                filter: brightness(0.95);
             }
 
             .dist-table tbody td {
@@ -214,7 +214,7 @@
         .td-seq {
             color: #718096;
             font-weight: 700;
-            background: #f7fafc !important;
+            background: rgba(0,0,0,0.03) !important;
         }
 
         /* proposed input */
@@ -404,32 +404,40 @@
                             <th>رقم الصنف</th>
                             <th>اسم المادة</th>
                             <th>الموجود (صافي)</th>
-                            <th>متوسط السعر</th>
                             <th>صرف</th>
-                            <th>مرتجع</th>
-                            <th>تدوير إليه</th>
-                            <th>تدوير منه</th>
                             <th>التوزيعة المقترحة</th>
                         </tr>
                     </thead>
                     <tbody>
                         @{
                             seq = 1;
+                            var distinctItemCodes = Model.Items.Select(i => i.ItemCode).Distinct().ToList();
+                            var colors = new List<string>
+                            {
+                                "#e6f0fa", // Soft Blue
+                                "#ebf7ed", // Soft Green
+                                "#fff8e7", // Soft Orange/Cream
+                                "#f5ebf7", // Soft Purple
+                                "#faeceb", // Soft Pink
+                                "#e6f7f4", // Soft Teal
+                                "#faf6eb", // Soft Gold/Sand
+                                "#eef1f6"  // Soft Slate
+                            };
+                            var itemColorMap = distinctItemCodes
+                                .Select((code, index) => new { code, color = colors[index % colors.Count] })
+                                .ToDictionary(x => x.code, x => x.color);
                         }
                         @foreach (var item in Model.Items)
                         {
-                            <tr>
+                            var rowColor = itemColorMap.ContainsKey(item.ItemCode) ? itemColorMap[item.ItemCode] : "#ffffff";
+                            <tr style="background-color: @rowColor;">
                                 <td class="td-seq">@seq</td>
-                                <td>@item.ItemCode</td>
+                                <td style="font-weight: 600;">@item.ItemCode</td>
                                 <td style="text-align:right;min-width:190px;">@item.ItemName</td>
                                 <td class="@(item.Net == 0 ? "cell-zero" : "")">
                                     @item.Net.ToString("N2")
                                 </td>
-                                <td>@item.AveragePrice</td>
                                 <td>@item.Disbursed.ToString("N2")</td>
-                                <td>@item.Returned.ToString("N2")</td>
-                                <td>@item.AutoRollForwardTo.ToString("N2")</td>
-                                <td>@item.AutoRollForwardFrom.ToString("N2")</td>
                                 <td>
                                     <input type="number" class="proposed-input"
                                            step="0.01" min="0" placeholder="0"
@@ -443,11 +451,7 @@
                         <tr>
                             <td colspan="3">المجموع الكلي</td>
                             <td>@Model.Items.Sum(i => i.Net).ToString("N2")</td>
-                            <td>—</td>
                             <td>@Model.Items.Sum(i => i.Disbursed).ToString("N2")</td>
-                            <td>@Model.Items.Sum(i => i.Returned).ToString("N2")</td>
-                            <td>@Model.Items.Sum(i => i.AutoRollForwardTo).ToString("N2")</td>
-                            <td>@Model.Items.Sum(i => i.AutoRollForwardFrom).ToString("N2")</td>
                             <td>—</td>
                         </tr>
                     </tfoot>
