@@ -29,5 +29,8 @@ namespace MCE_Electronic_Orders.Models
 
         // صورة فاتورة الشركة بصيغة Base64 - maps to ARMYINV.ENTRY_DOCUMENT.BILL_IMAGE
         public string BillImageBase64 { get; set; }
+
+        // علم العقبة (خاص للعقبة/وحدة 507): 1 = عقبة ، 0 = عمّان - maps to ARMYINV.ENTRY_DOCUMENT.IS_AQABA
+        public int IsAqaba { get; set; }
     }
 }

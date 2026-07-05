@@ -292,7 +292,20 @@ namespace MCE_Electronic_Orders.Controllers
         public async Task<IActionResult> SaveDocument([FromBody] SaveEntryDocumentRequest request)
         {
             if (request == null)
-                return BadRequest(new { success = false, error = "البيانات المرسلة فارغة" });
+            {
+                // فشل تحويل JSON إلى الكائن (قيمة رقمية غير صالحة/null في حقل غير nullable، أو جسم فارغ).
+                // نعرض أخطاء ModelState الفعلية لتحديد الحقل المسبِّب بدل رسالة غامضة.
+                var bindErrors = ModelState
+                    .Where(kv => kv.Value.Errors.Count > 0)
+                    .Select(kv => $"{kv.Key}: {string.Join(" ; ", kv.Value.Errors.Select(e => e.ErrorMessage))}")
+                    .ToList();
+
+                var detail = bindErrors.Count > 0
+                    ? "تعذّر قراءة البيانات المرسلة. الحقول المرفوضة: " + string.Join(" | ", bindErrors)
+                    : "البيانات المرسلة فارغة";
+
+                return BadRequest(new { success = false, error = detail });
+            }
 
             if (request.BillNum <= 0)
                 return BadRequest(new { success = false, error = "الرجاء إدخال رقم الفاتورة" });
@@ -389,6 +402,9 @@ namespace MCE_Electronic_Orders.Controllers
                                 ? (object)billImageBytes
                                 : DBNull.Value;
 
+                        // علم العقبة (1) أو عمّان (0) — يميّز المستند حتى لا يُخفي أحدهما مواد الآخر
+                        cmdDoc.Parameters.Add("P_IS_AQABA", OracleDbType.Decimal).Value = request.IsAqaba == 1 ? 1 : 0;
+
                         await cmdDoc.ExecuteNonQueryAsync();
                     }
 
@@ -436,7 +452,11 @@ namespace MCE_Electronic_Orders.Controllers
             }
             catch (Exception ex)
             {
-                return Json(new { success = false, error = $"خطأ أثناء الحفظ: {ex.Message}" });
+                // تفاصيل كاملة لتحديد السبب: النوع + الرسالة + الرسالة الداخلية + أول سطر من المكدس
+                var inner = ex.InnerException != null ? $" | داخلي: {ex.InnerException.Message}" : "";
+                var firstFrame = (ex.StackTrace ?? "").Split('\n').FirstOrDefault()?.Trim();
+                var detail = $"خطأ أثناء الحفظ: [{ex.GetType().Name}] {ex.Message}{inner} | عند: {firstFrame}";
+                return Json(new { success = false, error = detail });
             }
         }
 
