@@ -274,6 +274,7 @@
         let currentQueryRows = [];
         let windowLastSearchData = [];
         let currentSelectionTotals = getEmptySelectionTotals();
+        let currentQueryIsAqaba = 0; // علم العقبة وقت الاستعلام (يُستخدم عند الحفظ لتفادي تغيّر الـ checkbox)
 
         $(document).ready(function() {
             // تهيئة التاريخ الافتراضي (الشهر الحالي)
@@ -430,6 +431,7 @@
 
             // خاص للعقبة: 1 عند التأشير (وحدة 507)، 0 خلاف ذلك → يُمرَّر كـ p_unit للبروسيجر
             const unit = $('#u1UnitAqaba').is(':checked') ? 1 : 0;
+            currentQueryIsAqaba = unit; // نثبّت العلم وقت الاستعلام لاستخدامه عند الحفظ
 
             $.getJSON('/EntryDocument/QueryHistTran', {
                 dateFrom: dateFrom,
@@ -683,15 +685,30 @@
             const companyNum = $('#u1Company').val();
             const storeNum = $('#u1Store').val();
 
-            if (!billNum) { alert("الرجاء إدخال رقم الفاتورة"); return; }
+            // تحويل رقمي آمن: يرفض القيم الفارغة/غير الرقمية (تمنع NaN الذي يتحول null فيفشل الحفظ)
+            const toInt = (v) => {
+                if (v === null || v === undefined || String(v).trim() === "") return null;
+                const n = parseInt(v, 10);
+                return Number.isNaN(n) ? null : n;
+            };
+
+            const billNumInt  = toInt(billNum);
+            const companyInt  = toInt(companyNum);
+            const storeInt    = toInt(storeNum);
+
+            // تحقّق دقيق مع رسالة تحدّد الحقل الناقص بالضبط
+            if (billNumInt === null) { alert("الرجاء إدخال رقم الفاتورة (رقم صحيح)"); return; }
+            if (companyInt === null) { alert("الرجاء اختيار الشركة الموردة"); return; }
+            if (storeInt === null)   { alert("الرجاء اختيار المستودع"); return; }
             if (!currentQueryRows || currentQueryRows.length === 0) { alert("الرجاء تنفيذ الاستعلام أولاً واختيار المواد"); return; }
 
             const requestData = {
-                BillNum: parseInt(billNum),
+                BillNum: billNumInt,
                 DocDate: docDate,
                 SarfDate: $('#u1QueryMonth').val(), // الشهر المختار في الاستعلام
-                DocSupplierNum: parseInt(companyNum),
-                StoreNum: parseInt(storeNum),
+                DocSupplierNum: companyInt,
+                StoreNum: storeInt,
+                IsAqaba: currentQueryIsAqaba, // علم العقبة كما كان وقت الاستعلام — يميّز المستند
                 Rows: currentQueryRows
             };
 
