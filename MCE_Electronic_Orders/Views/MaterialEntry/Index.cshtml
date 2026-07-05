@@ -171,6 +171,11 @@
                     </select>
                 </label>
                 <label>
+                    <span>نص إضافي للاسم المختصر</span>
+                    <input type="text" class="material-input" id="textbox" maxlength="100" autocomplete="off" />
+                    <small class="field-hint">نص حرّ يكتبه المستخدم ويدخل في الاسم المختصر.</small>
+                </label>
+                <label>
                     <span>وحدة الشراء</span>
                     <select asp-for="PurchaseUnit" asp-items="Model.MeasurementCodes" class="material-input mat-select" id="PurchaseUnit">
                         <option value="">-- اختر --</option>
@@ -342,10 +347,21 @@
 <script>
     const emptyOption = '<option value="">-- اختر --</option>';
 
+    // تنظيف الأرقام داخل النص: حذف فواصل الآلاف والكسور العشرية الصفرية
+    // مثال: "1,000.00 غم" => "1000 غم"  و  "1,250.50 غم" => "1250.5 غم"
+    function stripThousandSeparators(text) {
+        if (!text) return text;
+        // 1) إزالة فاصلة الآلاف بين رقمين
+        let out = text.replace(/(\d),(?=\d)/g, "$1");
+        // 2) إزالة الأصفار الزائدة بعد الفاصلة العشرية، وحذف الفاصلة نفسها إن صارت بلا كسور
+        out = out.replace(/(\d+)\.(\d*?)0+(?=\D|$)/g, "$1.$2").replace(/(\d+)\.(?=\D|$)/g, "$1");
+        return out;
+    }
+
     function selectedText(id) {
         const el = document.getElementById(id);
         if (!el || !el.value) return "";
-        return el.options[el.selectedIndex].text.trim();
+        return stripThousandSeparators(el.options[el.selectedIndex].text.trim());
     }
 
     function setOptions(selectId, rows) {
@@ -377,11 +393,12 @@
         const country = selectedText("countryCode");
         const volume = selectedText("volumeCode");
         const pack = selectedText("packCode");
+        const textbox = document.getElementById("textbox").value.trim(); // نص حرّ يكتبه المستخدم
         const capicity = document.getElementById("volumeCapicity").value.trim();
         const itemDesce = Number(document.getElementById("ItemDesce").value || "0");
 
         const full = [subGroup, brand, flavor, capicity, volume, pack, country].filter(Boolean).join(" ");
-        const shortBase = [group3, brand, flavor, group2, capicity, volume].filter(Boolean).join(" ");
+        const shortBase = [brand, flavor, textbox, capicity, volume].filter(Boolean).join(" ");
         const short = itemDesce > 1 ? `${shortBase} * ${itemDesce} شرنك` : shortBase;
 
         // كلاهما تلقائي بالكامل (للقراءة فقط) ويتحدث مع أي تغيير
@@ -683,33 +700,139 @@
             }
         };
 
+        // تنسيق نص الخيار داخل القائمة بإزالة فواصل الآلاف والكسور الصفرية
+        function formatOptionText(item) {
+            if (!item.id) return item.text; // خيار "-- اختر --"
+            return stripThousandSeparators(item.text);
+        }
+
+        // ترتيب التنقل الكامل بين كل الحقول (قوائم DDL وحقول نص) كما تظهر على الشاشة
+        const fieldFlow = [
+            "ItemDesce",
+            "mainGroup", "subGroup", "group1", "group2", "group3",
+            "brandCode", "falvorCode", "countryCode", "volumeCode",
+            "volumeCapicity", "packCode", "textbox",
+            "PurchaseUnit", "IssueUnit",
+            "flavCode", "flavDesc", "ItemMaxSale"
+        ];
+
+        // فتح قائمة معيّنة بالمعرّف (يفتح معها مربع البحث تلقائياً)
+        window.openMatSelect = function (selectId) {
+            const $el = jQuery('#' + selectId);
+            if ($el.length && $el.hasClass('mat-select')) {
+                setTimeout(function () { $el.select2('open'); }, 0);
+            }
+        };
+
+        // عدد الخيارات الحقيقية في القائمة (بلا خيار "-- اختر --" الفارغ)
+        function realOptionCount(selectId) {
+            const el = document.getElementById(selectId);
+            if (!el) return 0;
+            return Array.from(el.options).filter(o => o.value).length;
+        }
+
+        // هل الحقل صالح للتنقّل إليه؟ (موجود، ظاهر، غير مقفل، والقائمة غير فارغة)
+        function isFieldFocusable(id) {
+            const el = document.getElementById(id);
+            if (!el) return false;
+            if (el.disabled || el.readOnly) return false;
+            // متخفٍّ؟ (لا يشغل مساحة)
+            if (el.offsetParent === null && el.type !== "hidden") return false;
+            // قائمة فارغة (بلا خيارات فعلية) نتخطاها
+            if (el.classList.contains("mat-select") && realOptionCount(id) === 0) return false;
+            return true;
+        }
+
+        // نقل التركيز إلى حقل: إن كان قائمة نفتحها (يفتح البحث)، وإلا نضع المؤشر بالحقل النصّي
+        function focusField(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            if (el.classList.contains("mat-select")) {
+                window.openMatSelect(id); // قائمة DDL: تفتح ومعها مربع البحث
+            } else {
+                setTimeout(function () { el.focus(); el.select && el.select(); }, 0); // حقل نص
+            }
+        }
+
+        // الانتقال إلى الحقل التالي في الترتيب (يشمل القوائم وحقول النص، ويتخطّى غير الصالح)
+        function focusNextField(currentId) {
+            const idx = fieldFlow.indexOf(currentId);
+            if (idx === -1) return;
+            for (let i = idx + 1; i < fieldFlow.length; i++) {
+                if (isFieldFocusable(fieldFlow[i])) {
+                    focusField(fieldFlow[i]);
+                    return;
+                }
+            }
+        }
+
         whenSelect2Ready(function () {
             jQuery('.mat-select').select2({
                 dir: 'rtl',
                 width: '100%',
                 placeholder: '-- اختر --',
                 allowClear: false,
+                templateResult: formatOptionText,     // النص داخل القائمة المنسدلة
+                templateSelection: formatOptionText,  // النص المعروض بعد الاختيار
                 language: {
                     noResults: function () { return 'لا توجد نتائج'; },
                     searching: function () { return 'جارٍ البحث...'; }
                 }
             });
 
-            // ربط أحداث التغيير باستخدام jQuery لكي تعمل مع Select2
-            jQuery("#mainGroup").on("change", function () {
-                resetChild("subGroup");
-                if (this.value) loadOptions(`/MaterialEntry/GetSubGroups?mainGroup=${encodeURIComponent(this.value)}`, "subGroup");
+            // 1) عند فتح أي قائمة: ننقل المؤشر تلقائياً إلى مربع البحث
+            jQuery('.mat-select').on('select2:open', function () {
+                setTimeout(function () {
+                    const search = document.querySelector('.select2-container--open .select2-search__field');
+                    if (search) search.focus();
+                }, 0);
             });
 
-            jQuery("#group1").on("change", function () {
+            // القوائم المترابطة تفتح تابعها بعد اكتمال تحميل AJAX (في معالج change)، لا هنا
+            const cascadeParents = ["mainGroup", "group1", "group2"];
+
+            // 2) عند الاختيار من قائمة: ننتقل تلقائياً إلى الحقل التالي (قائمة أو حقل نص)
+            jQuery('.mat-select').on('select2:select', function () {
+                if (cascadeParents.indexOf(this.id) !== -1) return; // يتكفّل بها معالج change
+                focusNextField(this.id);
+            });
+
+            // 3) الضغط على Enter داخل أي حقل نصّي في الترتيب ينتقل للحقل التالي
+            fieldFlow.forEach(function (id) {
+                const el = document.getElementById(id);
+                if (!el || el.classList.contains("mat-select")) return; // القوائم تُدار عبر select2
+                el.addEventListener("keydown", function (e) {
+                    if (e.key === "Enter") {
+                        e.preventDefault(); // منع إرسال النموذج
+                        focusNextField(id);
+                    }
+                });
+            });
+
+            // ربط أحداث التغيير باستخدام jQuery لكي تعمل مع Select2
+            jQuery("#mainGroup").on("change", async function () {
+                resetChild("subGroup");
+                if (this.value) {
+                    await loadOptions(`/MaterialEntry/GetSubGroups?mainGroup=${encodeURIComponent(this.value)}`, "subGroup");
+                    if (realOptionCount("subGroup") > 0) window.openMatSelect("subGroup");
+                }
+            });
+
+            jQuery("#group1").on("change", async function () {
                 resetChild("group2");
                 resetChild("group3");
-                if (this.value) loadOptions(`/MaterialEntry/GetGroup2?group1=${encodeURIComponent(this.value)}`, "group2");
+                if (this.value) {
+                    await loadOptions(`/MaterialEntry/GetGroup2?group1=${encodeURIComponent(this.value)}`, "group2");
+                    if (realOptionCount("group2") > 0) window.openMatSelect("group2");
+                }
             });
 
-            jQuery("#group2").on("change", function () {
+            jQuery("#group2").on("change", async function () {
                 resetChild("group3");
-                if (this.value) loadOptions(`/MaterialEntry/GetGroup3?group2=${encodeURIComponent(this.value)}`, "group3");
+                if (this.value) {
+                    await loadOptions(`/MaterialEntry/GetGroup3?group2=${encodeURIComponent(this.value)}`, "group3");
+                    if (realOptionCount("group3") > 0) window.openMatSelect("group3");
+                }
             });
 
             jQuery("#flavCode").on("change keyup", async function () {
@@ -723,7 +846,7 @@
                 if (data.text !== undefined) document.getElementById("flavDesc").value = data.text;
             });
 
-            ["subGroup", "group2", "group3", "brandCode", "falvorCode", "countryCode", "volumeCode", "packCode", "volumeCapicity", "ItemDesce"]
+            ["subGroup", "group2", "group3", "brandCode", "falvorCode", "countryCode", "volumeCode", "packCode", "textbox", "volumeCapicity", "ItemDesce"]
                 .forEach(id => {
                     jQuery("#" + id).on("change keyup", buildNames);
                 });
