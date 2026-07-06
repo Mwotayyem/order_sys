@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Globalization;
@@ -1105,6 +1105,73 @@ namespace MCE_Electronic_Orders.Controllers
                         .GroupBy(x => new { x.Itemno, x.BatchNoH, x.CapturenoH })
                         .Select(g => g.First())
                         .ToList();
+
+                    if (model.InspectionItems.Any())
+                    {
+                        var uniqueItemCodes = model.InspectionItems.Select(h => h.Itemno).Where(x => !string.IsNullOrEmpty(x)).Distinct().ToList();
+                        var uniqueBarcodes = model.InspectionItems.Select(h => h.Barcode).Where(x => !string.IsNullOrEmpty(x)).Distinct().ToList();
+
+                        var commdivData = _context.CommdivViews
+                            .Where(c => uniqueItemCodes.Contains(c.ItemCode) || uniqueBarcodes.Contains(c.Barcode))
+                            .Select(c => new CommdivView
+                            {
+                                ItemCode = c.ItemCode,
+                                Barcode = c.Barcode,
+                                AgrmntEndDate = c.AgrmntEndDate,
+                                CompName = c.CompName
+                            })
+                            .ToList();
+
+                        var latestAgreementsMap = commdivData
+                            .GroupBy(c => c.ItemCode ?? c.Barcode)
+                            .ToDictionary(
+                                g => g.Key,
+                                g => g.OrderByDescending(c => c.AgrmntEndDate).FirstOrDefault()
+                            );
+
+                        var seqs = model.InspectionItems.Select(h => h.SeqD).ToList();
+                        var captureNos = model.InspectionItems.Select(h => (long?)h.CapturenoH).Distinct().ToList();
+
+                        var checkDetails = _context.StoreCheckItemsCheckDtls
+                            .Where(d => captureNos.Contains(d.CaptureNo) && seqs.Contains(d.SeqDtl))
+                            .ToList();
+
+                        var detailsMap = checkDetails
+                            .GroupBy(d => new { d.CaptureNo, d.SeqDtl })
+                            .ToDictionary(g => g.Key, g => g.ToList());
+
+                        foreach (var item in model.InspectionItems)
+                        {
+                            string lookupKey = item.Itemno ?? item.Barcode;
+                            if (lookupKey != null && latestAgreementsMap.TryGetValue(lookupKey, out var latestAgrmnt))
+                            {
+                                item.CommdivData = new CommdivView
+                                {
+                                    ItemCode = latestAgrmnt.ItemCode,
+                                    Barcode = latestAgrmnt.Barcode,
+                                    AgrmntEndDate = latestAgrmnt.AgrmntEndDate,
+                                    CompName = !string.IsNullOrEmpty(latestAgrmnt.CompName) ? latestAgrmnt.CompName : item.CommdivData?.CompName
+                                };
+                            }
+
+                            if (item.SeqD.HasValue)
+                            {
+                                var key = new { CaptureNo = (long?)item.CapturenoH, SeqDtl = (long?)item.SeqD.Value };
+                                if (detailsMap.TryGetValue(key, out var itemDetails))
+                                {
+                                    item.CheckNotes = string.Join(", ", itemDetails.Select(d => d.CheckNotes).Where(n => !string.IsNullOrEmpty(n)));
+                                    var firstDetail = itemDetails.FirstOrDefault();
+                                    if (firstDetail != null)
+                                    {
+                                        item.StartDateCd = firstDetail.StartDate;
+                                        item.EndDateCd = firstDetail.EndDate;
+                                        item.CaretedDateCd = firstDetail.CaretedDate;
+                                        item.CheckQty = firstDetail.CheckQty;
+                                    }
+                                }
+                            }
+                        }
+                    }
 
                     // 3) صورة الفاتورة
                     model.HasBillImage = await HasBillImage(conn, docNum);
