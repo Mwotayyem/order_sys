@@ -214,7 +214,7 @@ namespace MCE_Electronic_Orders.Controllers
         /// التحقق من وجود بيانات معاينة قبل الانتقال للشاشة
         /// </summary>
         [HttpGet("CheckInspectionExists")]
-        public async Task<IActionResult> CheckInspectionExists(string itemNum)
+        public async Task<IActionResult> CheckInspectionExists(string itemNum, int docNum = 0)
         {
             try
             {
@@ -224,13 +224,21 @@ namespace MCE_Electronic_Orders.Controllers
                     using (var cmd = new OracleCommand("COMMDIV.SP_GET_REPORT_ITEMS_DOC", conn))
                     {
                         cmd.CommandType = System.Data.CommandType.StoredProcedure;
+                        cmd.BindByName = true;
                         cmd.Parameters.Add(new OracleParameter("P_ITEM_NUM", OracleDbType.Varchar2) { Value = itemNum });
                         cmd.Parameters.Add(new OracleParameter("P_CURSOR", OracleDbType.RefCursor) { Direction = System.Data.ParameterDirection.Output });
+                        cmd.Parameters.Add(new OracleParameter("P_DOC_NUM", OracleDbType.Decimal) { Value = docNum > 0 ? (object)docNum : DBNull.Value });
 
                         using var reader = await cmd.ExecuteReaderAsync();
-                        if (await reader.ReadAsync())
+                        while (await reader.ReadAsync())
                         {
-                            return Json(new { exists = true });
+                            // ✅ لا يكفي أن يوجد سجل — يجب أن يحتوي على تواريخ فعلية
+                            var startDate = reader["START_DATE_CD"] != DBNull.Value ? reader["START_DATE_CD"] : null;
+                            var endDate   = reader["END_DATE_CD"]   != DBNull.Value ? reader["END_DATE_CD"]   : null;
+                            if (startDate != null && endDate != null)
+                            {
+                                return Json(new { exists = true });
+                            }
                         }
                     }
                 }
@@ -241,6 +249,7 @@ namespace MCE_Electronic_Orders.Controllers
                 return Json(new { exists = false, error = ex.Message });
             }
         }
+
 
 
         /// <summary>

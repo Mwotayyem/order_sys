@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -656,8 +656,6 @@ AND J_NNN IS NOT NULL";
                 .Where(d => d.CaptureNo == Captureno)
                 .ToList();
 
-            long? cc = CheckItem_Examined.Count > 0 ? 1 : 0;
-
             for (int i = 0; i < details.Count; i++)
             {
                 var code = int.Parse(details[i].Result);
@@ -691,7 +689,9 @@ AND J_NNN IS NOT NULL";
                     details[i].Resultid = null; // تعيينه إلى null
                 }
 
-                details[i].CheckItem_Examined = cc;
+                // التحقق مما إذا كانت هذه المادة بالتحديد (بناءً على الـ Seq) قد تم فحصها
+                long? itemIsExamined = CheckItem_Examined.Any(x => x.SeqDtl == details[i].Seq) ? 1 : 0;
+                details[i].CheckItem_Examined = itemIsExamined;
             }
 
             var safeData = details.Select(d => new

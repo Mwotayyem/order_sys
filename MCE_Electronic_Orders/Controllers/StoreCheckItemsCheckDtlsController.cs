@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -165,6 +165,7 @@ namespace MCE_Electronic_Orders.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(StoreCheckItemsCheckDtl storeCheckItemsCheckDtl)
         {
+            using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
                 // Calculate dates
@@ -269,25 +270,7 @@ namespace MCE_Electronic_Orders.Controllers
                     return Json(new { success = false, message = "هذه المادة تمت عليها المعاينة مسبقاً" });
                 }
 
-                // تحديث بيانات الدفعة
-                StoreCheckItemsDtl result_update = _context.StoreCheckItemsDtls
-                    .FirstOrDefault(x => x.Seq == storeCheckItemsCheckDtl.SeqDtl);
-
-                if (result_update != null)
-                {
-                    result_update.BatchNo = storeCheckItemsCheckDtl.BatchNo;
-                    _context.Update(result_update);
-                    await _context.SaveChangesAsync();
-
-                    var header = _context.StoreCheckItemsHds.FirstOrDefault(h => h.Captureno == result_update.Captureno);
-
-                    if (header != null && result_update.Result == "1")
-                    {
-                        AddRowToMOH(result_update, header);
-                    }
-                }
-
-                // التحقق من صحة البيانات الأساسية
+                // ✅ التحقق من صحة البيانات الأساسية أولاً قبل أي حفظ في قاعدة البيانات
                 if (string.IsNullOrEmpty(storeCheckItemsCheckDtl.BatchNo))
                 {
                     return Json(new { success = false, message = "رقم الدفعة مطلوب" });
@@ -330,11 +313,33 @@ namespace MCE_Electronic_Orders.Controllers
                 System.Diagnostics.Debug.WriteLine($"SeqDtl: {storeCheckItemsCheckDtl.SeqDtl}");
                 System.Diagnostics.Debug.WriteLine($"BatchNo: {storeCheckItemsCheckDtl.BatchNo}");
 
-                // محاولة الحفظ
+                // ✅ الآن بعد اكتمال التحقق من جميع البيانات — نبدأ الحفظ الفعلي داخل Transaction
                 try
                 {
+                    // الخطوة 1: تحديث BatchNo في جدول STORE_CHECK_ITEMS_DTL
+                    StoreCheckItemsDtl result_update = _context.StoreCheckItemsDtls
+                        .FirstOrDefault(x => x.Seq == storeCheckItemsCheckDtl.SeqDtl);
+
+                    if (result_update != null)
+                    {
+                        result_update.BatchNo = storeCheckItemsCheckDtl.BatchNo;
+                        _context.Update(result_update);
+                        await _context.SaveChangesAsync();
+
+                        var header = _context.StoreCheckItemsHds.FirstOrDefault(h => h.Captureno == result_update.Captureno);
+
+                        if (header != null && result_update.Result == "1")
+                        {
+                            AddRowToMOH(result_update, header);
+                        }
+                    }
+
+                    // الخطوة 2: إدراج سجل التواريخ في جدول STORE_CHECK_ITEMS_CHECK_DTL
                     _context.Add(storeCheckItemsCheckDtl);
                     await _context.SaveChangesAsync();
+
+                    // ✅ الخطوة 3: تأكيد الـ Transaction بعد نجاح جميع عمليات الحفظ
+                    await transaction.CommitAsync();
 
                     if (hasWarning)
                     {
@@ -347,7 +352,7 @@ namespace MCE_Electronic_Orders.Controllers
                 }
                 catch (Exception ex)
                 {
-                    // تسجيل الخطأ للتشخيص
+                    // ✅ إلغاء جميع التغييرات في حالة حدوث أي خطأ (Rollback تلقائي بانتهاء using)
                     System.Diagnostics.Debug.WriteLine($"خطأ في الحفظ: {ex.Message}");
                     if (ex.InnerException != null)
                     {

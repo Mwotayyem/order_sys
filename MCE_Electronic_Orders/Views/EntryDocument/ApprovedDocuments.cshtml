@@ -297,7 +297,7 @@
             $.ajax({
                 url: '/EntryDocument/CheckInspectionExists',
                 type: 'GET',
-                data: { itemNum: itemNum },
+                data: { itemNum: itemNum, docNum: docNum },
                 success: function(res) {
                     if (res.exists) {
                         window.location.href = '/EntryDocument/InspectItem?itemNum=' + encodeURIComponent(itemNum) + '&docNum=' + encodeURIComponent(docNum) + '&returnUrl=/EntryDocument/ApprovedDocuments';
