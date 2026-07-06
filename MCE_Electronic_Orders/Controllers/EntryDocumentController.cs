@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Globalization;
@@ -1151,7 +1151,7 @@ namespace MCE_Electronic_Orders.Controllers
                 return File(bytes, DetectImageContentType(bytes));
             }
             catch (Exception ex)
-            {
+            { 
                 return BadRequest("حدث خطأ أثناء جلب صورة الفاتورة: " + ex.Message);
             }
         }
