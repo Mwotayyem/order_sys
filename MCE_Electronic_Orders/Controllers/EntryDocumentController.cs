@@ -1051,7 +1051,7 @@ namespace MCE_Electronic_Orders.Controllers
                         bool hasLab = await HasLabDocument(conn, item.ItemNum);
 
                         if (hasInspection) inspectionCount++;
-                        else missing.Add($"نموذج المعاينة للمادة {item.ItemNum} ({item.ItemName})");
+                        else missing.Add($"ليس لها معاينة: المادة {item.ItemNum} ({item.ItemName})");
 
                         if (hasLab) labCount++;
                         else missing.Add($"الفحص المخبري للمادة {item.ItemNum} ({item.ItemName})");
@@ -1305,7 +1305,8 @@ namespace MCE_Electronic_Orders.Controllers
         private async Task<bool> HasInspection(OracleConnection conn, int docNum, string itemNum)
         {
             var rows = await GetInspectionRows(conn, docNum, itemNum);
-            return rows.Count > 0;
+            // ✅ لا يكفي وجود سجل — يجب أن يحتوي على تواريخ إنتاج وانتهاء فعلية
+            return rows.Any(r => r.StartDateCd.HasValue && r.EndDateCd.HasValue);
         }
 
         /// <summary>جلب صفوف المعاينة للمادة (نفس منطق InspectItem)</summary>
