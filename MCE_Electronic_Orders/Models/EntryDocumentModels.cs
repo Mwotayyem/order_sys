@@ -10,7 +10,7 @@ namespace MCE_Electronic_Orders.Models
     public class SaveEntryDocumentRequest
     {
         // رقم الفاتورة المدخل من المستخدم - maps to BILL_NUM
-        public int BillNum { get; set; }
+        public decimal BillNum { get; set; }
 
         // تاريخ الفاتورة - maps to DOC_DATE
         public string DocDate { get; set; }

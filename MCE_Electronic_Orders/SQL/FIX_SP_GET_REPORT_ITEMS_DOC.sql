@@ -1,50 +1,180 @@
--- =============================================================================
--- إصلاح: SP_GET_REPORT_ITEMS_DOC
--- المشكلة: الـ VIEW V_STORE_CHECK_ITEMS تعمل JOIN كارتيزي على STORE_CHECK_ITEMS_CHECK_DTL
---          (الربط على CAPTURENO فقط، بدون SEQ_DTL)، فتُنتج صفوفاً مكررة لنفس المادة
---          بتواريخ إنتاج/انتهاء من مواد أخرى في نفس المعاينة.
--- الأثر: شاشة /EntryDocument/ApprovedDocuments زر "استعلام عن المعاينة" تعرض
---        تاريخ إنتاج/انتهاء خاطئ (صف مادة أخرى) بدل الصحيح.
--- الحل: تقييد صف الفحص بأن يطابق صف المادة  V.SEQ_DTL_CD = V.SEQ_D
---       (مع السماح بـ NULL لحالة مادة بلا فحص). لا يُلمس الـ VIEW ولا كود C#.
--- ملاحظة: البروسيجر موجود مسبقاً — هذا تعديل عليه (CREATE OR REPLACE للاسم نفسه).
--- =============================================================================
-
 CREATE OR REPLACE PROCEDURE COMMDIV.SP_GET_REPORT_ITEMS_DOC (
     P_ITEM_NUM  IN  VARCHAR2,
-    P_CURSOR    OUT SYS_REFCURSOR
+    P_CURSOR    OUT SYS_REFCURSOR,
+    P_DOC_NUM   IN  NUMBER DEFAULT NULL
 ) AS
     v_capture_no NUMBER;
+    v_agg_no     NUMBER;
 BEGIN
-    -- جلب أحدث معاينة خاصة بهذه المادة
-    SELECT MAX(CAPTURENO) INTO v_capture_no
-    FROM COMMDIV.STORE_CHECK_ITEMS_DTL
-    WHERE ITEMNO = P_ITEM_NUM;
+    IF P_DOC_NUM IS NOT NULL THEN
+        BEGIN
+            SELECT TO_NUMBER(GUR_NUM)
+              INTO v_agg_no
+              FROM ARMYINV.ENTRY_DOCUMENT
+             WHERE DOC_NUM = P_DOC_NUM;
+        EXCEPTION
+            WHEN OTHERS THEN
+                v_agg_no := NULL;
+        END;
 
-    -- فتح المؤشر لجلب البيانات بشرط رقم المعاينة ورقم المادة
+        SELECT MAX(H.CAPTURENO)
+          INTO v_capture_no
+          FROM COMMDIV.STORE_CHECK_ITEMS_HD H
+          JOIN COMMDIV.STORE_CHECK_ITEMS_DTL D
+            ON D.CAPTURENO = H.CAPTURENO
+          LEFT JOIN COMMDIV.COMMDIV_VIEW V
+            ON V.ITEM_CODE = D.ITEMNO
+           AND V.AGRMNT_COMP_CODE = H.COMPNO
+         WHERE D.ITEMNO = P_ITEM_NUM
+           AND (
+                v_agg_no IS NULL
+                OR TO_CHAR(H.AGGNO) = TO_CHAR(v_agg_no)
+                OR TO_CHAR(V.AGRMNT_NO) = TO_CHAR(v_agg_no)
+           )
+           AND H.CREATEDUSER <> 'Admin_Transfer';
+    END IF;
+
+    IF v_capture_no IS NULL THEN
+        SELECT MAX(D.CAPTURENO)
+          INTO v_capture_no
+          FROM COMMDIV.STORE_CHECK_ITEMS_DTL D
+          JOIN COMMDIV.STORE_CHECK_ITEMS_HD H
+            ON H.CAPTURENO = D.CAPTURENO
+         WHERE D.ITEMNO = P_ITEM_NUM
+           AND H.CREATEDUSER <> 'Admin_Transfer';
+    END IF;
+
     OPEN P_CURSOR FOR
-        SELECT V.CAPTURENO_H, V.DESCRIPTION, V.COMPNO, V.COMPNAME, V.AGGNO, V.ENTERDATE,
-               V.STATUS, V.CREATEDUSER, V.STRDATE, V.ENDDATE, V.BOOKNO_H, V.BOOKDATE, V.FLAG,
-               V.SEQ_D, V.ITEMNO, V.ITEMQTY, V.RESULT_D, V.NOTE, V.BOOKNO_D, V.CAPTURENO_D,
-               V.BARCODE, V.COST_PRICE, V.TEST_RESULT, V.RESULT_BOOKNO, V.RESULT_NOTE,
-               V.BATCH_NO_H, V.SEQ_RD, V.CAPTURE_NO_RD, V.SEQ_DTL_RD, V.BATCH_NO_D,
-               V.RECEIVED_QTY, V.START_DATE_RD, V.END_DATE_RD, V.RESULT_DATERD, V.RESULT_RD,
-               V.STORE_ID, V.CREATED_USER_RD, V.CARETED_DATE_RD, V.UPDATE_QTY_FLAG,
-               V.SEQ_CD, V.CAPTURE_NO_CD, V.SEQ_DTL_CD, V.BATCH_NO_CD, V.CHECK_QTY,
-               V.START_DATE_CD, V.END_DATE_CD, V.RESULT_DATE_CD, V.CREATED_USER_CD,
-               V.CARETED_DATE_CD, V.PROVENANCE_COUNTRY, V.CHECK_NOTES, V.AGRMNT_NO,
-               V.AGG_SBSTR, V.AGRMNT_COMP_CODE, V.AGRMNT_TYPE_CODE, V.AGRMNT_START_DATE,
-               V.AGRMNT_END_DATE, V.AGRMNT_RECIVE_TYPE, V.AGRMNT_NOTE, V.AGG_STATUS,
-               V.AGRMNT_TARGET, V.AGRMNT_PROFIT_RATIO, V.ITMES_STATUS, V.ITEM_PURCAHSE_PRICE,
-               V.ITEM_SALES_PRICE, V.COMP_NAME, V.COMP_STATUS, V.COMP_START_DATE,
-               V.BARCODE_V, V.ITEM_CODE, V.FULL_NAME, V.COST_PRICE_V, V.BRAND_NAME,
-               V.VOLUME_CAPICITY, V.VOLUME_UNIT, V.COUNTRY, V.RESULT_BOOKDATE
-        FROM COMMDIV.V_STORE_CHECK_ITEMS V
-        WHERE V.CAPTURENO_H = v_capture_no
-          AND V.ITEMNO = P_ITEM_NUM
-          -- إصلاح التكرار الكارتيزي: صف الفحص (CD) يجب أن يخص نفس صف المادة (D)
-          AND (V.SEQ_DTL_CD = V.SEQ_D OR V.SEQ_DTL_CD IS NULL)
-          -- وكذلك صف الاستلام (RD) إن وُجد
-          AND (V.SEQ_DTL_RD = V.SEQ_D OR V.SEQ_DTL_RD IS NULL);
+        WITH CD_ONE AS (
+            SELECT *
+              FROM (
+                    SELECT CD.*,
+                           ROW_NUMBER() OVER (
+                               PARTITION BY CD.CAPTURE_NO, CD.SEQ_DTL
+                               ORDER BY
+                                   CASE WHEN CD.START_DATE IS NOT NULL OR CD.END_DATE IS NOT NULL
+                                        THEN 0 ELSE 1 END,
+                                   NVL(CD.CARETED_DATE, CD.ENTER_DATE) DESC NULLS LAST,
+                                   CD.SEQ DESC
+                           ) AS RN
+                      FROM COMMDIV.STORE_CHECK_ITEMS_CHECK_DTL CD
+                   )
+             WHERE RN = 1
+        ),
+        RD_ONE AS (
+            SELECT *
+              FROM (
+                    SELECT RD.*,
+                           ROW_NUMBER() OVER (
+                               PARTITION BY RD.CAPTURE_NO, RD.SEQ_DTL
+                               ORDER BY
+                                   CASE WHEN RD.START_DATE IS NOT NULL OR RD.END_DATE IS NOT NULL
+                                        THEN 0 ELSE 1 END,
+                                   RD.CARETED_DATE DESC NULLS LAST,
+                                   RD.SEQ DESC
+                           ) AS RN
+                      FROM COMMDIV.STORE_CHECK_ITEMS_RECEIVED_DTL RD
+                   )
+             WHERE RN = 1
+        )
+        SELECT H.CAPTURENO AS CAPTURENO_H,
+               H.DESCRIPTION,
+               H.COMPNO,
+               H.COMPNAME,
+               H.AGGNO,
+               H.ENTERDATE,
+               H.STATUS,
+               H.CREATEDUSER,
+               H.STRDATE,
+               H.ENDDATE,
+               H.BOOKNO AS BOOKNO_H,
+               H.BOOKDATE,
+               H.FLAG,
+               D.SEQ AS SEQ_D,
+               D.ITEMNO,
+               D.ITEMQTY,
+               D.RESULT AS RESULT_D,
+               D.NOTE,
+               D.BOOKNO AS BOOKNO_D,
+               D.CAPTURENO AS CAPTURENO_D,
+               D.BARCODE,
+               D.COST_PRICE,
+               D.TEST_RESULT,
+               D.RESULT_BOOKNO,
+               D.RESULT_NOTE,
+               D.BATCH_NO AS BATCH_NO_H,
+               RD.SEQ AS SEQ_RD,
+               RD.CAPTURE_NO AS CAPTURE_NO_RD,
+               RD.SEQ_DTL AS SEQ_DTL_RD,
+               RD.BATCH_NO AS BATCH_NO_D,
+               RD.RECEIVED_QTY,
+               RD.START_DATE AS START_DATE_RD,
+               RD.END_DATE AS END_DATE_RD,
+               RD.RESULT_DATE AS RESULT_DATERD,
+               RD.RESULT AS RESULT_RD,
+               D.STORE_ID,
+               RD.CREATED_USER AS CREATED_USER_RD,
+               RD.CARETED_DATE AS CARETED_DATE_RD,
+               RD.UPDATE_QTY_FLAG,
+               CD.SEQ AS SEQ_CD,
+               CD.CAPTURE_NO AS CAPTURE_NO_CD,
+               CD.SEQ_DTL AS SEQ_DTL_CD,
+               CD.BATCH_NO AS BATCH_NO_CD,
+               CD.CHECK_QTY,
+               CD.START_DATE AS START_DATE_CD,
+               CD.END_DATE AS END_DATE_CD,
+               CD.RESULT_DATE AS RESULT_DATE_CD,
+               CD.CREATED_USER AS CREATED_USER_CD,
+               CD.CARETED_DATE AS CARETED_DATE_CD,
+               CD.PROVENANCE_COUNTRY,
+               CD.CHECK_NOTES,
+               V.AGRMNT_NO,
+               V.AGG_SBSTR,
+               V.AGRMNT_COMP_CODE,
+               V.AGRMNT_TYPE_CODE,
+               V.AGRMNT_START_DATE,
+               V.AGRMNT_END_DATE,
+               V.AGRMNT_RECIVE_TYPE,
+               V.AGRMNT_NOTE,
+               V.AGG_STATUS,
+               V.AGRMNT_TARGET,
+               V.AGRMNT_PROFIT_RATIO,
+               V.ITMES_STATUS,
+               V.ITEM_PURCAHSE_PRICE,
+               V.ITEM_SALES_PRICE,
+               V.COMP_NAME,
+               V.COMP_STATUS,
+               V.COMP_START_DATE,
+               V.BARCODE AS BARCODE_V,
+               V.ITEM_CODE,
+               V.FULL_NAME,
+               V.COST_PRICE AS COST_PRICE_V,
+               V.BRAND_NAME,
+               V.VOLUME_CAPICITY,
+               V.VOLUME_UNIT,
+               V.COUNTRY,
+               D.RESULT_BOOKDATE
+          FROM COMMDIV.STORE_CHECK_ITEMS_HD H
+          JOIN COMMDIV.STORE_CHECK_ITEMS_DTL D
+            ON D.CAPTURENO = H.CAPTURENO
+          LEFT JOIN RD_ONE RD
+            ON RD.CAPTURE_NO = D.CAPTURENO
+           AND RD.SEQ_DTL = D.SEQ
+          LEFT JOIN CD_ONE CD
+            ON CD.CAPTURE_NO = D.CAPTURENO
+           AND CD.SEQ_DTL = D.SEQ
+          JOIN COMMDIV.COMMDIV_VIEW V
+            ON V.ITEM_CODE = D.ITEMNO
+           AND V.AGRMNT_COMP_CODE = H.COMPNO
+         WHERE H.CAPTURENO = v_capture_no
+           AND D.ITEMNO = P_ITEM_NUM
+           AND H.CREATEDUSER <> 'Admin_Transfer'
+           AND (
+                P_DOC_NUM IS NULL
+                OR v_agg_no IS NULL
+                OR TO_CHAR(H.AGGNO) = TO_CHAR(v_agg_no)
+                OR TO_CHAR(V.AGRMNT_NO) = TO_CHAR(v_agg_no)
+           )
+         ORDER BY D.SEQ;
 END;
 /

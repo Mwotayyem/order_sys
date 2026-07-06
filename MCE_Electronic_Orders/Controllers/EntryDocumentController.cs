@@ -10,6 +10,18 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using MCE_Electronic_Orders.Models;
 using Oracle.ManagedDataAccess.Client;
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Globalization;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
+using MCE_Electronic_Orders.Models;
+using Oracle.ManagedDataAccess.Client;
 
 namespace MCE_Electronic_Orders.Controllers
 {
@@ -17,10 +29,12 @@ namespace MCE_Electronic_Orders.Controllers
     public class EntryDocumentController : Controller
     {
         private readonly string _connectionString;
+        private readonly ModelContext _context;
 
-        public EntryDocumentController(IConfiguration configuration)
+        public EntryDocumentController(IConfiguration configuration, ModelContext context)
         {
             _connectionString = configuration.GetConnectionString("DefaultConnection");
+            _context = context;
         }
 
         public IActionResult Index()
@@ -59,8 +73,10 @@ namespace MCE_Electronic_Orders.Controllers
                     using (var cmd = new OracleCommand("COMMDIV.SP_GET_REPORT_ITEMS_DOC", conn))
                     {
                         cmd.CommandType = System.Data.CommandType.StoredProcedure;
+                        cmd.BindByName = true;
                         cmd.Parameters.Add(new OracleParameter("P_ITEM_NUM", OracleDbType.Varchar2) { Value = itemNum });
                         cmd.Parameters.Add(new OracleParameter("P_CURSOR", OracleDbType.RefCursor) { Direction = System.Data.ParameterDirection.Output });
+                        cmd.Parameters.Add(new OracleParameter("P_DOC_NUM", OracleDbType.Decimal) { Value = docNum });
 
                         using var reader = await cmd.ExecuteReaderAsync();
                         while (await reader.ReadAsync())
@@ -108,6 +124,77 @@ namespace MCE_Electronic_Orders.Controllers
 
                 // إزالة التكرار من النتائج بنفس طريقة شاشة التقارير
                 header = header.GroupBy(x => new { x.Itemno, x.BatchNoH, x.CapturenoH }).Select(g => g.First()).ToList();
+
+                if (header.Any())
+                {
+                    // 2. جلب أحدث تواريخ الاتفاقيات دفعة واحدة
+                    var uniqueItemCodes = header.Select(h => h.Itemno).Where(x => !string.IsNullOrEmpty(x)).Distinct().ToList();
+                    var uniqueBarcodes = header.Select(h => h.Barcode).Where(x => !string.IsNullOrEmpty(x)).Distinct().ToList();
+
+                    var commdivData = _context.CommdivViews
+                        .Where(c => uniqueItemCodes.Contains(c.ItemCode) || uniqueBarcodes.Contains(c.Barcode))
+                        .Select(c => new CommdivView
+                        {
+                            ItemCode = c.ItemCode,
+                            Barcode = c.Barcode,
+                            AgrmntEndDate = c.AgrmntEndDate,
+                            CompName = c.CompName
+                        })
+                        .ToList();
+
+                    var latestAgreementsMap = commdivData
+                        .GroupBy(c => c.ItemCode ?? c.Barcode)
+                        .ToDictionary(
+                            g => g.Key,
+                            g => g.OrderByDescending(c => c.AgrmntEndDate).FirstOrDefault()
+                        );
+
+                    // 3. جلب تفاصيل المعاينة دفعة واحدة
+                    var seqs = header.Select(h => h.SeqD).ToList();
+                    var captureNos = header.Select(h => (long?)h.CapturenoH).Distinct().ToList();
+
+                    var checkDetails = _context.StoreCheckItemsCheckDtls
+                        .Where(d => captureNos.Contains(d.CaptureNo) && seqs.Contains(d.SeqDtl))
+                        .ToList();
+
+                    var detailsMap = checkDetails
+                        .GroupBy(d => new { d.CaptureNo, d.SeqDtl })
+                        .ToDictionary(g => g.Key, g => g.ToList());
+
+                    // 4. ربط البيانات
+                    foreach (var item in header)
+                    {
+                        string lookupKey = item.Itemno ?? item.Barcode;
+                        if (lookupKey != null && latestAgreementsMap.TryGetValue(lookupKey, out var latestAgrmnt))
+                        {
+                            // تحديث بيانات الاتفاقية مع الاحتفاظ بـ CompName القديم إذا كان فارغاً
+                            item.CommdivData = new CommdivView
+                            {
+                                ItemCode = latestAgrmnt.ItemCode,
+                                Barcode = latestAgrmnt.Barcode,
+                                AgrmntEndDate = latestAgrmnt.AgrmntEndDate,
+                                CompName = !string.IsNullOrEmpty(latestAgrmnt.CompName) ? latestAgrmnt.CompName : item.CommdivData?.CompName
+                            };
+                        }
+
+                        if (item.SeqD.HasValue)
+                        {
+                            var key = new { CaptureNo = (long?)item.CapturenoH, SeqDtl = (long?)item.SeqD.Value };
+                            if (detailsMap.TryGetValue(key, out var itemDetails))
+                            {
+                                item.CheckNotes = string.Join(", ", itemDetails.Select(d => d.CheckNotes).Where(n => !string.IsNullOrEmpty(n)));
+                                var firstDetail = itemDetails.FirstOrDefault();
+                                if (firstDetail != null)
+                                {
+                                    item.StartDateCd = firstDetail.StartDate;
+                                    item.EndDateCd = firstDetail.EndDate;
+                                    item.CaretedDateCd = firstDetail.CaretedDate;
+                                    item.CheckQty = firstDetail.CheckQty;
+                                }
+                            }
+                        }
+                    }
+                }
 
                 // تمرير مسار الرجوع لكي يرجع إلى نفس الشاشة
                 ViewBag.ReturnUrl = !string.IsNullOrEmpty(returnUrl) ? returnUrl : Url.Action("DocumentList", "EntryDocument");
@@ -951,7 +1038,7 @@ namespace MCE_Electronic_Orders.Controllers
 
                     foreach (var item in items)
                     {
-                        bool hasInspection = await HasInspection(conn, item.ItemNum);
+                        bool hasInspection = await HasInspection(conn, docNum, item.ItemNum);
                         bool hasLab = await HasLabDocument(conn, item.ItemNum);
 
                         if (hasInspection) inspectionCount++;
@@ -1001,7 +1088,7 @@ namespace MCE_Electronic_Orders.Controllers
                     // 1) نموذج المعاينة لكل المواد (نفس بيانات InspectItem)
                     foreach (var di in docItems)
                     {
-                        var inspectionRows = await GetInspectionRows(conn, di.ItemNum);
+                        var inspectionRows = await GetInspectionRows(conn, docNum, di.ItemNum);
                         model.InspectionItems.AddRange(inspectionRows);
 
                         // 2) تحديد المواد التي لها فحص مخبري (لعرض كل صورها)
@@ -1139,24 +1226,35 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         /// <summary>هل يوجد نموذج معاينة للمادة (SP_GET_REPORT_ITEMS_DOC)</summary>
-        private async Task<bool> HasInspection(OracleConnection conn, string itemNum)
+        private async Task<bool> HasInspection(OracleConnection conn, int docNum, string itemNum)
         {
-            using var cmd = new OracleCommand("COMMDIV.SP_GET_REPORT_ITEMS_DOC", conn);
-            cmd.CommandType = CommandType.StoredProcedure;
-            cmd.Parameters.Add(new OracleParameter("P_ITEM_NUM", OracleDbType.Varchar2) { Value = itemNum });
-            cmd.Parameters.Add(new OracleParameter("P_CURSOR", OracleDbType.RefCursor) { Direction = ParameterDirection.Output });
-            using var reader = await cmd.ExecuteReaderAsync();
-            return await reader.ReadAsync();
+            var rows = await GetInspectionRows(conn, docNum, itemNum);
+            return rows.Count > 0;
         }
 
         /// <summary>جلب صفوف المعاينة للمادة (نفس منطق InspectItem)</summary>
-        private async Task<List<VStoreCheckItem>> GetInspectionRows(OracleConnection conn, string itemNum)
+        private async Task<List<VStoreCheckItem>> GetInspectionRows(OracleConnection conn, int docNum, string itemNum)
+        {
+            try
+            {
+                return await GetInspectionRowsCore(conn, docNum, itemNum);
+            }
+            catch (OracleException ex) when (ex.Number == 6550 || ex.Number == 6553 || ex.Number == 6555)
+            {
+                return await GetInspectionRowsCore(conn, null, itemNum);
+            }
+        }
+
+        private async Task<List<VStoreCheckItem>> GetInspectionRowsCore(OracleConnection conn, int? docNum, string itemNum)
         {
             var rows = new List<VStoreCheckItem>();
             using var cmd = new OracleCommand("COMMDIV.SP_GET_REPORT_ITEMS_DOC", conn);
             cmd.CommandType = CommandType.StoredProcedure;
+            cmd.BindByName = true;
             cmd.Parameters.Add(new OracleParameter("P_ITEM_NUM", OracleDbType.Varchar2) { Value = itemNum });
             cmd.Parameters.Add(new OracleParameter("P_CURSOR", OracleDbType.RefCursor) { Direction = ParameterDirection.Output });
+            if (docNum.HasValue)
+                cmd.Parameters.Add(new OracleParameter("P_DOC_NUM", OracleDbType.Decimal) { Value = docNum.Value });
 
             using var reader = await cmd.ExecuteReaderAsync();
             while (await reader.ReadAsync())
