@@ -53,18 +53,20 @@
                     const items = res.items;
 
                     let compName = header.compName || '';
-                    let companyCode = '';
+                    // رمز الشركة من البروسيجر (DOC_SUPPLIER_NUM) مباشرة؛ وإلا نستخرجه من الاسم إن كان بين قوسين
+                    let companyCode = header.compCode || '';
                     let companyName = compName;
                     const match = compName.match(/^\((.*?)\)\s*(.*)$/);
                     if(match) {
-                        companyCode = match[1];
+                        if (!companyCode) companyCode = match[1];
                         companyName = match[2];
                     }
 
                     const invDate = header.docDate || '-';
                     const billNum = header.billNum || '-';
                     const storeNum = header.storeNum || '-';
-                    let agrmntNo = header.agrmntEndDate ? header.agrmntEndDate : '-';
+                    // رقم الاتفاقية = GUR_NUM (اتفاقية المعاينة H.AGGNO من البروسيجر) لا تاريخ الانتهاء
+                    let agrmntNo = header.gurNum ? header.gurNum : '-';
                     // علم العقبة: 1 خاص للعقبة، غير ذلك عادي
                     const isAqaba = String(header.isAqaba || '0') === '1';
                     const aqabaLabel = isAqaba ? 'خاص للعقبة' : 'عادي';

@@ -194,6 +194,7 @@ BEGIN
             ED.FLAG2 AS STORE_NUM,
             NVL(ED.IS_AQABA, 0) AS IS_AQABA,   -- علم العقبة: 1 خاص للعقبة، 0 عادي
             CO.COMP_NAME,
+            ED.DOC_SUPPLIER_NUM AS COMP_CODE,  -- رمز الشركة الموردة
             AG.AGRMNT_END_DATE,
             DI.ITEM_NUM,
             IT.SHORT_NAME       AS ITEM_NAME,

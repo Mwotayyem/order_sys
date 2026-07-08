@@ -1506,6 +1506,7 @@ namespace MCE_Electronic_Orders.Controllers
                             serDate = reader["تاريخ الصرف للتوريد المباشر"]?.ToString() ?? "",
                             note = reader["NOTE"]?.ToString() ?? "",
                             compName = reader["COMP_NAME"]?.ToString() ?? "",
+                            compCode = reader["COMP_CODE"]?.ToString() ?? "",
                             agrmntEndDate = reader["AGRMNT_END_DATE"] is DBNull ? ""
                                             : Convert.ToDateTime(reader["AGRMNT_END_DATE"]).ToString("yyyy-MM-dd"),
                             isAqaba = reader["IS_AQABA"]?.ToString() ?? "0"

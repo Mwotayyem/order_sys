@@ -728,7 +728,9 @@
                             if (res.success) {
                                 alert(res.message);
                                 if (printAfterSave) {
-                                    u1Print(res.docNum);
+                                    // فتح نفس تقرير PrintEntryDocument (البروسيجر GET_COMMITTEE_REPORT)
+                                    // لتوحيد التقرير مع شاشة الاعتماد وإظهار الضريبة/سعر الشراء
+                                    window.open('/EntryDocument/PrintEntryDocument?docNum=' + res.docNum, '_blank');
                                 }
                                 
                                 // إعادة تعيين الشاشة بعد الحفظ بنجاح
