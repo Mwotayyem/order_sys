@@ -17,6 +17,8 @@ using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Threading.Tasks;
+using System.IO;
+
 
 
 namespace MCE_Electronic_Orders.Controllers
@@ -513,6 +515,212 @@ namespace MCE_Electronic_Orders.Controllers
 
         //    return results;
         //}
+        //**************************************Export***************************************
+
+        [HttpGet]
+        [Authorize(Roles = "comrades_inquiry,admin")]
+        public IActionResult PosDiscountNet()
+        {
+            return View(new List<PosDiscountNetResult>());
+        }
+
+        [HttpPost]
+        [Authorize(Roles = "com-inarms_inquiry,admin")]
+        public async Task<IActionResult> PosDiscountNet(DateTime? fromDate, DateTime? toDate, string exportType)
+        {
+            var results = new List<PosDiscountNetResult>();
+
+            if (!fromDate.HasValue || !toDate.HasValue)
+            {
+                ViewBag.Error = "يرجى تحديد تاريخ من وتاريخ إلى";
+                return View(results);
+            }
+
+            try
+            {
+                using (var connection = new OracleConnection(_connectionString))
+                {
+                    await connection.OpenAsync();
+
+                    using (var command = connection.CreateCommand())
+                    {
+                        command.CommandType = CommandType.StoredProcedure;
+                        command.CommandText = "COMMDIV.GET_POS_DISCOUNT_NET";
+
+                        command.Parameters.Add(new OracleParameter("P_FROMDATE", OracleDbType.Date) { Value = fromDate.Value.Date });
+                        command.Parameters.Add(new OracleParameter("P_TODATE", OracleDbType.Date) { Value = toDate.Value.Date });
+
+                        var resultParam = new OracleParameter("P_RESULT", OracleDbType.RefCursor)
+                        {
+                            Direction = ParameterDirection.Output
+                        };
+                        command.Parameters.Add(resultParam);
+
+                        await command.ExecuteNonQueryAsync();
+
+                        using (var reader = ((OracleRefCursor)resultParam.Value).GetDataReader())
+                        {
+                            while (await reader.ReadAsync())
+                            {
+                                results.Add(new PosDiscountNetResult
+                                {
+                                    CurYear = reader["CURYEAR"] != DBNull.Value ? Convert.ToInt32(reader["CURYEAR"]) : 0,
+                                    BranchName = reader["BRANCHNAME"]?.ToString() ?? "",
+                                    BranchNo = reader["BRANCHNO"] != DBNull.Value ? Convert.ToInt32(reader["BRANCHNO"]) : 0,
+                                    NetValue = reader["NET_VALUE"] != DBNull.Value ? Convert.ToDecimal(reader["NET_VALUE"]) : 0
+                                });
+                            }
+                        }
+                    }
+                }
+
+                if (exportType == "pdf")
+                {
+                    return GeneratePosDiscountNetPdf(results, fromDate.Value, toDate.Value);
+                }
+
+                ViewBag.FromDate = fromDate.Value.ToString("yyyy-MM-dd");
+                ViewBag.ToDate = toDate.Value.ToString("yyyy-MM-dd");
+                return View(results);
+            }
+            catch (Exception ex)
+            {
+                ViewBag.Error = "حدث خطأ أثناء جلب البيانات: " + ex.Message;
+                if (fromDate.HasValue) ViewBag.FromDate = fromDate.Value.ToString("yyyy-MM-dd");
+                if (toDate.HasValue) ViewBag.ToDate = toDate.Value.ToString("yyyy-MM-dd");
+                return View(results);
+            }
+        }
+
+        private IActionResult GeneratePosDiscountNetPdf(List<PosDiscountNetResult> data, DateTime fromDate, DateTime toDate)
+        {
+            using (var ms = new System.IO.MemoryStream())
+            {
+                var document = new iTextSharp.text.Document(iTextSharp.text.PageSize.A4, 15f, 15f, 20f, 20f);
+                var writer = iTextSharp.text.pdf.PdfWriter.GetInstance(document, ms);
+
+                document.Open();
+
+                string fontPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "arial.ttf");
+                iTextSharp.text.pdf.BaseFont bf;
+                if (System.IO.File.Exists(fontPath))
+                {
+                    bf = iTextSharp.text.pdf.BaseFont.CreateFont(fontPath, iTextSharp.text.pdf.BaseFont.IDENTITY_H, iTextSharp.text.pdf.BaseFont.EMBEDDED);
+                }
+                else
+                {
+                    bf = iTextSharp.text.pdf.BaseFont.CreateFont("Helvetica", iTextSharp.text.pdf.BaseFont.CP1252, iTextSharp.text.pdf.BaseFont.NOT_EMBEDDED);
+                }
+
+                var titleFont = new iTextSharp.text.Font(bf, 14, iTextSharp.text.Font.BOLD);
+                var headerFont = new iTextSharp.text.Font(bf, 10, iTextSharp.text.Font.BOLD);
+                var cellFont = new iTextSharp.text.Font(bf, 9, iTextSharp.text.Font.NORMAL);
+
+                var titleParagraph = new iTextSharp.text.Paragraph("استعلام خصومات رفاق السلاح", titleFont)
+                {
+                    Alignment = iTextSharp.text.Element.ALIGN_CENTER,
+                    SpacingAfter = 10f
+                };
+                document.Add(titleParagraph);
+
+                var dateRangeParagraph = new iTextSharp.text.Paragraph($"الفترة من: {fromDate:dd/MM/yyyy} إلى: {toDate:dd/MM/yyyy}", cellFont)
+                {
+                    Alignment = iTextSharp.text.Element.ALIGN_CENTER,
+                    SpacingAfter = 20f
+                };
+                document.Add(dateRangeParagraph);
+
+                float[] widths = new float[] { 2f, 2f, 5f, 3f };
+                var table = new iTextSharp.text.pdf.PdfPTable(widths)
+                {
+                    WidthPercentage = 100,
+                    RunDirection = iTextSharp.text.pdf.PdfWriter.RUN_DIRECTION_RTL
+                };
+
+                string[] headers = new string[] { "السنة المالية", "رقم السوق", "اسم السوق", "صافي القيمة" };
+                foreach (var header in headers)
+                {
+                    var cell = new iTextSharp.text.pdf.PdfPCell(new iTextSharp.text.Phrase(header, headerFont))
+                    {
+                        BackgroundColor = new iTextSharp.text.BaseColor(240, 240, 240),
+                        HorizontalAlignment = iTextSharp.text.Element.ALIGN_CENTER,
+                        VerticalAlignment = iTextSharp.text.Element.ALIGN_MIDDLE,
+                        Padding = 6f
+                    };
+                    table.AddCell(cell);
+                }
+
+                decimal totalNetValue = 0;
+                foreach (var row in data)
+                {
+                    table.AddCell(new iTextSharp.text.pdf.PdfPCell(new iTextSharp.text.Phrase(row.CurYear.ToString(), cellFont))
+                    {
+                        HorizontalAlignment = iTextSharp.text.Element.ALIGN_CENTER,
+                        VerticalAlignment = iTextSharp.text.Element.ALIGN_MIDDLE,
+                        Padding = 5f
+                    });
+
+                    table.AddCell(new iTextSharp.text.pdf.PdfPCell(new iTextSharp.text.Phrase(row.BranchNo.ToString(), cellFont))
+                    {
+                        HorizontalAlignment = iTextSharp.text.Element.ALIGN_CENTER,
+                        VerticalAlignment = iTextSharp.text.Element.ALIGN_MIDDLE,
+                        Padding = 5f
+                    });
+
+                    table.AddCell(new iTextSharp.text.pdf.PdfPCell(new iTextSharp.text.Phrase(row.BranchName, cellFont))
+                    {
+                        HorizontalAlignment = iTextSharp.text.Element.ALIGN_RIGHT,
+                        VerticalAlignment = iTextSharp.text.Element.ALIGN_MIDDLE,
+                        Padding = 5f
+                    });
+
+                    table.AddCell(new iTextSharp.text.pdf.PdfPCell(new iTextSharp.text.Phrase(row.NetValue.ToString("N2"), cellFont))
+                    {
+                        HorizontalAlignment = iTextSharp.text.Element.ALIGN_CENTER,
+                        VerticalAlignment = iTextSharp.text.Element.ALIGN_MIDDLE,
+                        Padding = 5f
+                    });
+
+                    totalNetValue += row.NetValue;
+                }
+
+                var totalLabelCell = new iTextSharp.text.pdf.PdfPCell(new iTextSharp.text.Phrase("المجموع الكلي", headerFont))
+                {
+                    Colspan = 3,
+                    HorizontalAlignment = iTextSharp.text.Element.ALIGN_LEFT,
+                    VerticalAlignment = iTextSharp.text.Element.ALIGN_MIDDLE,
+                    BackgroundColor = new iTextSharp.text.BaseColor(230, 245, 230),
+                    Padding = 6f
+                };
+                table.AddCell(totalLabelCell);
+
+                var totalValueCell = new iTextSharp.text.pdf.PdfPCell(new iTextSharp.text.Phrase(totalNetValue.ToString("N2"), headerFont))
+                {
+                    HorizontalAlignment = iTextSharp.text.Element.ALIGN_CENTER,
+                    VerticalAlignment = iTextSharp.text.Element.ALIGN_MIDDLE,
+                    BackgroundColor = new iTextSharp.text.BaseColor(230, 245, 230),
+                    Padding = 6f
+                };
+                table.AddCell(totalValueCell);
+
+                document.Add(table);
+                document.Close();
+
+                byte[] fileBytes = ms.ToArray();
+                string filename = "استعلام_خصومات_رفقاء_السلاح_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".pdf";
+
+                return File(fileBytes, "application/pdf", filename);
+            }
+        }
+
+        public class PosDiscountNetResult
+        {
+            public int CurYear { get; set; }
+            public string BranchName { get; set; }
+            public int BranchNo { get; set; }
+            public decimal NetValue { get; set; }
+        }
+
         // GET: Meps
         [Authorize(Roles = "comrades_inquiry,admin")]
         public async Task<IActionResult> Index()
