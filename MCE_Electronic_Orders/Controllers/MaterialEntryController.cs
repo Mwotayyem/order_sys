@@ -344,7 +344,14 @@ namespace MCE_Electronic_Orders.Controllers
                     using var updateCmd = new OracleCommand("UPDATE COMMDIV.ITEMS SET IMG = :img WHERE ITEM_CODE = :itemCode", con);
                     updateCmd.Parameters.Add("img", OracleDbType.Blob).Value = imageBytes;
                     updateCmd.Parameters.Add("itemCode", OracleDbType.Varchar2).Value = vm.ItemCode;
-                    await updateCmd.ExecuteNonQueryAsync();
+                    var updatedImages = await updateCmd.ExecuteNonQueryAsync();
+                    if (updatedImages == 0)
+                    {
+                        throw new InvalidOperationException($"تم حفظ بيانات المادة رقم {vm.ItemCode}، لكن لم يتم تحديث الصورة. لم يتم العثور على صف مطابق في COMMDIV.ITEMS.");
+                    }
+
+                    using var commitCmd = new OracleCommand("COMMIT", con);
+                    await commitCmd.ExecuteNonQueryAsync();
                 }
 
                 vm.Message = vm.IsEditMode

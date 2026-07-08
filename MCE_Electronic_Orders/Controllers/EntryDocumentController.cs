@@ -125,76 +125,11 @@ namespace MCE_Electronic_Orders.Controllers
                 // إزالة التكرار من النتائج بنفس طريقة شاشة التقارير
                 header = header.GroupBy(x => new { x.Itemno, x.BatchNoH, x.CapturenoH }).Select(g => g.First()).ToList();
 
-                if (header.Any())
-                {
-                    // 2. جلب أحدث تواريخ الاتفاقيات دفعة واحدة
-                    var uniqueItemCodes = header.Select(h => h.Itemno).Where(x => !string.IsNullOrEmpty(x)).Distinct().ToList();
-                    var uniqueBarcodes = header.Select(h => h.Barcode).Where(x => !string.IsNullOrEmpty(x)).Distinct().ToList();
-
-                    var commdivData = _context.CommdivViews
-                        .Where(c => uniqueItemCodes.Contains(c.ItemCode) || uniqueBarcodes.Contains(c.Barcode))
-                        .Select(c => new CommdivView
-                        {
-                            ItemCode = c.ItemCode,
-                            Barcode = c.Barcode,
-                            AgrmntEndDate = c.AgrmntEndDate,
-                            CompName = c.CompName
-                        })
-                        .ToList();
-
-                    var latestAgreementsMap = commdivData
-                        .GroupBy(c => c.ItemCode ?? c.Barcode)
-                        .ToDictionary(
-                            g => g.Key,
-                            g => g.OrderByDescending(c => c.AgrmntEndDate).FirstOrDefault()
-                        );
-
-                    // 3. جلب تفاصيل المعاينة دفعة واحدة
-                    var seqs = header.Select(h => h.SeqD).ToList();
-                    var captureNos = header.Select(h => (long?)h.CapturenoH).Distinct().ToList();
-
-                    var checkDetails = _context.StoreCheckItemsCheckDtls
-                        .Where(d => captureNos.Contains(d.CaptureNo) && seqs.Contains(d.SeqDtl))
-                        .ToList();
-
-                    var detailsMap = checkDetails
-                        .GroupBy(d => new { d.CaptureNo, d.SeqDtl })
-                        .ToDictionary(g => g.Key, g => g.ToList());
-
-                    // 4. ربط البيانات
-                    foreach (var item in header)
-                    {
-                        string lookupKey = item.Itemno ?? item.Barcode;
-                        if (lookupKey != null && latestAgreementsMap.TryGetValue(lookupKey, out var latestAgrmnt))
-                        {
-                            // تحديث بيانات الاتفاقية مع الاحتفاظ بـ CompName القديم إذا كان فارغاً
-                            item.CommdivData = new CommdivView
-                            {
-                                ItemCode = latestAgrmnt.ItemCode,
-                                Barcode = latestAgrmnt.Barcode,
-                                AgrmntEndDate = latestAgrmnt.AgrmntEndDate,
-                                CompName = !string.IsNullOrEmpty(latestAgrmnt.CompName) ? latestAgrmnt.CompName : item.CommdivData?.CompName
-                            };
-                        }
-
-                        if (item.SeqD.HasValue)
-                        {
-                            var key = new { CaptureNo = (long?)item.CapturenoH, SeqDtl = (long?)item.SeqD.Value };
-                            if (detailsMap.TryGetValue(key, out var itemDetails))
-                            {
-                                item.CheckNotes = string.Join(", ", itemDetails.Select(d => d.CheckNotes).Where(n => !string.IsNullOrEmpty(n)));
-                                var firstDetail = itemDetails.FirstOrDefault();
-                                if (firstDetail != null)
-                                {
-                                    item.StartDateCd = firstDetail.StartDate;
-                                    item.EndDateCd = firstDetail.EndDate;
-                                    item.CaretedDateCd = firstDetail.CaretedDate;
-                                    item.CheckQty = firstDetail.CheckQty;
-                                }
-                            }
-                        }
-                    }
-                }
+                // ملاحظة: كل بيانات الاتفاقية (AGRMNT_END_DATE, COMP_NAME) وتفاصيل الفحص
+                // (START_DATE_CD, END_DATE_CD, CHECK_QTY, CHECK_NOTES) يملؤها البروسيجر
+                // COMMDIV.SP_GET_REPORT_ITEMS_DOC مباشرة أعلاه — فلا حاجة لأي LINQ إضافي.
+                // (كان LINQ على CommdivViews يختار أحدث اتفاقية من الفيو فيعطي رقم اتفاقية
+                //  قد يخالف اتفاقية المعاينة الحقيقية H.AGGNO؛ البروسيجر يعطيها صحيحة.)
 
                 // تمرير مسار الرجوع لكي يرجع إلى نفس الشاشة
                 ViewBag.ReturnUrl = !string.IsNullOrEmpty(returnUrl) ? returnUrl : Url.Action("DocumentList", "EntryDocument");
@@ -1098,7 +1033,13 @@ namespace MCE_Electronic_Orders.Controllers
                     foreach (var di in docItems)
                     {
                         var inspectionRows = await GetInspectionRows(conn, docNum, di.ItemNum);
-                        model.InspectionItems.AddRange(inspectionRows);
+
+                        // ✅ نضيف فقط المواد التي لها تواريخ إنتاج وانتهاء فعلية
+                        //    المواد التي ليس لها معاينة مكتملة لا تُدرج في نموذج الطباعة
+                        var rowsWithDates = inspectionRows
+                            .Where(r => r.StartDateCd.HasValue && r.EndDateCd.HasValue)
+                            .ToList();
+                        model.InspectionItems.AddRange(rowsWithDates);
 
                         // 2) تحديد المواد التي لها فحص مخبري (لعرض كل صورها)
                         var labUrls = await GetLabImageUrlsForItem(conn, di.ItemNum);
@@ -1566,7 +1507,8 @@ namespace MCE_Electronic_Orders.Controllers
                             note = reader["NOTE"]?.ToString() ?? "",
                             compName = reader["COMP_NAME"]?.ToString() ?? "",
                             agrmntEndDate = reader["AGRMNT_END_DATE"] is DBNull ? ""
-                                            : Convert.ToDateTime(reader["AGRMNT_END_DATE"]).ToString("yyyy-MM-dd")
+                                            : Convert.ToDateTime(reader["AGRMNT_END_DATE"]).ToString("yyyy-MM-dd"),
+                            isAqaba = reader["IS_AQABA"]?.ToString() ?? "0"
                         };
                         isFirst = false;
                     }
@@ -1594,7 +1536,12 @@ namespace MCE_Electronic_Orders.Controllers
                         provenanceCountry = reader["PROVENANCE_COUNTRY"]?.ToString() ?? "",
                         checkNotes = reader["CHECK_NOTES"]?.ToString() ?? "",
                         testResult = reader["TEST_RESULT"]?.ToString() ?? "",
-                        testResultStatus = reader["RESULT"]?.ToString() ?? ""
+                        testResultStatus = reader["RESULT"]?.ToString() ?? "",
+                        itemSaleTax = reader["ITEM_SALE_TAX"]?.ToString() ?? "0",
+                        taxAmount = reader["TAX_AMOUNT"]?.ToString() ?? "0",
+                        netAfterTax = reader["NET_AFTER_TAX"]?.ToString() ?? "0",
+                        purchasePrice = reader["PURCHASE_PRICE"]?.ToString() ?? "0",
+                        totalPurchase = reader["TOTAL_PURCHASE"]?.ToString() ?? "0"
                     });
                 }
                 return Json(new { success = true, header, items });

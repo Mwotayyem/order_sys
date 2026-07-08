@@ -168,6 +168,11 @@ END;
 -- ============================================================
 -- بيانات ضبط لجنة الاستلام الكاملة لمستند واحد
 -- ============================================================
+-- ⚠️ متطلّب صلاحية (نفّذه بمستخدم commdiv مرة واحدة قبل هذا البروسيجر):
+--   البروسيجر definer-rights بمالك ARMYINV، وأُضيف له STORE_CHECK_ITEMS_HD
+--   لجلب اتفاقية المعاينة AGGNO — لذا يحتاج ARMYINV صلاحية SELECT عليه:
+--     GRANT SELECT ON COMMDIV.STORE_CHECK_ITEMS_HD TO ARMYINV;
+-- ============================================================
 CREATE OR REPLACE PROCEDURE ARMYINV.GET_COMMITTEE_REPORT (
     p_doc_num IN NUMBER,
     p_result  OUT SYS_REFCURSOR
@@ -177,13 +182,17 @@ BEGIN
     OPEN p_result FOR
      SELECT
             ED.DOC_NUM,
-            ED.GUR_NUM,
+            -- رقم الاتفاقية = اتفاقية المعاينة (STORE_CHECK_ITEMS_HD.AGGNO) لا GUR_NUM للوثيقة
+            -- ليتطابق مع نموذج المعاينة SP_GET_REPORT_ITEMS_DOC (قرار المستخدم 2026-07-08).
+            -- بديل: عند غياب معاينة للمادة نُبقي GUR_NUM حتى لا يظهر فارغاً.
+            NVL(TO_CHAR(H.AGGNO), TO_CHAR(ED.GUR_NUM)) AS GUR_NUM,
             ED.BILL_NUM,
             ED.DOC_DATE,
             ED.SER AS "تاريخ الصرف للتوريد المباشر",
             ED.SARF_DATE,
             ED.NOTE,
             ED.FLAG2 AS STORE_NUM,
+            NVL(ED.IS_AQABA, 0) AS IS_AQABA,   -- علم العقبة: 1 خاص للعقبة، 0 عادي
             CO.COMP_NAME,
             AG.AGRMNT_END_DATE,
             DI.ITEM_NUM,
@@ -191,6 +200,21 @@ BEGIN
             CC.C_DESC           AS COUNTRY_NAME,
             DI.QUNT,
             DI.PRICE,
+            -- سعر الشراء الإفرادي من اتفاقية المعاينة (AGREEMENT_ITEMS) + إجماليه
+            NVL(AGI.ITEM_PURCAHSE_PRICE, 0)             AS PURCHASE_PRICE,
+            ROUND(DI.QUNT * NVL(AGI.ITEM_PURCAHSE_PRICE, 0), 3) AS TOTAL_PURCHASE,
+            -- نسبة الضريبة للمادة (كنسبة، مثل 16) من ITEM_PRICE حسب علم العقبة IS_AQABA
+            -- (عقبة IS_AQABA=1 → ITEM_PRICE_TYPE=8 ، عادي → <>8) — نفس منطق GET_HIST_TRAN_SUMMARY1
+            NVL(IP.ITEM_SALE_TAX, 0)                    AS ITEM_SALE_TAX,
+            -- قيمة الضريبة المحسوبة لكل مادة (السعر شامل الضريبة): (NET/(1+rate))*rate
+            ROUND(
+                ( (DI.QUNT * DI.PRICE) / (1 + NVL(IP.ITEM_SALE_TAX,0)/100) )
+                * (NVL(IP.ITEM_SALE_TAX,0)/100)
+            , 3)                                        AS TAX_AMOUNT,
+            -- الصافي لكل مادة (بعد استخراج الضريبة): NET/(1+rate)
+            ROUND(
+                (DI.QUNT * DI.PRICE) / (1 + NVL(IP.ITEM_SALE_TAX,0)/100)
+            , 3)                                        AS NET_AFTER_TAX,
             DTL.BATCH_NO,
             CHK.START_DATE,
             CHK.END_DATE,
@@ -206,14 +230,17 @@ BEGIN
         FROM ARMYINV.ENTRY_DOCUMENT ED
         JOIN COMMDIV.COMPANIES CO
             ON CO.COMP_CODE = ED.DOC_SUPPLIER_NUM
-        LEFT JOIN COMMDIV.AGREEMENTS AG
-            ON TO_CHAR(AG.AGRMNT_NO) = TO_CHAR(ED.GUR_NUM)
         JOIN ARMYINV.DOC_ITEMS DI
             ON DI.DOC_NUM1 = ED.DOC_NUM
         LEFT JOIN COMMDIV.ITEMS IT
             ON IT.ITEM_CODE = TO_CHAR(DI.ITEM_NUM)
-        LEFT JOIN COMMDIV.ITEM_COUNTRY_CODES CC  
+        LEFT JOIN COMMDIV.ITEM_COUNTRY_CODES CC
             ON TO_CHAR(CC.C_CODE) = IT.COUNTRY_CODE
+        -- سعر المادة لجلب نسبة الضريبة؛ نوع السعر حسب علم العقبة للوثيقة
+        LEFT JOIN COMMDIV.ITEM_PRICE IP
+            ON IP.ITEM_CODE = IT.ITEM_CODE
+           AND ( (NVL(ED.IS_AQABA,0) = 1 AND IP.ITEM_PRICE_TYPE = 8)
+              OR (NVL(ED.IS_AQABA,0) = 0 AND IP.ITEM_PRICE_TYPE <> 8) )
          JOIN COMMDIV.STORE_CHECK_ITEMS_DTL DTL
             ON DTL.ITEMNO = TO_CHAR(DI.ITEM_NUM)
             AND DTL.SEQ = (
@@ -221,6 +248,16 @@ BEGIN
                 FROM COMMDIV.STORE_CHECK_ITEMS_DTL SEQ2
                 WHERE SEQ2.ITEMNO = TO_CHAR(DI.ITEM_NUM)
             )
+        -- رأس المعاينة لجلب اتفاقيتها الصحيحة AGGNO
+        LEFT JOIN COMMDIV.STORE_CHECK_ITEMS_HD H
+            ON H.CAPTURENO = DTL.CAPTURENO
+        -- الاتفاقية تُربط على اتفاقية المعاينة H.AGGNO (لا GUR_NUM)
+        LEFT JOIN COMMDIV.AGREEMENTS AG
+            ON TO_CHAR(AG.AGRMNT_NO) = TO_CHAR(H.AGGNO)
+        -- سعر الشراء الإفرادي من بند الاتفاقية (اتفاقية المعاينة + المادة)
+        LEFT JOIN COMMDIV.AGREEMENT_ITEMS AGI
+            ON TO_CHAR(AGI.AGRMNT_NO) = TO_CHAR(H.AGGNO)
+           AND AGI.ITEM_CODE = TO_CHAR(DI.ITEM_NUM)
         LEFT JOIN COMMDIV.STORE_CHECK_ITEMS_CHECK_DTL CHK
             ON CHK.SEQ_DTL = DTL.SEQ
             AND CHK.CAPTURE_NO = DTL.CAPTURENO

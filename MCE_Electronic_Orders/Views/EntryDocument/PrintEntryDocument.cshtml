@@ -65,6 +65,9 @@
                     const billNum = header.billNum || '-';
                     const storeNum = header.storeNum || '-';
                     let agrmntNo = header.agrmntEndDate ? header.agrmntEndDate : '-';
+                    // علم العقبة: 1 خاص للعقبة، غير ذلك عادي
+                    const isAqaba = String(header.isAqaba || '0') === '1';
+                    const aqabaLabel = isAqaba ? 'خاص للعقبة' : 'عادي';
 
                     const julianDate  = Math.floor(new Date().getTime() / 86400000) + 2440588;
                     const currentYear = new Date().getFullYear();
@@ -73,22 +76,26 @@
                     const dateStr = now.toLocaleDateString('en-GB');
                     const userName = '@(User.Identity?.Name ?? "المستخدم")';
 
-                    let totalNet = 0, totalNetAfterTax = 0, totalTax = 0;
+                    let totalNet = 0, totalNetAfterTax = 0, totalTax = 0, totalPurchase = 0;
 
                     const fmt  = (v, d) => parseFloat(v || 0).toFixed(d !== undefined ? d : 3);
                     const fmtN = (v)    => parseFloat(v || 0).toFixed(0);
 
                     let rowsHtml = '';
                     items.forEach(function(row) {
-                        const qty    = parseFloat(row.qunt || 0);
-                        const price  = parseFloat(row.price || 0);
-                        const net    = qty * price;
-                        const netAt  = net;
-                        const tax    = 0;
+                        const qty       = parseFloat(row.qunt || 0);
+                        const price     = parseFloat(row.price || 0);
+                        const net       = qty * price;
+                        const purPrice  = parseFloat(row.purchasePrice || 0);  // سعر الشراء الافرادي
+                        const totalPur  = parseFloat(row.totalPurchase || 0);  // اجمالي سعر الشراء
+                        const taxRate   = parseFloat(row.itemSaleTax || 0);    // النسبة % (مثل 16)
+                        const tax       = parseFloat(row.taxAmount || 0);      // قيمة الضريبة المحسوبة
+                        const netAt     = parseFloat(row.netAfterTax || 0);    // الصافي بعد استخراج الضريبة
 
                         totalNet         += net;
                         totalNetAfterTax += netAt;
                         totalTax         += tax;
+                        totalPurchase    += totalPur;
 
                         rowsHtml += '<tr style="font-size:12px;">'
                             + '<td style="border:1px solid #000;padding:4px 6px;text-align:center;">' + (row.itemNum || '-') + '</td>'
@@ -96,8 +103,11 @@
                             + '<td style="border:1px solid #000;padding:4px 6px;text-align:center;">' + (row.countryName ||'-') + '</td>'
                             + '<td style="border:1px solid #000;padding:4px 6px;text-align:center;">' + fmtN(qty)             + '</td>'
                             + '<td style="border:1px solid #000;padding:4px 6px;text-align:center;">' + fmt(price)            + '</td>'
-                            + '<td style="border:1px solid #000;padding:4px 6px;text-align:center;">0.000</td>'
-                            + '<td style="border:1px solid #000;padding:4px 6px;text-align:center;">0.000</td>'
+                            + '<td style="border:1px solid #000;padding:4px 6px;text-align:center;">' + fmt(purPrice)         + '</td>'
+                            + '<td style="border:1px solid #000;padding:4px 6px;text-align:center;">' + fmt(totalPur)         + '</td>'
+                            + '<td style="border:1px solid #000;padding:4px 6px;text-align:center;">' + fmt(taxRate, 0) + '%</td>'
+                            + '<td style="border:1px solid #000;padding:4px 6px;text-align:center;">' + fmt(tax)              + '</td>'
+                            + '<td style="border:1px solid #000;padding:4px 6px;text-align:center;">' + fmt(netAt)            + '</td>'
                             + '<td style="border:1px solid #000;padding:4px 6px;text-align:center;">' + fmt(net)              + '</td>'
                             + '</tr>';
                     });
@@ -127,7 +137,8 @@
                         +   '</td>'
                         +   '<td style="width:25%;vertical-align:top;text-align:left;border:none;">'
                         +     '<div style="font-size:12px;margin-bottom:2px;">' + timeStr + ' ' + dateStr + '</div>'
-                        +     '<div style="font-size:11px;color:#444;margin-bottom:6px;font-weight:bold;">طبع بواسطة: ' + userName + '</div>'
+                        +     '<div style="font-size:11px;color:#444;margin-bottom:2px;font-weight:bold;">طبع بواسطة: ' + userName + '</div>'
+                        +     '<div style="font-size:12px;margin-bottom:6px;font-weight:bold;color:' + (isAqaba ? '#c00' : '#060') + ';border:1px solid ' + (isAqaba ? '#c00' : '#060') + ';border-radius:4px;padding:1px 6px;display:inline-block;">' + aqabaLabel + '</div>'
                         +     '<span style="font-weight:bold;margin-right:4px;">' + companyCode + '</span>'
                         +   '</td>'
                         +   '</tr>'
@@ -154,6 +165,9 @@
                         +     '<th style="border:1px solid #000;padding:5px;">سعر البيع<br>الافرادي</th>'
                         +     '<th style="border:1px solid #000;padding:5px;">سعر الشراء<br>الافرادي</th>'
                         +     '<th style="border:1px solid #000;padding:5px;">اجمالي<br>سعر الشراء</th>'
+                        +     '<th style="border:1px solid #000;padding:5px;">نسبة<br>الضريبة %</th>'
+                        +     '<th style="border:1px solid #000;padding:5px;">قيمة<br>الضريبة</th>'
+                        +     '<th style="border:1px solid #000;padding:5px;">الصافي</th>'
                         +     '<th style="border:1px solid #000;padding:5px;">اجمالي<br>سعر البيع</th>'
                         +   '</tr>'
                         +   '</thead>'
@@ -165,7 +179,7 @@
                         +   '<tr style="font-weight:bold;font-size:12px;">'
                         +   '<td style="border:1px solid #000;padding:5px;width:35%;text-align:right;">المجموع كتابة: ........................................</td>'
                         +   '<td style="border:1px solid #000;padding:5px;width:15%;text-align:center;">اجمالي سعر الشراء</td>'
-                        +   '<td style="border:1px solid #000;padding:5px;width:10%;text-align:center;">00000.000</td>'
+                        +   '<td style="border:1px solid #000;padding:5px;width:10%;text-align:center;">' + fmt(totalPurchase) + '</td>'
                         +   '<td style="border:1px solid #000;padding:5px;width:10%;text-align:center;">الضريبة</td>'
                         +   '<td style="border:1px solid #000;padding:5px;width:10%;text-align:center;">' + fmt(totalTax) + '</td>'
                         +   '<td style="border:1px solid #000;padding:5px;width:8%;text-align:center;">اجمالي</td>'
