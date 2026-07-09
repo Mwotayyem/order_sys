@@ -1,7 +1,8 @@
-@model IEnumerable<MCE_Electronic_Orders.Controllers.OnlineSalesController.OnlineSalesResult>
+@model IEnumerable<MCE_Electronic_Orders.Controllers.OnlineSalesController.OnlineSalesSummary>
 @{
     ViewData["Title"] = "مبيعات أون لاين";
-    int seq = 1;
+    var markets = ViewBag.Markets as List<MCE_Electronic_Orders.Controllers.OnlineSalesController.MarketItem> ?? new List<MCE_Electronic_Orders.Controllers.OnlineSalesController.MarketItem>();
+    var selectedMarkets = ViewBag.SelectedMarkets as List<int> ?? new List<int>();
 }
 
 <!DOCTYPE html>
@@ -11,45 +12,50 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"]</title>
 
-    <!-- CSS Libraries -->
     <link href="~/css/bootstrap.min.css" rel="stylesheet" />
     <link href="~/files/assets/icon/font-awesome/css/font-awesome.min.css" rel="stylesheet" />
+    <link href="~/css/flatpickr.min.css" rel="stylesheet" />
+
+    <link href="~/css/material_blue.css" rel="stylesheet" />
+
+
+
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #f8f9fa;
+            background-color: #f0f4f8;
             padding: 20px;
         }
 
-        /* ===== SEARCH CARD ===== */
-        .dist-search-card {
-            background: white;
-            border-radius: 12px;
-            box-shadow: 0 3px 18px rgba(49,130,206,0.10);
-            padding: 24px 28px;
-            margin-bottom: 22px;
+        /* ── SEARCH CARD ── */
+        .search-card {
+            background: #fff;
+            border-radius: 14px;
+            box-shadow: 0 4px 20px rgba(43,108,176,.10);
+            padding: 26px 30px;
+            margin-bottom: 24px;
             border: 1px solid #e2e8f0;
         }
 
-        .dist-search-card .card-title-bar {
-            font-size: 1.05rem;
+        .card-title-bar {
+            font-size: 1.1rem;
             font-weight: 700;
             color: #2b6cb0;
             border-bottom: 2px solid #bee3f8;
             padding-bottom: 10px;
-            margin-bottom: 20px;
+            margin-bottom: 22px;
         }
 
-        .dist-search-card label {
+        .search-card label {
             font-weight: 600;
             color: #4a5568;
-            margin-bottom: 4px;
+            margin-bottom: 5px;
             display: block;
             font-size: 0.88rem;
         }
 
-        .dist-search-card .form-control,
-        .dist-search-card select.form-control {
+        .search-card .form-control,
+        .search-card select.form-control {
             border: 1.5px solid #bee3f8;
             border-radius: 8px;
             padding: 8px 12px;
@@ -57,110 +63,208 @@
             transition: border-color .2s, box-shadow .2s;
         }
 
-        .dist-search-card .form-control:focus,
-        .dist-search-card select.form-control:focus {
-            border-color: #3182ce;
-            box-shadow: 0 0 0 3px rgba(49,130,206,0.15);
-            outline: none;
+            .search-card .form-control:focus {
+                border-color: #3182ce;
+                box-shadow: 0 0 0 3px rgba(49,130,206,.15);
+                outline: none;
+            }
+
+        /* ── DATE INPUT WRAPPER ── */
+        .date-input-wrapper {
+            position: relative;
         }
 
-        .btn-dist-search {
-            background: linear-gradient(135deg,#2b6cb0,#3182ce);
+            .date-input-wrapper i {
+                position: absolute;
+                left: 10px;
+                top: 50%;
+                transform: translateY(-50%);
+                color: #718096;
+                pointer-events: none;
+            }
+
+            .date-input-wrapper .form-control {
+                padding-right: 12px;
+                padding-left: 34px;
+            }
+
+        /* ── SEARCH BUTTON ── */
+        .btn-search {
+            background: linear-gradient(135deg, #2b6cb0, #3182ce);
             color: #fff;
             border: none;
             border-radius: 8px;
-            padding: 9px 26px;
+            padding: 10px 28px;
             font-weight: 700;
             font-size: 0.95rem;
             cursor: pointer;
-            transition: all .2s;
-            box-shadow: 0 2px 8px rgba(49,130,206,.25);
+            transition: all .25s;
         }
 
-        .btn-dist-search:hover {
-            background: linear-gradient(135deg,#1a365d,#2b6cb0);
-            transform: translateY(-1px);
-            box-shadow: 0 4px 14px rgba(49,130,206,.35);
+            .btn-search:hover {
+                background: linear-gradient(135deg, #1a4a7a, #2b6cb0);
+                transform: translateY(-2px);
+                box-shadow: 0 6px 16px rgba(43,108,176,.35);
+            }
+
+        /* ══════════════════════════════════════════
+                   MARKET MULTI-SELECT DROPDOWN
+                ══════════════════════════════════════════ */
+        .market-dropdown {
+            position: relative;
         }
 
-        .btn-dist-pdf {
-            background: linear-gradient(135deg,#276749,#38a169);
-            color: #fff;
-            border: none;
+        .market-toggle {
+            border: 1.5px solid #bee3f8;
             border-radius: 8px;
-            padding: 8px 22px;
-            font-weight: 700;
+            padding: 8px 12px;
             font-size: 0.92rem;
+            background: #fff;
             cursor: pointer;
-            transition: all .2s;
-            box-shadow: 0 2px 8px rgba(56,161,105,.25);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            user-select: none;
+            transition: border-color .2s, box-shadow .2s;
+            min-height: 38px;
         }
 
-        .btn-dist-pdf:hover {
-            background: linear-gradient(135deg,#22543d,#276749);
-            transform: translateY(-1px);
+            .market-toggle:hover {
+                border-color: #3182ce;
+            }
+
+            .market-toggle.open {
+                border-color: #3182ce;
+                box-shadow: 0 0 0 3px rgba(49,130,206,.15);
+            }
+
+            .market-toggle span {
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                max-width: calc(100% - 20px);
+                font-size: 0.88rem;
+                color: #4a5568;
+            }
+
+        .market-panel {
+            display: none;
+            position: absolute;
+            top: calc(100% + 4px);
+            right: 0;
+            left: 0;
+            z-index: 1050;
+            background: #fff;
+            border: 1.5px solid #bee3f8;
+            border-radius: 10px;
+            box-shadow: 0 8px 24px rgba(0,0,0,.12);
+            overflow: hidden;
         }
 
-        .btn-dist-excel {
-            background: linear-gradient(135deg,#2b6cb0,#2c5282);
-            color: #fff;
-            border: none;
-            border-radius: 8px;
-            padding: 8px 22px;
-            font-weight: 700;
-            font-size: 0.92rem;
+            .market-panel.open {
+                display: block;
+            }
+
+        .market-panel-actions {
+            display: flex;
+            gap: 8px;
+            padding: 10px 12px;
+            background: #f7fafc;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+            .market-panel-actions button {
+                flex: 1;
+                border: 1px solid #bee3f8;
+                border-radius: 6px;
+                background: #fff;
+                color: #2b6cb0;
+                font-size: 0.82rem;
+                font-weight: 600;
+                padding: 5px 8px;
+                cursor: pointer;
+                transition: all .2s;
+            }
+
+                .market-panel-actions button:hover {
+                    background: #ebf8ff;
+                    border-color: #3182ce;
+                }
+
+        /* Search inside dropdown */
+        .market-search-box {
+            padding: 8px 12px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+            .market-search-box input {
+                width: 100%;
+                border: 1.5px solid #bee3f8;
+                border-radius: 6px;
+                padding: 5px 10px;
+                font-size: 0.85rem;
+                outline: none;
+            }
+
+                .market-search-box input:focus {
+                    border-color: #3182ce;
+                }
+
+        .market-list {
+            max-height: 240px;
+            overflow-y: auto;
+            padding: 6px 0;
+        }
+
+        .market-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 14px;
             cursor: pointer;
-            transition: all .2s;
-            box-shadow: 0 2px 8px rgba(44,82,130,.25);
-        }
-
-        .btn-dist-excel:hover {
-            background: linear-gradient(135deg,#1a365d,#2b6cb0);
-            transform: translateY(-1px);
-        }
-
-        /* ===== REPORT HEADER ===== */
-        .report-header-box {
-            background: linear-gradient(135deg,#ebf8ff,#bee3f8);
-            border: 1.5px solid #90cdf4;
-            border-radius: 12px;
-            text-align: center;
-            padding: 14px 20px 10px;
-            margin-bottom: 14px;
-        }
-
-        .report-header-box .rh-main {
-            font-size: 1.25rem;
-            font-weight: 900;
-            color: #1a365d;
-        }
-
-        .report-header-box .rh-sub {
-            font-size: 1rem;
-            font-weight: 700;
-            color: #2b6cb0;
-            margin-top: 3px;
-        }
-
-        .report-header-box .rh-meta {
             font-size: 0.88rem;
-            color: #4a5568;
-            margin-top: 5px;
+            color: #2d3748;
+            transition: background .15s;
         }
 
-        /* ===== RESULTS WRAPPER ===== */
-        .dist-results-card {
-            background: white;
-            border-radius: 12px;
-            box-shadow: 0 3px 18px rgba(0,0,0,.07);
+            .market-item:hover {
+                background: #ebf8ff;
+            }
+
+            .market-item input {
+                cursor: pointer;
+                width: 15px;
+                height: 15px;
+                accent-color: #3182ce;
+            }
+
+            .market-item span {
+                flex: 1;
+            }
+
+        .market-count-badge {
+            background: #3182ce;
+            color: #fff;
+            border-radius: 10px;
+            padding: 1px 8px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            margin-right: 4px;
+        }
+
+        /* ── RESULTS CARD ── */
+        .results-card {
+            background: #fff;
+            border-radius: 14px;
+            box-shadow: 0 4px 20px rgba(0,0,0,.07);
             border: 1px solid #e2e8f0;
             overflow: hidden;
             margin-bottom: 30px;
         }
 
-        .dist-results-header {
-            background: linear-gradient(135deg,#2b6cb0,#3182ce);
-            padding: 12px 20px;
+        .results-header {
+            background: linear-gradient(135deg, #2b6cb0, #3182ce);
+            padding: 14px 22px;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -168,272 +272,381 @@
             gap: 8px;
         }
 
-        .dist-results-header h6 {
-            color: #fff;
-            margin: 0;
-            font-weight: 700;
-            font-size: 1rem;
-        }
+            .results-header h6 {
+                color: #fff;
+                margin: 0;
+                font-weight: 700;
+            }
 
-        .dist-badge {
+        .results-badge {
             background: rgba(255,255,255,.25);
             color: #fff;
             border-radius: 20px;
             padding: 2px 14px;
-            font-size: 0.82rem;
+            font-size: 0.8rem;
             font-weight: 600;
         }
 
-        /* ===== TABLE ===== */
-        .dist-table-wrap {
-            overflow-x: auto;
+        /* ── ACTION BUTTONS ── */
+        .btn-pdf {
+            background: linear-gradient(135deg, #276749, #38a169);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 7px 18px;
+            font-weight: 700;
+            font-size: 0.88rem;
+            cursor: pointer;
+            transition: all .2s;
         }
 
-        .dist-table {
+            .btn-pdf:hover {
+                background: linear-gradient(135deg, #22543d, #276749);
+                transform: translateY(-1px);
+                color: #fff;
+            }
+
+        .btn-excel {
+            background: linear-gradient(135deg, #276749, #276749);
+            background: linear-gradient(135deg, #1a6338, #22543d);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 7px 18px;
+            font-weight: 700;
+            font-size: 0.88rem;
+            cursor: pointer;
+            transition: all .2s;
+        }
+
+        .btn-excel {
+            background: linear-gradient(135deg, #155e33, #1a6338);
+        }
+
+            .btn-excel:hover {
+                transform: translateY(-1px);
+                color: #fff;
+            }
+
+        /* ── TABLE ── */
+        .sales-table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 0.86rem;
+            font-size: 0.91rem;
         }
 
-        .dist-table thead tr {
-            background: #2c5282;
-            color: #fff;
-        }
+            .sales-table thead tr {
+                background: #2c5282;
+                color: #fff;
+            }
 
-        .dist-table thead th {
-            padding: 10px 9px;
-            text-align: center;
-            white-space: nowrap;
-            font-weight: 700;
-            border: 1px solid rgba(255,255,255,.12);
-        }
+            .sales-table thead th {
+                padding: 12px 10px;
+                text-align: center;
+                white-space: nowrap;
+                font-weight: 700;
+                border: 1px solid rgba(255,255,255,.12);
+            }
 
-        .dist-table tbody tr:nth-child(even) { background: #f7fbff; }
-        .dist-table tbody tr:hover { background: #ebf8ff; }
+            .sales-table tbody tr:nth-child(even) {
+                background: #f7fbff;
+            }
 
-        .dist-table tbody td {
-            padding: 9px 9px;
-            text-align: center;
-            border: 1px solid #e2e8f0;
-            vertical-align: middle;
-        }
+            .sales-table tbody tr:hover {
+                background: #ebf8ff;
+                transition: background .15s;
+            }
 
-        .dist-table tfoot tr {
-            background: #ebf8ff;
-        }
+            .sales-table tbody td {
+                padding: 11px 10px;
+                text-align: center;
+                border: 1px solid #e2e8f0;
+                vertical-align: middle;
+            }
 
-        .dist-table tfoot td {
-            padding: 9px 9px;
-            text-align: center;
-            border: 1px solid #bee3f8;
-            font-weight: 700;
-            color: #2b6cb0;
-        }
+            .sales-table tfoot td {
+                padding: 11px 10px;
+                text-align: center;
+                border: 1px solid #bee3f8;
+                font-weight: 700;
+            }
 
-        .td-seq { color: #718096; font-weight: 700; background: #f7fafc !important; }
+            .sales-table tfoot tr.foot-clean {
+                background: #e8f5e9;
+            }
 
-        /* ===== PRINT ===== */
-        @@media print {
-            .ignorForPdf, nav, .navbar, .navbar-custom { display: none !important; }
-            .dist-results-header { background: #1a365d !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-            .dist-table thead tr { background: #2c5282 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-            .dist-table tbody tr:nth-child(even) { background: #f0f4f8 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-            .dist-table thead th, .dist-table tbody td, .dist-table tfoot td { padding:5px 6px !important; font-size:9px !important; }
-            .report-header-box { background: #ebf8ff !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-            body { font-size:11px; }
-        }
-        
-        /* Modern date input style */
-        .modern-date-input {
-            position: relative;
-            background: #ffffff !important;
-            border: 1.5px solid #bee3f8 !important;
-            border-radius: 8px !important;
-            padding: 8px 12px 8px 36px !important; /* more padding on left for icon */
-            font-size: 0.92rem !important;
-            color: #2d3748 !important;
-            cursor: pointer;
-            transition: all 0.3s ease !important;
-        }
+            .sales-table tfoot tr.foot-total {
+                background: #ebf8ff;
+                border-top: 2px solid #2b6cb0;
+            }
 
-        .modern-date-input:hover {
-            border-color: #3182ce !important;
-            background-color: #f7fafc !important;
-        }
-
-        .modern-date-input:focus {
-            border-color: #3182ce !important;
-            box-shadow: 0 0 0 3px rgba(49, 130, 206, 0.15) !important;
-            outline: none;
-        }
-
-        .date-input-wrapper {
-            position: relative;
-            width: 100%;
-        }
-
-        .date-input-wrapper i {
-            position: absolute;
-            left: 12px;
-            top: 50%;
-            transform: translateY(-50%);
+        .td-seq {
+            width: 40px;
+            font-size: 0.8rem;
             color: #718096;
-            pointer-events: none;
-            transition: color 0.3s ease;
         }
 
-        .date-input-wrapper:focus-within i {
-            color: #3182ce;
+        .text-market {
+            text-align: right !important;
+            font-weight: 600;
+        }
+
+        .text-sales {
+            color: #276749;
+            font-weight: 700;
+        }
+
+        .text-returns {
+            color: #c53030;
+            font-weight: 700;
+        }
+
+        .text-net-pos {
+            color: #2b6cb0;
+            font-weight: 700;
+        }
+
+        .text-net-neg {
+            color: #c53030;
+            font-weight: 700;
+        }
+
+        /* Report header box */
+        .report-header-box {
+            background: linear-gradient(135deg, #ebf8ff, #bee3f8);
+            border: 1.5px solid #90cdf4;
+            border-radius: 12px;
+            text-align: center;
+            padding: 14px 20px 10px;
+            margin-bottom: 14px;
+        }
+
+            .report-header-box .rh-main {
+                font-size: 1.2rem;
+                font-weight: 900;
+                color: #1a365d;
+            }
+
+            .report-header-box .rh-sub {
+                font-size: 1rem;
+                font-weight: 700;
+                color: #2b6cb0;
+                margin-top: 3px;
+            }
+
+            .report-header-box .rh-meta {
+                font-size: 0.87rem;
+                color: #4a5568;
+                margin-top: 5px;
+            }
+
+        @@media print {
+            .ignorForPdf, nav, .navbar {
+                display: none !important;
+            }
+
+            .results-header {
+                background: #1a365d !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .sales-table thead tr {
+                background: #2c5282 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
         }
     </style>
-    <!-- Flatpickr CSS -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/material_blue.css">
 </head>
 <body>
     <div class="container-fluid px-3" dir="rtl">
 
-        <!-- ===== SEARCH FORM ===== -->
-        <div class="dist-search-card ignorForPdf">
-            <div class="card-title-bar">🔍 مبيعات أون لاين</div>
+        <!-- ═══════════════════════════════ SEARCH FORM ═══════════════════════════════ -->
+        <div class="search-card ignorForPdf">
+            <div class="card-title-bar">🛒 مبيعات أون لاين</div>
 
             @if (ViewBag.Error != null)
             {
-                <div class="alert alert-danger py-2 rounded-3" role="alert">
-                    <div>⚠️ @ViewBag.Error</div>
+                <div class="alert alert-danger py-2 rounded-3">⚠️ @ViewBag.Error</div>
+            }
+
+            @if (ViewBag.ErrorsList != null)
+            {
+                <div class="alert alert-warning py-3 rounded-3 shadow-sm">
+                    <h6 class="fw-bold mb-2">⚠️ تنبيه هام — أسواق ببيانات غير مكتملة للفترة المطلوبة:</h6>
+                    <p class="mb-2" style="font-size:.9rem;color:#6c5700;">
+                        الأسواق التالية <strong>لا تملك بيانات حتى تاريخ نهاية البحث الذي اخترته</strong>
+                        ولن تظهر في الجدول:
+                    </p>
+                    <ul class="mb-0" style="padding-right:20px;text-align:right;">
+                        @foreach (var err in (List<string>)ViewBag.ErrorsList)
+                        {
+                            <li class="mb-1">@err</li>
+                        }
+                    </ul>
                 </div>
             }
 
             <form method="post" id="searchForm" asp-controller="OnlineSales" asp-action="Index">
                 <div class="row g-3 align-items-end">
 
+                    <!-- نوع العميل -->
                     <div class="col-lg-2 col-md-3 col-sm-6">
-                        <label for="custType">📋 نوع العميل</label>
-                        <select id="custType" name="custType" class="form-control">
-                            @if (ViewBag.CustType == null)
-                            {
-                                <option value="" selected>الكل</option>
-                                <option value="2">طلبات</option>
-                                <option value="4">اشيائي</option>
-                            }
-                            else if ((int?)ViewBag.CustType == 2)
-                            {
-                                <option value="">الكل</option>
-                                <option value="2" selected>طلبات</option>
-                                <option value="4">اشيائي</option>
-                            }
-                            else
-                            {
-                                <option value="">الكل</option>
-                                <option value="2">طلبات</option>
-                                <option value="4" selected>اشيائي</option>
-                            }
+                        <label>📋 نوع العميل</label>
+                        <select name="custType" class="form-control">
+                            <option value="" @@(ViewBag.CustType= =null ? "selected" : "" )>الكل</option>
+                            <option value="2" @@((int?)ViewBag.CustType= =2 ? "selected" : "" )>طلبات (TALABAT)</option>
+                            <option value="4" @@((int?)ViewBag.CustType= =4 ? "selected" : "" )>اشيائي</option>
                         </select>
                     </div>
 
+                    <!-- التاريخ من -->
                     <div class="col-lg-2 col-md-3 col-sm-6">
-                        <label for="fromDate">📆 التاريخ من</label>
+                        <label>📆 التاريخ من</label>
                         <div class="date-input-wrapper">
                             <input type="text" id="fromDate" name="fromDate"
-                                   class="form-control modern-date-input"
-                                   value="@ViewBag.FromDate" required placeholder="اختر التاريخ" />
+                                   class="form-control"
+                                   value="@ViewBag.FromDate"
+                                   placeholder="اختر التاريخ" required />
                             <i class="fa fa-calendar"></i>
                         </div>
                     </div>
 
+                    <!-- التاريخ إلى -->
                     <div class="col-lg-2 col-md-3 col-sm-6">
-                        <label for="toDate">📆 التاريخ إلى</label>
+                        <label>📆 التاريخ إلى</label>
                         <div class="date-input-wrapper">
                             <input type="text" id="toDate" name="toDate"
-                                   class="form-control modern-date-input"
-                                   value="@ViewBag.ToDate" required placeholder="اختر التاريخ" />
+                                   class="form-control"
+                                   value="@ViewBag.ToDate"
+                                   placeholder="اختر التاريخ" required />
                             <i class="fa fa-calendar"></i>
                         </div>
                     </div>
 
-                    <div class="col-lg-1 col-md-2 col-sm-6">
-                        <button type="submit" class="btn-dist-search w-100">بحث</button>
+                    <!-- اختيار الأسواق -->
+                    <div class="col-lg-4 col-md-6 col-sm-12">
+                        <label>🏪 الأسواق</label>
+                        <div class="market-dropdown" id="marketDropdownWrapper">
+
+                            <!-- Toggle Button -->
+                            <div class="market-toggle" id="marketToggle" onclick="toggleMarketDropdown()">
+                                <span id="marketToggleText">
+                                    @if (selectedMarkets.Any())
+                                    {
+                                        <text>تم اختيار @selectedMarkets.Count سوق</text>
+                                    }
+                                    else
+                                    {
+                                        <text>اختر الأسواق...</text>
+                                    }
+                                </span>
+                                <i class="fa fa-chevron-down" id="dropdownArrow" style="font-size:.75rem;color:#718096;"></i>
+                            </div>
+
+                            <!-- Panel -->
+                            <div class="market-panel" id="marketPanel">
+                                <!-- Actions -->
+                                <div class="market-panel-actions">
+                                    <button type="button" onclick="selectAllMarkets()">✅ اختيار الكل</button>
+                                    <button type="button" onclick="clearAllMarkets()">❌ إلغاء الكل</button>
+                                </div>
+                                <!-- Search -->
+                                <div class="market-search-box">
+                                    <input type="text" id="marketSearchInput"
+                                           placeholder="🔍 ابحث عن سوق..."
+                                           oninput="filterMarkets(this.value)" />
+                                </div>
+                                <!-- List -->
+                                <div class="market-list" id="marketList">
+                                    @foreach (var market in markets)
+                                    {
+                                        bool isChecked = selectedMarkets.Contains(market.StoreCode);
+                                        <label class="market-item" data-name="@market.MarketName.ToLower()">
+                                            <input type="checkbox"
+                                                   name="selectedMarkets"
+                                                   value="@market.StoreCode"
+                                                   @(isChecked ? "checked" : "")
+                                                   onchange="updateToggleText()" />
+                                            <span>@market.MarketName</span>
+                                            <small style="color:#a0aec0;font-size:.78rem;">#@market.StoreCode</small>
+                                        </label>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- بحث -->
+                    <div class="col-lg-2 col-md-3 col-sm-6">
+                        <label>&nbsp;</label>
+                        <button type="submit" class="btn-search w-100">
+                            <i class="fa fa-search me-1"></i> بحث
+                        </button>
                     </div>
 
                 </div>
             </form>
         </div>
 
-        <!-- ===== RESULTS ===== -->
+        <!-- ═══════════════════════════════ RESULTS ═══════════════════════════════ -->
         @if (Model != null && Model.Any())
         {
-            <!-- Report header -->
+            <!-- Report Header -->
             <div class="report-header-box" id="reportHeader">
                 <div class="rh-main">المؤسسة الاستهلاكية العسكرية</div>
-                <div class="rh-sub">مبيعات أون لاين</div>
+                <div class="rh-sub">تقرير مبيعات أون لاين</div>
                 <div class="rh-meta">
                     الفترة من: <strong>@ViewBag.FromDate</strong>
                     &nbsp;|&nbsp;
                     إلى: <strong>@ViewBag.ToDate</strong>
                     @if (ViewBag.CustType != null)
                     {
-                        <span>
-                            &nbsp;|&nbsp;
-                            نوع العميل: <strong>@(((int?)ViewBag.CustType) == 2 ? "طلبات" : "اشيائي")</strong>
-                        </span>
+                        <span>&nbsp;|&nbsp; نوع العميل: <strong>@((int?)ViewBag.CustType == 2 ? "طلبات" : "اشيائي")</strong></span>
                     }
                     else
                     {
                         <span>&nbsp;|&nbsp; نوع العميل: <strong>الكل</strong></span>
                     }
+                    &nbsp;|&nbsp; عدد الأسواق: <strong>@Model.Count()</strong>
                 </div>
             </div>
 
-            <div class="dist-results-card" id="resultsSection">
-                <div class="dist-results-header">
+            <div class="results-card" id="resultsSection">
+                <div class="results-header ignorForPdf">
                     <h6>
                         📋 نتائج الاستعلام
-                        <span class="dist-badge">@Model.Count() سجل</span>
+                        <span class="results-badge">@Model.Count() سوق</span>
                     </h6>
-                    <div class="d-flex gap-2 ignorForPdf">
-                        <button class="btn-dist-pdf" id="btnExportPdf" type="button">
-                            📄 تصدير PDF
-                        </button>
-                        <button class="btn-dist-excel" id="btnExportExcel" type="button">
-                            📊 تصدير Excel
-                        </button>
+                    <div class="d-flex gap-2">
+                        <button class="btn-pdf" id="btnExportPdf" type="button">📄 PDF</button>
+                        <button class="btn-excel" id="btnExportExcel" type="button">📊 Excel</button>
                     </div>
                 </div>
 
-                <div class="dist-table-wrap">
-                    <table class="dist-table" id="distTable">
+                <div style="overflow-x:auto; padding: 0 2px;">
+                    <table class="sales-table" id="salesTable">
                         <thead>
                             <tr>
                                 <th>#</th>
                                 <th>رقم السوق</th>
                                 <th>اسم السوق</th>
-                                <th>رقم الفاتورة</th>
-                                <th>رقم النقطة</th>
-                                <th>التاريخ والوقت</th>
-                                <th>السنة</th>
-                                <th>الكاشير</th>
-                                <th>مرجع العميل</th>
                                 <th>نوع الحركة</th>
-                                <th>نوع العميل</th>
-                                <th>القيمة الصافية</th>
+                                <th>القيمة (دينار)</th>
                             </tr>
                         </thead>
                         <tbody>
-                            @{ seq = 1; }
+                            @{
+                                int seq = 1;
+                            }
                             @foreach (var item in Model)
                             {
                                 <tr>
                                     <td class="td-seq">@seq</td>
                                     <td>@item.BranchNo</td>
-                                    <td style="text-align:right;min-width:140px;">@item.BranchName</td>
-                                    <td>@item.ReceiptNo</td>
-                                    <td>@item.PosNo</td>
-                                    <td style="white-space:nowrap;">@(item.CurDateTime.HasValue ? item.CurDateTime.Value.ToString("yyyy/MM/dd HH:mm") : "—")</td>
-                                    <td>@item.CurYear</td>
-                                    <td>@item.CashierName</td>
-                                    <td>@item.CustRef</td>
-                                    <td>@(item.ReceiptType == 1 ? "بيع" : "مرتجع")</td>
-                                    <td>@item.CustType</td>
+                                    <td class="text-market">@item.BranchName</td>
+                                    <td>@item.ReceiptTypeDesc</td>
                                     <td class="@(item.RealTotal < 0 ? "text-danger fw-bold" : "text-success fw-bold")">
                                         @item.RealTotal.ToString("N2")
                                     </td>
@@ -442,178 +655,158 @@
                             }
                         </tbody>
                         <tfoot>
-                            <tr>
-                                <td colspan="11">المجموع الكلي</td>
-                                <td class="fw-bold">@Model.Sum(x => x.RealTotal).ToString("N2")</td>
+                            <tr class="foot-clean">
+                                <td colspan="4"><strong>الإجمالي</strong></td>
+                                <td class="@(Model.Sum(x => x.RealTotal) < 0 ? "text-danger fw-bold" : "text-success") fw-bold">
+                                    @Model.Sum(x => x.RealTotal).ToString("N2")
+                                </td>
                             </tr>
                         </tfoot>
                     </table>
                 </div>
             </div>
         }
-        else if (ViewBag.FromDate != null)
+        else if (ViewBag.FromDate != null && selectedMarkets.Any())
         {
-            <div class="alert alert-warning rounded-3 ignorForPdf text-center" role="alert">
-                ⚠️ لا توجد بيانات لعرضها للفترة المحددة.
+            <div class="alert alert-warning rounded-3 text-center ignorForPdf">
+                ⚠️ لا توجد بيانات لعرضها للفترة والأسواق المحددة.
             </div>
         }
 
     </div>
 
-    <!-- JavaScript Libraries -->
+    <!-- ═══════════════════════════════ SCRIPTS ═══════════════════════════════ -->
     <script src="~/js/jquery-3.6.0.min.js"></script>
     <script src="~/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/jspdf.umd.min.js"></script>
     <script src="~/js/html2canvas.min.js"></script>
     <script src="~/js/xlsx.full.min.js"></script>
-    <!-- Flatpickr JS -->
-    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-    <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/ar.js"></script>
+    <script src="~/js/ar.js"></script>
+    <script src="~/js/flatpickr.js"></script>
+
+
     <script>
-        // Initialize Flatpickr for a modern calendar experience
+        // ── Flatpickr ──
         document.addEventListener("DOMContentLoaded", function () {
-            const flatpickrConfig = {
-                locale: "ar",
-                dateFormat: "Y-m-d",
-                allowInput: true,
-                altInput: true,
-                altFormat: "Y-m-d",
-                disableMobile: "true"
-            };
-            flatpickr("#fromDate", flatpickrConfig);
-            flatpickr("#toDate", flatpickrConfig);
+            const cfg = { locale: "ar", dateFormat: "Y-m-d", allowInput: true, disableMobile: true };
+            flatpickr("#fromDate", cfg);
+            flatpickr("#toDate",   cfg);
         });
 
-        // ===== PDF EXPORT =====
-        document.getElementById('btnExportPdf')?.addEventListener('click', async function () {
-            const btn = this;
-            btn.disabled = true;
-            btn.textContent = '⏳ جارٍ التصدير...';
+        // ── Market Dropdown ──
+        function toggleMarketDropdown() {
+            const panel  = document.getElementById("marketPanel");
+            const toggle = document.getElementById("marketToggle");
+            const arrow  = document.getElementById("dropdownArrow");
+            const isOpen = panel.classList.contains("open");
+            panel.classList.toggle("open", !isOpen);
+            toggle.classList.toggle("open", !isOpen);
+            arrow.style.transform = isOpen ? "rotate(0deg)" : "rotate(180deg)";
+            if (!isOpen) document.getElementById("marketSearchInput").focus();
+        }
 
-            try {
-                const { jsPDF } = window.jspdf;
-
-                const headerEl = document.getElementById('reportHeader');
-                const tableEl  = document.getElementById('resultsSection');
-
-                // Capture report header
-                const headerCanvas = await html2canvas(headerEl, {
-                    scale: 1.5,
-                    useCORS: true,
-                    backgroundColor: '#ebf8ff',
-                    logging: false,
-                    scrollY: 0,
-                    scrollX: 0
-                });
-
-                // Capture results table
-                const tableCanvas = await html2canvas(tableEl, {
-                    scale: 1.2,
-                    useCORS: true,
-                    backgroundColor: '#ffffff',
-                    logging: false,
-                    scrollY: 0,
-                    scrollX: 0
-                });
-
-                // Build PDF
-                const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
-                const pdfW = doc.internal.pageSize.getWidth();
-                const pdfH = doc.internal.pageSize.getHeight();
-                const margin = 20;
-                const usableW = pdfW - margin * 2;
-
-                let cursorY = margin;
-
-                // Add header image
-                const hRatio  = headerCanvas.height / headerCanvas.width;
-                const hImgH   = usableW * hRatio;
-                doc.addImage(headerCanvas.toDataURL('image/png'), 'PNG',
-                             margin, cursorY, usableW, hImgH);
-                cursorY += hImgH + 8;
-
-                // Separator
-                doc.setDrawColor(43, 108, 176);
-                doc.setLineWidth(1);
-                doc.line(margin, cursorY, pdfW - margin, cursorY);
-                cursorY += 8;
-
-                // Slice table across pages
-                const tImgW    = usableW;
-                const tRatio   = tableCanvas.height / tableCanvas.width;
-                const tImgH    = tImgW * tRatio;
-                const usableH  = pdfH - cursorY - margin;
-
-                if (tImgH <= usableH) {
-                    doc.addImage(tableCanvas.toDataURL('image/png'), 'PNG',
-                                 margin, cursorY, tImgW, tImgH);
-                } else {
-                    const scaleRatio = tableCanvas.width / tImgW;
-                    let srcY = 0;
-
-                    while (srcY < tableCanvas.height) {
-                        const sliceH_pt  = (srcY === 0) ? usableH : (pdfH - margin * 2);
-                        const sliceH_px  = sliceH_pt * scaleRatio;
-
-                        const sliceCanvas = document.createElement('canvas');
-                        sliceCanvas.width  = tableCanvas.width;
-                        sliceCanvas.height = Math.min(sliceH_px, tableCanvas.height - srcY);
-
-                        const ctx = sliceCanvas.getContext('2d');
-                        ctx.drawImage(tableCanvas,
-                                      0, srcY, sliceCanvas.width, sliceCanvas.height,
-                                      0, 0,    sliceCanvas.width, sliceCanvas.height);
-
-                        const sliceRatio = sliceCanvas.height / sliceCanvas.width;
-                        const sliceImgH  = tImgW * sliceRatio;
-
-                        doc.addImage(sliceCanvas.toDataURL('image/png'), 'PNG',
-                                     margin, cursorY, tImgW, sliceImgH);
-
-                        srcY += sliceH_px;
-                        if (srcY < tableCanvas.height) {
-                            doc.addPage();
-                            cursorY = margin;
-                        }
-                    }
-                }
-
-                // Page numbering
-                const totalPages = doc.getNumberOfPages();
-                for (let p = 1; p <= totalPages; p++) {
-                    doc.setPage(p);
-                    doc.setFontSize(8);
-                    doc.setTextColor(130);
-                    doc.text('صفحة ' + p + ' / ' + totalPages, pdfW - margin - 60, pdfH - 8);
-                }
-
-                doc.save('OnlineSales_Report.pdf');
-
-            } catch (err) {
-                alert('حدث خطأ أثناء التصدير: ' + err.message);
-                console.error(err);
-            } finally {
-                btn.disabled = false;
-                btn.textContent = '📄 تصدير PDF';
+        // Close when clicking outside
+        document.addEventListener("click", function (e) {
+            const wrapper = document.getElementById("marketDropdownWrapper");
+            if (wrapper && !wrapper.contains(e.target)) {
+                document.getElementById("marketPanel").classList.remove("open");
+                document.getElementById("marketToggle").classList.remove("open");
+                document.getElementById("dropdownArrow").style.transform = "rotate(0deg)";
             }
         });
 
-        // ===== EXCEL EXPORT =====
-        document.getElementById('btnExportExcel')?.addEventListener('click', function () {
-            const btn = this;
-            btn.disabled = true;
-            btn.textContent = '⏳ جارٍ التصدير...';
+        function selectAllMarkets() {
+            document.querySelectorAll("#marketList input[type=checkbox]").forEach(cb => cb.checked = true);
+            updateToggleText();
+        }
 
+        function clearAllMarkets() {
+            document.querySelectorAll("#marketList input[type=checkbox]").forEach(cb => cb.checked = false);
+            updateToggleText();
+        }
+
+        function filterMarkets(query) {
+            const q = query.trim().toLowerCase();
+            document.querySelectorAll("#marketList .market-item").forEach(item => {
+                const name = item.getAttribute("data-name") || "";
+                item.style.display = (!q || name.includes(q)) ? "" : "none";
+            });
+        }
+
+        function updateToggleText() {
+            const checked = document.querySelectorAll("#marketList input[type=checkbox]:checked").length;
+            const total   = document.querySelectorAll("#marketList input[type=checkbox]").length;
+            const span    = document.getElementById("marketToggleText");
+            if (checked === 0)     span.textContent = "اختر الأسواق...";
+            else if (checked === total) span.textContent = `تم اختيار الكل (${total} سوق)`;
+            else                        span.textContent = `تم اختيار ${checked} سوق`;
+        }
+
+        // ── PDF Export ──
+        document.getElementById("btnExportPdf")?.addEventListener("click", async function () {
+            const btn = this;
+            btn.disabled = true; btn.textContent = "⏳ جارٍ التصدير...";
             try {
-                var table = document.getElementById('distTable');
-                var wb = XLSX.utils.table_to_book(table, { sheet: "OnlineSales", raw: true });
-                XLSX.writeFile(wb, 'OnlineSales_Report.xlsx');
-            } catch (err) {
-                alert('حدث خطأ أثناء التصدير: ' + err.message);
-                console.error(err);
+                const { jsPDF } = window.jspdf;
+                const headerEl  = document.getElementById("reportHeader");
+                const tableEl   = document.getElementById("resultsSection");
+
+                const hCanvas = await html2canvas(headerEl, { scale: 1.5, useCORS: true, backgroundColor: "#ebf8ff", scrollY: 0 });
+                const tCanvas = await html2canvas(tableEl,  { scale: 1.2, useCORS: true, backgroundColor: "#ffffff", scrollY: 0 });
+
+                const doc  = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
+                const pdfW = doc.internal.pageSize.getWidth();
+                const pdfH = doc.internal.pageSize.getHeight();
+                const m    = 20;
+                const usW  = pdfW - m * 2;
+                let y      = m;
+
+                const hH = usW * (hCanvas.height / hCanvas.width);
+                doc.addImage(hCanvas.toDataURL("image/png"), "PNG", m, y, usW, hH);
+                y += hH + 6;
+                doc.setDrawColor(43, 108, 176); doc.setLineWidth(1);
+                doc.line(m, y, pdfW - m, y); y += 6;
+
+                const tH    = usW * (tCanvas.height / tCanvas.width);
+                const avail = pdfH - y - m;
+
+                if (tH <= avail) {
+                    doc.addImage(tCanvas.toDataURL("image/png"), "PNG", m, y, usW, tH);
+                } else {
+                    const scale = tCanvas.width / usW;
+                    let srcY = 0;
+                    while (srcY < tCanvas.height) {
+                        const sliceHpt = (srcY === 0) ? avail : (pdfH - m * 2);
+                        const sliceHpx = Math.min(sliceHpt * scale, tCanvas.height - srcY);
+                        const sc = document.createElement("canvas");
+                        sc.width = tCanvas.width; sc.height = sliceHpx;
+                        sc.getContext("2d").drawImage(tCanvas, 0, srcY, sc.width, sc.height, 0, 0, sc.width, sc.height);
+                        doc.addImage(sc.toDataURL("image/png"), "PNG", m, y, usW, usW * (sc.height / sc.width));
+                        srcY += sliceHpx;
+                        if (srcY < tCanvas.height) { doc.addPage(); y = m; }
+                    }
+                }
+
+                const total = doc.getNumberOfPages();
+                for (let p = 1; p <= total; p++) {
+                    doc.setPage(p); doc.setFontSize(8); doc.setTextColor(130);
+                    doc.text(`صفحة ${p} / ${total}`, pdfW - m - 50, pdfH - 8);
+                }
+                doc.save("OnlineSales_Report.pdf");
+            } catch (e) {
+                alert("خطأ أثناء التصدير: " + e.message);
             } finally {
-                btn.disabled = false;
-                btn.textContent = '📊 تصدير Excel';
+                btn.disabled = false; btn.textContent = "📄 PDF";
+            }
+        });
+
+        // ── Excel Export ──
+        document.getElementById("btnExportExcel")?.addEventListener("click", function () {
+            try {
+                const wb = XLSX.utils.table_to_book(document.getElementById("salesTable"), { sheet: "OnlineSales", raw: true });
+                XLSX.writeFile(wb, "OnlineSales_Report.xlsx");
+            } catch (e) {
+                alert("خطأ أثناء التصدير: " + e.message);
             }
         });
     </script>
