@@ -495,9 +495,9 @@
                     <div class="col-lg-2 col-md-3 col-sm-6">
                         <label>📋 نوع العميل</label>
                         <select name="custType" class="form-control">
-                            <option value="" @@(ViewBag.CustType= =null ? "selected" : "" )>الكل</option>
-                            <option value="2" @@((int?)ViewBag.CustType= =2 ? "selected" : "" )>طلبات (TALABAT)</option>
-                            <option value="4" @@((int?)ViewBag.CustType= =4 ? "selected" : "" )>اشيائي</option>
+                            <option value="" selected="@(ViewBag.CustType == null)">الكل</option>
+                            <option value="2" selected="@((int?)ViewBag.CustType == 2)">طلبات (TALABAT)</option>
+                            <option value="4" selected="@((int?)ViewBag.CustType == 4)">اشيائي</option>
                         </select>
                     </div>
 
