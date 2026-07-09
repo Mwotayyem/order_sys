@@ -1,4 +1,4 @@
-@using Microsoft.AspNet.Identity
+﻿@using Microsoft.AspNet.Identity
 @using Microsoft.AspNetCore.Http
 
 @{
@@ -767,11 +767,11 @@
                                     {
                                         <a class="dropdown-item" asp-controller="MaterialEntry" asp-action="Index">شاشة ادخال المواد</a>
                                     }
-
+@* 
                                     @if (User.IsInRole("enter_Items") || User.IsInRole("admin"))
                                     {
                                         <a class="dropdown-item" asp-controller="Items" asp-action="Create">شاشة إدخال المواد</a>
-                                    }
+                                    } *@
 
                                     <!-- إرفاق الصور -->
                                     @if (User.IsInRole("attach_images") || User.IsInRole("admin"))
