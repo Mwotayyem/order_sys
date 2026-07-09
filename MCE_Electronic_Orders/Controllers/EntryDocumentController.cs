@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Globalization;
@@ -1505,7 +1505,7 @@ namespace MCE_Electronic_Orders.Controllers
                                             : Convert.ToDateTime(reader["DOC_DATE"]).ToString("yyyy-MM-dd"),
                             serDate = reader["تاريخ الصرف للتوريد المباشر"]?.ToString() ?? "",
                             note = reader["NOTE"]?.ToString() ?? "",
-                            compName = reader["COMP_NAME"]?.ToString() ?? "",
+                            compName = reader["COMP_NAME"]?.ToString() ?? "", 
                             compCode = reader["COMP_CODE"]?.ToString() ?? "",
                             agrmntEndDate = reader["AGRMNT_END_DATE"] is DBNull ? ""
                                             : Convert.ToDateTime(reader["AGRMNT_END_DATE"]).ToString("yyyy-MM-dd"),
