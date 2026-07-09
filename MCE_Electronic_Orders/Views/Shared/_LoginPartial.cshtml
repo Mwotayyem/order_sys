@@ -246,7 +246,7 @@
                         }
 
                         <!-- قائمة رفقاء السلاح -->
-                        @if (User.Identity.IsAuthenticated && (User.IsInRole("comrades_inquiry") || User.IsInRole("orange_comrades_inquiry") || User.IsInRole("receive_comrades") || User.IsInRole("admin")))
+                        @if (User.Identity.IsAuthenticated && (User.IsInRole("comrades_inquiry") || User.IsInRole("orange_comrades_inquiry") || User.IsInRole("com-inarms_inquiry") || User.IsInRole("receive_comrades") || User.IsInRole("admin")))
                         {
                             <li class="nav-item dropdown DDL">
                                 <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -259,6 +259,8 @@
                                         <a class="dropdown-item" asp-controller="Meps" asp-action="index">استعلام رفقاء السلاح</a>
                                     }
 
+                                  
+
                                     <!-- استعلام رفقاء السلاح أورنج -->
                                     @if (User.IsInRole("orange_comrades_inquiry") || User.IsInRole("admin"))
                                     {
@@ -269,6 +271,11 @@
                                     @if (User.IsInRole("receive_comrades") || User.IsInRole("admin"))
                                     {
                                         <a class="dropdown-item" asp-controller="Meps" asp-action="CARDSWAP">استلام رفقاء السلاح</a>
+                                    }
+                                    <!-- استعلام خصومات رفاق السلاح -->
+                                    @if (User.IsInRole("com-inarms_inquiry") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="Meps" asp-action="PosDiscountNet">استعلام خصومات رفاق السلاح</a>
                                     }
                                 </div>
                             </li>
@@ -806,7 +813,7 @@
                         }
 
                         <!-- قائمة الاستعلامات -->
-                        @if (User.Identity.IsAuthenticated && (User.IsInRole("inquiry_materials") || User.IsInRole("inquiry_materials2") || User.IsInRole("market_sales_inquiry") || User.IsInRole("sales_invoices_inquiry") || User.IsInRole("inventory_search") || User.IsInRole("coupons_inquiry") || User.IsInRole("CharityCardsInquiry") || User.IsInRole("admin")))
+                        @if (User.Identity.IsAuthenticated && (User.IsInRole("inquiry_materials") || User.IsInRole("inquiry_materials2") || User.IsInRole("OnlineSales") || User.IsInRole("market_sales_inquiry") || User.IsInRole("sales_invoices_inquiry") || User.IsInRole("inventory_search") || User.IsInRole("coupons_inquiry") || User.IsInRole("CharityCardsInquiry") || User.IsInRole("admin")))
                         {
                             <li class="nav-item dropdown DDL">
                                 <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownQueries" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -854,6 +861,11 @@
                                     {
                                         <a class="dropdown-item" asp-controller="CharityCardQuery" asp-action="Index">استعلامات بطاقات الخيرية</a>
                                     }
+                                    @if (User.IsInRole("OnlineSales") || User.IsInRole("admin"))
+                                    {
+                                        <a class="dropdown-item" asp-controller="OnlineSales" asp-action="Index"> استعلام مبيعات on line</a>
+                                    }
+
                                 </div>
                             </li>
                         }
