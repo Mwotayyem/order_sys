@@ -91,78 +91,18 @@ namespace MCE_Electronic_Orders.Controllers
 
                         using (var reader = ((OracleRefCursor)outCursor.Value).GetDataReader())
                         {
-                            // Map column indices dynamically (case-insensitive)
-                            var colMap = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                            // Read whatever columns the procedure returns (by index).
                             for (int i = 0; i < reader.FieldCount; i++)
-                                colMap[reader.GetName(i)] = i;
+                                model.Columns.Add(reader.GetName(i));
 
-                            _logger.LogInformation("Columns returned: {cols}", string.Join(", ", colMap.Keys));
+                            _logger.LogInformation("Columns returned: {cols}", string.Join(", ", model.Columns));
 
-                            int rowCount = 0;
                             while (await reader.ReadAsync())
                             {
-                                rowCount++;
-                                var item = new DistributionAnalysisItem();
-                                string currentFieldName = "";
-                                try
-                                {
-                                    currentFieldName = "ItemName (ITEMNAME)";
-                                    item.ItemName = SafeGetString(reader, colMap, "ITEMNAME");
-
-                                    currentFieldName = "ItemCode (ITEMCODE)";
-                                    item.ItemCode = SafeGetString(reader, colMap, "ITEMCODE");
-
-                                    currentFieldName = "Net (صافي)";
-                                    item.Net = SafeGetDecimal(reader, colMap, "صافي");
-
-                                    currentFieldName = "AveragePrice (AVERAGEPRICE)";
-                                    item.AveragePrice = SafeGetDecimal(reader, colMap, "AVERAGEPRICE");
-
-                                    currentFieldName = "Disbursed (صرف)";
-                                    item.Disbursed = SafeGetDecimal(reader, colMap, "صرف");
-
-                                    currentFieldName = "Returned (مرتجع)";
-                                    item.Returned = SafeGetDecimal(reader, colMap, "مرتجع");
-
-                                    currentFieldName = "AutoRollForwardTo (تدوير اليه)";
-                                    item.AutoRollForwardTo = SafeGetDecimal(reader, colMap, "تدوير اليه");
-
-                                    currentFieldName = "AutoRollForwardFrom (تدوير منه)";
-                                    item.AutoRollForwardFrom = SafeGetDecimal(reader, colMap, "تدوير منه");
-                                }
-                                catch (Exception ex)
-                                {
-                                    _logger.LogError(ex, "Detailed Cast Error at row {row}, field {field}", rowCount, currentFieldName);
-
-                                    ModelState.AddModelError("", $"خطأ في تحويل البيانات (Cast Error) عند الصف رقم {rowCount} عند محاولة قراءة الحقل '{currentFieldName}': {ex.Message}");
-                                    ModelState.AddModelError("", "القيم وأنواع البيانات المرجعة في هذا الصف هي:");
-                                    for (int i = 0; i < reader.FieldCount; i++)
-                                    {
-                                        var name = reader.GetName(i);
-                                        string val = "Error reading value";
-                                        string type = "Unknown";
-                                        try
-                                        {
-                                            val = reader.IsDBNull(i) ? "NULL" : reader.GetValue(i)?.ToString();
-                                            type = reader.IsDBNull(i) ? "N/A" : reader.GetFieldType(i).Name;
-                                        }
-                                        catch (Exception castEx)
-                                        {
-                                            val = $"CastError: {castEx.Message}";
-                                            try
-                                            {
-                                                var rawOracleVal = reader.GetOracleValue(i);
-                                                type = $"OracleType: {rawOracleVal?.GetType().Name}";
-                                                val = rawOracleVal?.ToString();
-                                            }
-                                            catch { }
-                                        }
-                                        ModelState.AddModelError("", $"- {name} = '{val}' (نوع البيانات: {type})");
-                                    }
-                                    break; // Stop reading further to display the error with the rows read so far
-                                }
-
-                                model.Items.Add(item);
+                                var row = new List<string>(reader.FieldCount);
+                                for (int i = 0; i < reader.FieldCount; i++)
+                                    row.Add(SafeGetValue(reader, i));
+                                model.Rows.Add(row);
                             }
                         }
                     }
@@ -177,49 +117,34 @@ namespace MCE_Electronic_Orders.Controllers
             return View(model);
         }
 
-        // ===== Helper: safe string read =====
-        private string SafeGetString(OracleDataReader reader, Dictionary<string, int> colMap, string colName)
+        // ===== Helper: safe value read by column index (any Oracle type -> string) =====
+        private string SafeGetValue(OracleDataReader reader, int idx)
         {
-            if (!colMap.TryGetValue(colName, out int idx)) return null;
-            if (reader.IsDBNull(idx)) return null;
-            var val = reader.GetValue(idx);
-            return val?.ToString();
-        }
-
-        private decimal SafeGetDecimal(OracleDataReader reader, Dictionary<string, int> colMap, string colName)
-        {
-            if (!colMap.TryGetValue(colName, out int idx)) return 0m;
-            if (reader.IsDBNull(idx)) return 0m;
             try
             {
-                // Use GetOracleDecimal to avoid Specified Cast Is Not Valid errors on numeric columns
-                var od = reader.GetOracleDecimal(idx);
-                if (od.IsNull) return 0m;
+                if (reader.IsDBNull(idx)) return "";
 
-                try
+                // Numeric columns: read via OracleDecimal to avoid "Specified cast is not valid"
+                // and overflow errors on high-precision numbers.
+                if (reader.GetFieldType(idx) == typeof(decimal))
                 {
-                    return od.Value;
+                    var od = reader.GetOracleDecimal(idx);
+                    if (od.IsNull) return "";
+                    try { return od.Value.ToString("0.##"); }
+                    catch { return OracleDecimal.Round(od, 8).Value.ToString("0.##"); }
                 }
-                catch
-                {
-                    // If od.Value throws due to overflow/precision (more than 28 digits), round it to 8 decimal places
-                    return OracleDecimal.Round(od, 8).Value;
-                }
+
+                var val = reader.GetValue(idx);
+                if (val is DateTime dt)
+                    return dt.ToString("yyyy/MM/dd");
+
+                return val?.ToString() ?? "";
             }
             catch (Exception ex)
             {
-                try
-                {
-                    // Fallback if GetOracleDecimal fails
-                    var raw = reader.GetValue(idx);
-                    if (raw == DBNull.Value || raw == null) return 0m;
-                    return Convert.ToDecimal(raw);
-                }
-                catch
-                {
-                    _logger.LogWarning(ex, "Failed to cast column {colName} to decimal. Returning 0.", colName);
-                    return 0m;
-                }
+                _logger.LogWarning(ex, "Failed to read column at index {idx}. Returning raw text.", idx);
+                try { return reader.GetOracleValue(idx)?.ToString() ?? ""; }
+                catch { return ""; }
             }
         }
 
