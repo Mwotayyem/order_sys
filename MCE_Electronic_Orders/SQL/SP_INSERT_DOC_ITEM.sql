@@ -1,4 +1,4 @@
--- ============================================================================
+﻿-- ============================================================================
 -- ARMYINV.SP_INSERT_DOC_ITEM
 -- إدخال سجل في DOC_ITEMS مع تخزين قيمة الصافي لكل مادة في TOT_PRICE_PER_ITEM0.
 -- البارامتر P_TOT_PRICE_PER_ITEM0 يُمرَّر من الكونترولر (SaveDocument) = NetValue.
@@ -9,7 +9,7 @@ CREATE OR REPLACE PROCEDURE ARMYINV.SP_INSERT_DOC_ITEM (
     P_ITEM_NUM             IN NUMBER,
     P_CUNT_NUM             IN VARCHAR2,
     P_QUNT                 IN NUMBER,
-    P_PRICE                IN FLOAT,
+    P_PRICE                IN FLOAT, 
     P_GR_NUM              IN NUMBER,
     P_TOT_PRICE_PER_ITEM0  IN NUMBER  -- قيمة الصافي لكل مادة
 ) AS
