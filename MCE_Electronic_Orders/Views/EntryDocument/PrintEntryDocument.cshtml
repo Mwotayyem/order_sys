@@ -245,8 +245,20 @@
                     }, 500);
 
                 },
-                error: function () {
-                    $('#print-area').html('<div class="error-view">خطأ في الاتصال بالخادم</div>');
+                error: function (xhr) {
+                    // إظهار السبب الحقيقي بدل رسالة عامة: رمز الحالة + رسالة الخادم إن وُجدت
+                    var detail = 'خطأ في الاتصال بالخادم';
+                    var status = xhr && xhr.status ? xhr.status : 0;
+                    if (status === 401 || status === 403) {
+                        detail = 'لا تملك صلاحية طباعة تقرير اللجنة (print_committee_report)';
+                    } else if (status === 504 || status === 408) {
+                        detail = 'انتهت مهلة الطلب — المستند كبير أو الاستعلام بطيء. حاول مجدداً.';
+                    } else {
+                        var serverMsg = '';
+                        try { serverMsg = xhr.responseJSON ? xhr.responseJSON.message : (xhr.responseText || ''); } catch (e) {}
+                        detail = 'خطأ (' + status + ')' + (serverMsg ? ': ' + serverMsg : '');
+                    }
+                    $('#print-area').html('<div class="error-view">' + detail + '</div>');
                 }
             });
         });

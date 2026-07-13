@@ -54,21 +54,17 @@ else
            return input.replace(/\d/g, (digit) => arabicNumbers[digit]);
        }
 
-       // تطبيق التحويل على جميع النصوص داخل الصفحة
-       function convertAllNumbersToArabic() {
-           const elements = document.body.querySelectorAll("*");
+       // كل الأرقام والتواريخ تبقى إنجليزية في التقرير، وتُحوَّل الملاحظات فقط
+       // (العناصر التي تحمل data-arabic="true") إلى أرقام عربية.
+       function convertNotesToArabic() {
+           const elements = document.body.querySelectorAll('[data-arabic="true"]');
            elements.forEach((element) => {
-               if (element.childNodes.length === 1 && element.childNodes[0].nodeType === 3) {
-                   // تحقق مما إذا كان العنصر يحمل خاصية data-keep-english
-                   if (!element.hasAttribute('data-keep-english')) {
-                       element.textContent = convertToArabicNumbers(element.textContent);
-                   }
-               }
+               element.textContent = convertToArabicNumbers(element.textContent);
            });
        }
 
        // استدعاء الدالة عند تحميل الصفحة
-       window.onload = convertAllNumbersToArabic;
+       window.onload = convertNotesToArabic;
 </script>
 <script>
     window.addEventListener('load', function () {

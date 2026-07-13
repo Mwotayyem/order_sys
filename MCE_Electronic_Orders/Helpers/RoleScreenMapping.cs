@@ -83,6 +83,7 @@ namespace MCE_Electronic_Orders.Helpers
                 { "supply_inv", "رفع كمية البيع المؤقتة" },
                 { "market_sys_settings", "إعدادات السوق" },
                 { "upload_installment_items", "رفع مواد اقساط" },
+                { "upload_materials_bulk", "رفع المواد بالجملة (Excel)" },
 
                 // التقارير والاستعلامات
                 { "inquiry_materials", "استعلام عن المواد" },

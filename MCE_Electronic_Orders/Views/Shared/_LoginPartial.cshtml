@@ -170,15 +170,15 @@
                             </a>
                         </li> *@
                 <!-- لوحة التحكم (Dashboard) -->
-                @if (User.Identity.IsAuthenticated && User.IsInRole("admin"))
+               @*  @if (User.Identity.IsAuthenticated && User.IsInRole("admin"))
                         {
                             <li class="nav-item">
                                 <a class="nav-link text-primary font-weight-bold" asp-controller="Dashboard" asp-action="Index">لوحة تحكم (Dashboard)</a>
                             </li>
-                        }
+                        } *@
 
 
-
+@* 
                         <!-- قائمة الطلبيات -->
                         @if (User.Identity.IsAuthenticated && (User.IsInRole("add_order") || User.IsInRole("view_orders") || User.IsInRole("view_finished_orders") || User.IsInRole("admin")))
                         {
@@ -206,7 +206,7 @@
                                     }
                                 </div>
                             </li>
-                        }
+                        } *@
 
                         <!-- قائمة فواتير التوريد -->
                         @if (User.Identity.IsAuthenticated && (User.IsInRole("enter_doc") || User.IsInRole("doc_list") || User.IsInRole("approved_docs") || User.IsInRole("entry_document_inquiry") || User.IsInRole("admin")))
@@ -443,7 +443,7 @@
                             </li>
                         }
 
-                        <!-- قائمة الضبوطات -->
+@*                         <!-- قائمة الضبوطات -->
                         @if (User.Identity.IsAuthenticated && (User.IsInRole("enter_voucher") || User.IsInRole("transferred_vouchers") || User.IsInRole("inquiry_voucher") || User.IsInRole("delete_voucher") || User.IsInRole("admin")))
                         {
                             <li class="nav-item dropdown DDL">
@@ -478,7 +478,7 @@
                             </li>
                         }
 
-                        <!-- إيصالات الفواتير -->
+ *@                        <!-- إيصالات الفواتير -->
                         @if (User.Identity.IsAuthenticated && (User.IsInRole("view_voucher_receipts") || User.IsInRole("admin")))
                         {
                             <li class="nav-item dropdown DDL">
@@ -663,7 +663,7 @@
 
 
 
-                        <!-- قائمة التوزيعة الإلكترونية -->
+@*                         <!-- قائمة التوزيعة الإلكترونية -->
                         @if (User.Identity.IsAuthenticated && (User.IsInRole("create_electronic_distribution") || User.IsInRole("view_distributions") || User.IsInRole("view_market_distributions") || User.IsInRole("inquiry_distributions") || User.IsInRole("admin")))
                         {
                             <li class="nav-item dropdown DDL">
@@ -704,7 +704,7 @@
                             </li>
                         }
 
-                        <!-- الأرصدة -->
+ *@                        <!-- الأرصدة -->
                      @*    @if (User.Identity.IsAuthenticated && (User.IsInRole("view_balances") || User.IsInRole("admin")))
                         {
                             <li class="nav-item">
@@ -756,10 +756,17 @@
                                     إدارة المواد
                                 </a>
                                 <div class="dropdown-menu" aria-labelledby="navbarDropdown">
-                                    <!-- رفع مواد اقساط -->
+                                    @* رفع مواد اقساط (ContractUpload) — مُهمّشة بناءً على الطلب
                                     @if (User.Identity.IsAuthenticated && (User.IsInRole("admin") || User.IsInRole("upload_installment_items")))
                                     {
                                         <a class="dropdown-item" asp-controller="ContractUpload" asp-action="Index">رفع مواد اقساط</a>
+                                    }
+                                    *@
+
+                                    <!-- رفع مواد اقساط -->
+                                    @if (User.Identity.IsAuthenticated && (User.IsInRole("admin") || User.IsInRole("upload_materials_bulk")))
+                                    {
+                                        <a class="dropdown-item" asp-controller="MaterialBulk" asp-action="Index">رفع مواد اقساط</a>
                                     }
 
                                     <!-- شاشة إدخال المواد -->
@@ -954,7 +961,7 @@
                         {
                             <li class="nav-item dropdown DDL">
                                 <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownBoss" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" style="color: #c2185b; font-weight: bold;">
-                                    <i class="fas fa-briefcase"></i> شاشات المدير
+                                    <i class="fas fa-briefcase"></i> تحليل الاتفاقيات
                                 </a>
                                 <div class="dropdown-menu" aria-labelledby="navbarDropdownBoss">
                                     <a class="dropdown-item" asp-controller="AgreementAnalysis" asp-action="Index">تحليل الاتفاقية</a>

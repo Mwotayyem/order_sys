@@ -901,8 +901,8 @@ window.addEventListener('beforeunload', function (e) {
             // الحصول على السنة الحالية
             const currentYear = new Date().getFullYear();
 
-            // إضافة السنوات (السنة الحالية - 10 حتى السنة الحالية + 10)
-            for (let i = currentYear - 10; i <= currentYear + 10; i++) {
+            // إضافة السنوات (السنة الحالية - 10 حتى السنة الحالية + 15)
+            for (let i = currentYear - 10; i <= currentYear + 15; i++) {
                 const option = document.createElement('option');
                 option.value = i;
                 option.textContent = i;

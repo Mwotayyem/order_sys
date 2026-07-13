@@ -1,0 +1,925 @@
+@{
+    ViewData["Title"] = "رفع مواد اقساط";
+}
+
+@section Styles {
+    <link href="~/css/contract-fonts.css" rel="stylesheet">
+    <style>
+      :root {
+        --bg-primary: #0a0e1a;
+        --bg-card: #0f1628;
+        --bg-glass: rgba(255,255,255,0.04);
+        --bg-glass-hover: rgba(255,255,255,0.07);
+        --accent: #00d4ff;
+        --accent-2: #7b5ea7;
+        --gold: #f5c518;
+        --success: #00e676;
+        --error: #ff5252;
+        --text-primary: #e8eaf0;
+        --text-secondary: #8892a4;
+        --text-muted: #4a5568;
+        --border: rgba(255,255,255,0.08);
+        --border-accent: rgba(0,212,255,0.3);
+        --shadow-lg: 0 25px 50px rgba(0,0,0,0.5);
+        --shadow-glow: 0 0 40px rgba(0,212,255,0.15);
+        --radius: 16px;
+        --radius-sm: 10px;
+      }
+
+      .mb-body {
+        background: var(--bg-primary);
+        color: var(--text-primary);
+        font-family: 'Cairo', sans-serif;
+        min-height: 100vh;
+        overflow-x: hidden;
+        position: relative;
+      }
+      .mb-body::before {
+        content: '';
+        position: fixed; inset: 0;
+        background:
+          radial-gradient(ellipse 80% 50% at 20% 20%, rgba(0,212,255,0.06) 0%, transparent 60%),
+          radial-gradient(ellipse 60% 60% at 80% 80%, rgba(123,94,167,0.08) 0%, transparent 60%);
+        pointer-events: none; z-index: 0;
+      }
+      .mb-body::after {
+        content: '';
+        position: fixed; inset: 0;
+        background-image:
+          linear-gradient(rgba(0,212,255,0.025) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(0,212,255,0.025) 1px, transparent 1px);
+        background-size: 60px 60px;
+        pointer-events: none; z-index: 0;
+      }
+      .mb-container { position: relative; z-index: 1; max-width: 1500px; margin: 0 auto; padding: 30px 24px; direction: rtl; }
+
+      /* HEADER */
+      .page-header { text-align: center; margin-bottom: 32px; animation: fadeDown 0.8s ease; }
+      .badge-custom {
+        display: inline-flex; align-items: center; gap: 8px;
+        background: rgba(0,212,255,0.1); border: 1px solid var(--border-accent);
+        color: var(--accent); padding: 6px 18px; border-radius: 50px;
+        font-size: 13px; font-weight: 600; margin-bottom: 20px; letter-spacing: 1px;
+      }
+      .page-header h1 {
+        font-family: 'Tajawal', sans-serif;
+        font-size: clamp(26px, 4vw, 46px); font-weight: 900;
+        background: linear-gradient(135deg, #fff 0%, var(--accent) 50%, var(--accent-2) 100%);
+        -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        line-height: 1.2; margin-bottom: 12px;
+      }
+      .page-header p { color: var(--text-secondary); font-size: 15px; max-width: 600px; margin: 0 auto; }
+
+      /* UPLOAD */
+      .upload-section { margin-bottom: 28px; animation: fadeUp 0.8s ease 0.2s both; }
+      .upload-zone {
+        border: 2px dashed var(--border-accent); border-radius: var(--radius);
+        padding: 44px 40px; text-align: center; cursor: pointer;
+        transition: all 0.3s ease; background: var(--bg-glass);
+        backdrop-filter: blur(10px); position: relative; overflow: hidden;
+      }
+      .upload-zone:hover, .upload-zone.drag-over {
+        border-color: var(--accent); background: rgba(0,212,255,0.04);
+        transform: translateY(-2px); box-shadow: var(--shadow-glow);
+      }
+      .upload-icon {
+        width: 64px; height: 64px; margin: 0 auto 18px;
+        background: linear-gradient(135deg, rgba(0,212,255,0.18), rgba(123,94,167,0.18));
+        border-radius: 18px; display: flex; align-items: center; justify-content: center;
+        font-size: 28px; border: 1px solid var(--border-accent);
+      }
+      .upload-zone h3 { font-size: 18px; font-weight: 700; margin-bottom: 8px; color: #fff; }
+      .upload-zone p  { color: var(--text-secondary); font-size: 14px; }
+      .upload-zone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+      .file-types { display: flex; justify-content: center; gap: 8px; margin-top: 14px; }
+      .ftype { background: rgba(0,212,255,0.08); border: 1px solid rgba(0,212,255,0.2); color: var(--accent); padding: 3px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+
+      /* ALERTS */
+      .alert-custom { border-radius: var(--radius-sm); padding: 14px 20px; margin-bottom: 14px; display: flex; align-items: flex-start; gap: 12px; font-size: 14px; font-weight: 500; animation: slideIn 0.4s ease; }
+      .alert-error   { background: rgba(255,82,82,0.09);  border: 1px solid rgba(255,82,82,0.28);  color: #ff8a8a; }
+      .alert-success { background: rgba(0,230,118,0.07);  border: 1px solid rgba(0,230,118,0.22);  color: var(--success); }
+      .alert-warn    { background: rgba(245,197,24,0.07); border: 1px solid rgba(245,197,24,0.25); color: var(--gold); }
+      .alert-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+      .alert-list { list-style: none; margin-top: 8px; display: flex; flex-direction: column; gap: 4px; max-height: 220px; overflow:auto; }
+      .alert-list li::before { content: '• '; font-weight: 700; }
+
+      /* STATS */
+      .stats-bar { display: flex; gap: 14px; margin-bottom: 20px; flex-wrap: wrap; animation: fadeUp 0.6s ease 0.1s both; }
+      .stat {
+        background: var(--bg-glass); border: 1px solid var(--border);
+        border-radius: 14px; padding: 14px 20px;
+        display: flex; align-items: center; gap: 12px;
+        flex: 1; min-width: 150px; backdrop-filter: blur(8px); transition: all 0.3s;
+      }
+      .stat.ok { border-color: rgba(0,230,118,0.25); }
+      .stat.bad { border-color: rgba(255,82,82,0.28); }
+      .stat-ico { font-size: 20px; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.04); border-radius: 10px; flex-shrink: 0; }
+      .stat-v { font-size: 20px; font-weight: 800; line-height: 1; color: #fff; }
+      .stat-l { font-size: 12px; color: var(--text-secondary); margin-top: 3px; }
+
+      /* TABLE */
+      .tbl-section { animation: fadeUp 0.7s ease 0.2s both; }
+      .tbl-controls { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; flex-wrap: wrap; gap: 12px; }
+      .tbl-title { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 10px; color: #fff; }
+      .tbl-cnt { background: rgba(0,212,255,0.1); border: 1px solid rgba(0,212,255,0.25); color: var(--accent); padding: 2px 10px; border-radius: 20px; font-size: 13px; font-weight: 700; }
+      .search-box-custom { display: flex; align-items: center; gap: 10px; background: var(--bg-glass); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 16px; backdrop-filter: blur(8px); transition: all 0.3s; min-width: 240px; }
+      .search-box-custom:focus-within { border-color: var(--border-accent); }
+      .search-box-custom input { background: none; border: none; outline: none; color: var(--text-primary); font-family: 'Cairo', sans-serif; font-size: 14px; width: 100%; direction: rtl; }
+      .tbl-wrap { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-lg); }
+      .tbl-scroll { overflow-x: auto; }
+      .mb-table { width: 100%; border-collapse: collapse; font-size: 13px; white-space: nowrap; }
+      .mb-table thead tr { background: linear-gradient(135deg, rgba(0,212,255,0.08), rgba(123,94,167,0.06)); border-bottom: 1px solid var(--border-accent); }
+      .mb-table thead th { padding: 12px 14px; font-weight: 700; font-size: 11px; letter-spacing: 0.5px; color: var(--accent); text-align: right; white-space: nowrap; }
+      .mb-table tbody tr { border-bottom: 1px solid var(--border); transition: background 0.2s; }
+      .mb-table tbody tr:hover { background: var(--bg-glass-hover); }
+      .mb-table tbody tr.row-error { background: rgba(255,82,82,0.07); }
+      .mb-table tbody tr.row-error:hover { background: rgba(255,82,82,0.12); }
+      .mb-table td { padding: 10px 14px; text-align: right; vertical-align: middle; color: #fff; }
+
+      .ci { color: var(--text-muted); font-size: 12px; font-weight: 600; text-align: center; }
+      .cn { font-weight: 500; color: var(--text-primary); }
+      .cm { font-family: 'Tajawal', monospace; font-weight: 700; font-size: 12px; color: var(--accent); background: rgba(0,212,255,0.07); padding: 3px 8px; border-radius: 6px; display: inline-block; }
+      .cc { color: var(--text-secondary); font-size: 12px; text-align:center; }
+      .status-badge { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px; }
+      .status-badge.ok { background: rgba(0,230,118,0.12); color: var(--success); }
+      .status-badge.bad { background: rgba(255,82,82,0.14); color: var(--error); }
+      .row-errs { list-style: none; margin: 0; padding: 0; }
+      .row-errs li { font-size: 11px; color: #ff8a8a; white-space: normal; }
+      .row-errs li::before { content: '↳ '; }
+
+      /* STATES */
+      .state-panel { text-align: center; padding: 70px 20px; color: var(--text-secondary); }
+      .state-panel .ico { font-size: 60px; margin-bottom: 18px; opacity: 0.45; }
+      .state-panel h3 { font-size: 19px; font-weight: 600; margin-bottom: 8px; color: #fff; }
+      .state-panel p { font-size: 14px; color: var(--text-muted); }
+      .no-res { text-align: center; padding: 36px; color: var(--text-muted); font-size: 14px; }
+      .loading { display: flex; flex-direction: column; align-items: center; padding: 50px; gap: 16px; }
+      .spinner { width: 46px; height: 46px; border: 3px solid rgba(0,212,255,0.1); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+      .page-footer-custom { text-align: center; padding: 36px 0 20px; color: var(--text-muted); font-size: 13px; }
+
+      /* BUTTONS */
+      .btn-upload-custom {
+        background: linear-gradient(135deg, var(--success) 0%, #0f9d58 100%);
+        color: #04130a; border: none; padding: 11px 24px; border-radius: var(--radius-sm);
+        font-family: 'Cairo', sans-serif; font-size: 14px; font-weight: 800;
+        cursor: pointer; transition: all 0.3s; box-shadow: 0 4px 15px rgba(0,230,118,0.2);
+        display: inline-flex; align-items: center; gap: 8px;
+      }
+      .btn-upload-custom:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 22px rgba(0,230,118,0.32); }
+      .btn-upload-custom:disabled { opacity: 0.4; cursor: not-allowed; filter: grayscale(0.5); }
+
+      /* GUIDE */
+      .guide-section { margin-bottom: 28px; animation: fadeUp 0.8s ease 0.1s both; }
+      .guide-card { background: var(--bg-glass); border: 1px solid var(--border-accent); border-radius: var(--radius); padding: 22px; backdrop-filter: blur(12px); }
+      .guide-title { font-size: 15px; font-weight: 700; color: var(--accent); margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
+      .guide-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+      .guide-item { background: rgba(255,255,255,0.02); border: 1px solid var(--border); padding: 10px 14px; border-radius: var(--radius-sm); transition: all 0.3s; }
+      .guide-item:hover { border-color: var(--border-accent); background: rgba(0,212,255,0.03); }
+      .gi-col { font-size: 10px; font-weight: 800; color: var(--accent); opacity: 0.7; margin-bottom: 4px; }
+      .gi-name { font-size: 13px; font-weight: 700; color: #fff; margin-bottom: 2px; }
+      .gi-type { font-size: 10px; color: var(--text-secondary); }
+      .gi-type.req { color: var(--gold); }
+      .guide-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+      .guide-actions { display:flex; gap:10px; flex-wrap:wrap; }
+      .guide-note { color: var(--text-secondary); font-size:12.5px; margin:0 0 14px; line-height:1.7; }
+      .btn-template {
+        background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+        color:#04121a; border:none; padding:9px 18px; border-radius:var(--radius-sm);
+        font-family:'Cairo',sans-serif; font-size:13px; font-weight:800; cursor:pointer;
+        transition:all .3s; box-shadow:0 4px 14px rgba(0,212,255,0.18); white-space:nowrap;
+      }
+      .btn-template:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgba(0,212,255,0.3); }
+      .btn-template.ghost { background:transparent; color:var(--accent); border:1px solid var(--border-accent); box-shadow:none; }
+      .btn-template.ghost:hover { background:rgba(0,212,255,0.06); }
+
+      .template-preview { margin-top:18px; border-top:1px dashed var(--border-accent); padding-top:16px; }
+      .tp-title { font-size:13px; font-weight:700; color:var(--accent); margin-bottom:10px; }
+      .tp-scroll { overflow-x:auto; border:1px solid var(--border); border-radius:var(--radius-sm); }
+      .tp-table { border-collapse:collapse; font-size:12px; white-space:nowrap; width:100%; }
+      .tp-table th, .tp-table td { border:1px solid var(--border); padding:7px 12px; text-align:center; }
+      .tp-table thead th { background:rgba(0,212,255,0.1); color:var(--accent); font-weight:700; }
+      .tp-table thead th .col-letter { display:block; font-size:9px; opacity:.6; }
+      .tp-table thead th.req { color:var(--gold); }
+      .tp-table tbody td { color:var(--text-primary); background:rgba(255,255,255,0.015); }
+      .tp-hint { font-size:11px; color:var(--text-muted); margin-top:8px; }
+
+      @@keyframes fadeDown { from { opacity:0; transform:translateY(-20px); } to { opacity:1; transform:translateY(0); } }
+      @@keyframes fadeUp   { from { opacity:0; transform:translateY(20px);  } to { opacity:1; transform:translateY(0); } }
+      @@keyframes slideIn  { from { opacity:0; transform:translateX(-8px);  } to { opacity:1; transform:translateX(0); } }
+      @@keyframes spin     { to { transform:rotate(360deg); } }
+
+      @@media (max-width: 700px) {
+        .stats-bar { flex-direction: column; }
+        .tbl-controls { flex-direction: column; align-items: stretch; }
+      }
+
+      /* ===== قائمة الاتفاقية القابلة للبحث (نص أسود / خلفية بيضاء) ===== */
+      .agr-combo { position: relative; width: 100%; max-width: 560px; direction: rtl; }
+      /* عند الفتح: ارفع قسم الاتفاقية كاملاً فوق بقية الأقسام (البطاقات المتحرّكة تنشئ
+         سياق تراكب فيمنع z-index الداخلي من الصعود؛ لذا نرفع القسم نفسه) */
+      #agrSection { position: relative; }
+      #agrSection.agr-open { z-index: 9999; }
+      .agr-combo.open { z-index: 9999; }
+      .agr-field {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        padding: 11px 14px; border-radius: var(--radius-sm);
+        background: #ffffff; color: #111; border: 1px solid var(--border-accent);
+        font-family: 'Cairo', sans-serif; font-size: 14px; cursor: pointer; user-select: none;
+      }
+      .agr-field:hover { border-color: var(--accent); }
+      .agr-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .agr-caret { color: #666; font-size: 12px; flex-shrink: 0; }
+      .agr-panel {
+        display: none; position: absolute; top: calc(100% + 6px); right: 0; left: 0; z-index: 50;
+        background: #ffffff; border: 1px solid var(--border-accent); border-radius: var(--radius-sm);
+        box-shadow: 0 12px 30px rgba(0,0,0,0.35); overflow: hidden;
+      }
+      .agr-combo.open .agr-panel { display: block; }
+      .agr-search {
+        width: 100%; box-sizing: border-box; padding: 10px 14px; border: none;
+        border-bottom: 1px solid #e2e2e2; outline: none; direction: rtl;
+        font-family: 'Cairo', sans-serif; font-size: 14px; color: #111; background: #fafafa;
+      }
+      .agr-list { max-height: 260px; overflow-y: auto; background: #ffffff; }
+      .agr-opt {
+        padding: 10px 14px; font-size: 13.5px; color: #111; cursor: pointer;
+        border-bottom: 1px solid #f0f0f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .agr-opt:hover, .agr-opt.active { background: #eaf7ff; color: #063; }
+      .agr-opt.selected { background: #d9f2ff; font-weight: 700; }
+      .agr-empty { padding: 14px; text-align: center; color: #888; font-size: 13px; }
+
+      /* حقل النص الإضافي القابل للتحرير داخل جدول المواد */
+      .extra-text-input {
+        width: 130px; min-width: 110px; padding: 6px 9px; border-radius: 8px;
+        background: var(--bg-glass); color: var(--text-primary);
+        border: 1px solid var(--border-accent); font-family: 'Cairo', sans-serif;
+        font-size: 12.5px; direction: rtl; outline: none;
+      }
+      .extra-text-input:focus { border-color: var(--accent); background: rgba(0,212,255,0.05); }
+      .extra-text-input::placeholder { color: var(--text-muted); }
+    </style>
+}
+
+<div class="mb-body">
+    <div class="mb-container">
+
+      <div class="page-header">
+        <div class="badge-custom">إدخال المواد</div>
+        <h1>رفع مواد اقساط</h1>
+        <p>ارفع ملف Excel بالمواد بالترتيب الموضّح. يتم التحقق من كل مادة، وإذا وُجد أي خطأ لا يُحفظ أي شيء (الكل أو لا شيء).</p>
+      </div>
+
+      @* ============ 0) اختيار الاتفاقية (يُطبَّق على كل المواد) ============ *@
+      <div class="guide-section" id="agrSection">
+        <div class="guide-card" style="border-color:var(--gold); overflow:visible;">
+          <div class="guide-title" style="color:var(--gold); margin-bottom:12px;">🤝 اختر الاتفاقية</div>
+          <p class="guide-note" style="margin-bottom:12px;">
+            رقم الاتفاقية المختار هنا سيُربط بكل المواد المرفوعة (جدول AGREEMENT_ITEMS). اختياره <span style="color:var(--gold)">إجباري</span> قبل الحفظ.
+          </p>
+          @* قائمة اتفاقية قابلة للبحث — نص أسود على خلفية بيضاء *@
+          <div class="agr-combo" id="agrCombo">
+            <input type="hidden" id="agrmntSelect" value="" />
+            <div class="agr-field" id="agrField" onclick="toggleAgr(event)">
+              <span class="agr-text" id="agrText">— جارٍ تحميل الاتفاقيات… —</span>
+              <span class="agr-caret">▾</span>
+            </div>
+            <div class="agr-panel" id="agrPanel">
+              <input type="text" id="agrSearch" class="agr-search" placeholder="ابحث برقم الاتفاقية أو اسم الشركة..." oninput="filterAgr(this.value)" autocomplete="off" />
+              <div class="agr-list" id="agrList"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      @* ============ 1) دليل الأعمدة + نموذج Excel ============ *@
+      <div class="guide-section">
+        <div class="guide-card">
+          <div class="guide-head">
+            <div class="guide-title" style="margin-bottom:0;">📖 ترتيب أعمدة ملف Excel المطلوب</div>
+            <div class="guide-actions">
+              <button type="button" class="btn-template" onclick="downloadTemplate()">⬇️ تحميل نموذج Excel جاهز</button>
+              <button type="button" class="btn-template ghost" onclick="togglePreview()" id="btnPreview">👁️ معاينة النموذج</button>
+            </div>
+          </div>
+
+          <p class="guide-note">
+            الصف الأول رؤوس الأعمدة، والصفوف التالية هي المواد. الأعمدة المعلّمة بـ
+            <span style="color:var(--gold)">مطلوب</span> إجبارية، وأعمدة «كود» يجب أن تكون أرقام التصنيفات الموجودة في النظام.
+            <strong>لا تُغيّر ترتيب الأعمدة.</strong>
+            <br>✨ <strong>الاسم الكامل والمختصر يُكوَّنان تلقائياً</strong> من المواصفات (تصنيف فرعي/ماركة/نكهة/الحجم/التعبئة/البلد) — لا تُدخلهما في الملف، وستراهما أمام كل مادة بعد الرفع.
+          </p>
+
+          <div class="guide-grid" id="guideGrid"></div>
+
+          @* معاينة جدولية للنموذج (مخفية افتراضياً) *@
+          <div id="templatePreview" class="template-preview" style="display:none;">
+            <div class="tp-title">معاينة: هكذا يجب أن يبدو الملف</div>
+            <div class="tp-scroll">
+              <table class="tp-table" id="tpTable"></table>
+            </div>
+            <div class="tp-hint">💡 الأرقام في صف المثال توضيحية فقط — استبدلها بأكواد التصنيفات الفعلية لديك.</div>
+          </div>
+        </div>
+      </div>
+
+      @* ============ 2) رفع الملف ============ *@
+      <div class="upload-section">
+        <div class="upload-zone" id="uploadZone">
+          <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" />
+          <div class="upload-icon">📊</div>
+          <h3>اسحب ملف Excel هنا أو انقر للاختيار</h3>
+          <p id="uploadHint">يدعم .xlsx و .xls و .csv</p>
+          <div class="file-types">
+            <span class="ftype">.xlsx</span>
+            <span class="ftype">.xls</span>
+            <span class="ftype">.csv</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="msgs"></div>
+      <div id="main">
+        <div class="state-panel">
+          <div class="ico">📂</div>
+          <h3>لا يوجد ملف محمّل</h3>
+          <p>ارفع ملف Excel للبدء</p>
+        </div>
+      </div>
+
+      <div class="page-footer-custom">نظام رفع المواد بالجملة — التحقق والحفظ يتمّان بالكامل عبر بروسيجرات قاعدة البيانات (الكل أو لا شيء)</div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/xlsx.full.min.js"></script>
+    <script src="~/js/sweetalert2.all.min.js"></script>
+    @Html.AntiForgeryToken()
+    <script>
+    // رمز مكافحة التزوير للطلب POST
+    function antiForgeryToken() {
+        const el = document.querySelector('input[name="__RequestVerificationToken"]');
+        return el ? el.value : '';
+    }
+
+    // ══════════════════════════════════════════════════════════════════
+    // خريطة الأعمدة \u2014 نفس ترتيب شاشة الإدخال المفردة MaterialEntry
+    //   text=نص | code=كود رقمي (lookup) | num=رقم
+    //   key يطابق مفاتيح JSON للبروسيجر SP_SAVE_MATERIALS_BULK_DEV
+    // ══════════════════════════════════════════════════════════════════
+    // رقم المادة يُولَّد تسلسلياً عند الحفظ => غير موجود في الملف.
+    const COLS = [
+      { key:'mainGroup',      i:0,  name:'تصنيف رئيسي', type:'code', required:true  },
+      { key:'subGroup',       i:1,  name:'تصنيف فرعي',  type:'code', required:true  },
+      { key:'group1',         i:2,  name:'مستوى 1',     type:'code', required:true  },
+      { key:'group2',         i:3,  name:'مستوى 2',     type:'code', required:true  },
+      { key:'group3',         i:4,  name:'مستوى 3',     type:'code', required:true  },
+      { key:'brandCode',      i:5,  name:'ماركة',       type:'code', required:true  },
+      { key:'falvorCode',     i:6,  name:'نكهة',        type:'code', required:true  },
+      { key:'countryCode',    i:7,  name:'بلد المنشأ',  type:'code', required:true  },
+      { key:'volumeCode',     i:8,  name:'وحدة الحجم',  type:'code', required:true  },
+      { key:'volumeCapicity', i:9,  name:'الحجم',       type:'num',  required:true  },
+      { key:'packCode',       i:10, name:'نوع التعبئة', type:'code', required:true  },
+      { key:'purchaseUnit',   i:11, name:'وحدة الشراء', type:'code', required:true  },
+      { key:'issueUnit',      i:12, name:'وحدة الصرف',  type:'code', required:true  },
+      { key:'itemDesce',      i:13, name:'عدد الشرانك', type:'num',  required:false },
+      { key:'barcode',        i:14, name:'الباركود',     type:'text', required:true },
+      { key:'barcodeType',    i:15, name:'نوع الباركود', type:'code', required:true },
+      { key:'priceType',      i:16, name:'نوع السعر',    type:'code', required:true },
+      { key:'saleTax',        i:17, name:'الضريبة',      type:'num',  required:true },
+      { key:'profitPrcnt',    i:18, name:'نسبة الربح',   type:'num',  required:true },
+      { key:'salePrice',      i:19, name:'سعر البيع',    type:'num',  required:true },
+      { key:'purchasePrice',  i:20, name:'سعر الشراء',   type:'num',  required:true },
+      { key:'mcePercent',     i:21, name:'نسبة ربح المؤسسة', type:'num', required:true },
+    ];
+
+    const colLetter = n => String.fromCharCode(65 + n);
+
+    // ─── قائمة الاتفاقية القابلة للبحث ───
+    let AGR_ITEMS = [];   // كل الاتفاقيات {agrmntNo, text}
+
+    function setAgrOpen(open){
+      document.getElementById('agrCombo').classList.toggle('open', open);
+      document.getElementById('agrSection').classList.toggle('agr-open', open);
+    }
+
+    function toggleAgr(e){
+      if (e) e.stopPropagation();
+      const willOpen = !document.getElementById('agrCombo').classList.contains('open');
+      setAgrOpen(willOpen);
+      if (willOpen) {
+        const s = document.getElementById('agrSearch');
+        s.value = ''; filterAgr('');
+        setTimeout(() => s.focus(), 0);
+      }
+    }
+
+    function renderAgrList(list){
+      const box = document.getElementById('agrList');
+      const cur = document.getElementById('agrmntSelect').value;
+      if (!list.length) { box.innerHTML = '<div class="agr-empty">لا توجد نتائج مطابقة</div>'; return; }
+      box.innerHTML = list.map(a =>
+        `<div class="agr-opt ${String(a.agrmntNo)===String(cur)?'selected':''}"
+              onclick="pickAgr('${a.agrmntNo}')" title="${a.text}">${a.text}</div>`
+      ).join('');
+    }
+
+    function filterAgr(q){
+      const s = (q||'').trim().toLowerCase();
+      const list = s ? AGR_ITEMS.filter(a => a.text.toLowerCase().includes(s)) : AGR_ITEMS;
+      renderAgrList(list);
+    }
+
+    function pickAgr(no){
+      const a = AGR_ITEMS.find(x => String(x.agrmntNo) === String(no));
+      document.getElementById('agrmntSelect').value = no;
+      document.getElementById('agrText').textContent = a ? a.text : no;
+      document.getElementById('agrText').style.color = '#111';
+      setAgrOpen(false);
+    }
+
+    // إغلاق القائمة عند الضغط خارجها
+    document.addEventListener('click', e => {
+      const combo = document.getElementById('agrCombo');
+      if (combo && !combo.contains(e.target)) setAgrOpen(false);
+    });
+
+    // تحميل قائمة الاتفاقيات
+    (function loadAgreements(){
+      const txt = document.getElementById('agrText');
+      fetch('/MaterialBulk/GetAgreements')
+        .then(r => r.json())
+        .then(res => {
+          if (res.success && res.items && res.items.length) {
+            AGR_ITEMS = res.items;
+            txt.textContent = '— اختر الاتفاقية —';
+            renderAgrList(AGR_ITEMS);
+          } else {
+            txt.textContent = 'لا توجد اتفاقيات متاحة';
+          }
+        })
+        .catch(() => { txt.textContent = 'تعذّر تحميل الاتفاقيات'; });
+    })();
+
+    // تحميل خرائط الأوصاف (كود => وصف) لبناء أسماء المواد
+    (function loadLookups(){
+      fetch('/MaterialBulk/GetLookups')
+        .then(r => r.json())
+        .then(res => {
+          if (res && res.success) {
+            LOOKUP_MAPS = {
+              subGroup: res.subGroup, brandCode: res.brandCode, falvorCode: res.falvorCode,
+              countryCode: res.countryCode, volumeCode: res.volumeCode, packCode: res.packCode
+            };
+            // إن كان المستخدم رفع ملفاً قبل وصول الخرائط، أعِد المعالجة لبناء الأسماء
+            if (allRows.length && window.__lastRawRows) {
+              allRows = processData(window.__lastRawRows);
+              render();
+            }
+          }
+        })
+        .catch(() => {/* تُعرض الأسماء كخطأ لو تعذّر الجلب */});
+    })();
+
+    // بناء دليل الأعمدة في الأعلى
+    (function buildGuide(){
+      const g = document.getElementById('guideGrid');
+      g.innerHTML = COLS.map(c => `
+        <div class="guide-item">
+          <div class="gi-col">Column ${colLetter(c.i)}</div>
+          <div class="gi-name">${c.name}</div>
+          <div class="gi-type ${c.required?'req':''}">${c.type==='code'?'كود':c.type==='num'?'رقم':'نص'}${c.required?' • مطلوب':''}</div>
+        </div>`).join('');
+    })();
+
+    // ══════════════════════════════════════════════════════════════════
+    // نموذج Excel: رؤوس الأعمدة + صفّ مثال توضيحي (نفس الترتيب تماماً)
+    // ══════════════════════════════════════════════════════════════════
+    const TEMPLATE_HEADERS = COLS.map(c => c.name);
+    // صفوف مثال توضيحية (قيم وهمية ليفهم المستخدم الشكل المطلوب) \u2014 بنفس ترتيب COLS
+    const TEMPLATE_EXAMPLES = [
+      // القيم بترتيب COLS: تصنيفات/مستويات (الاسم يُبنى تلقائياً) ثم الباركود/السعر
+      [10,20, 1,2,3, 5, 7, 9, 4, 500, 6, 1, 1, 12,
+       '6291234567890', '1 - محلي', '1 - أسعار عمّان', 16, 10, 15, 12, 2],
+      [10,21, 1,2,4, 8, 3, 9, 4, 250, 6, 1, 1, '',
+       '6299876543210', '2 - عالمي', '8 - أسعار العقبة', 16, 12, 20, 16, 3],
+    ];
+
+    // إنشاء وتنزيل ملف Excel من السيرفر (يحتوي على قوائم منسدلة)
+    function downloadTemplate(){
+      window.location.href = '/MaterialBulk/DownloadTemplate';
+    }
+
+    (function buildPreviewTable(){
+      const t = document.getElementById('tpTable');
+      if (!t) return;
+      const head = '<thead><tr>' + COLS.map(c =>
+        `<th class="${c.required?'req':''}"><span class="col-letter">${colLetter(c.i)}</span>${c.name}${c.required?' *':''}</th>`
+      ).join('') + '</tr></thead>';
+      const body = '<tbody>' + TEMPLATE_EXAMPLES.map(row =>
+        '<tr>' + row.map(v => `<td>${v === '' ? '\u2014' : v}</td>`).join('') + '</tr>'
+      ).join('') + '</tbody>';
+      t.innerHTML = head + body;
+    })();
+
+    function togglePreview(){
+      const p = document.getElementById('templatePreview');
+      const btn = document.getElementById('btnPreview');
+      if (!p || !btn) return;
+      const show = p.style.display === 'none' || p.style.display === '';
+      p.style.display = show ? 'block' : 'none';
+      btn.innerHTML = show ? '🙈 إخفاء المعاينة' : '👁️ معاينة النموذج';
+      if (show) p.scrollIntoView({ behavior:'smooth', block:'nearest' });
+    }
+
+
+    const isNum = v => v !== null && v !== undefined && String(v).trim() !== '' && !isNaN(Number(String(v).trim()));
+    const isTxt = v => v !== null && v !== undefined && String(v).trim().length > 0;
+    const toNum = v => Number(String(v).trim());
+    const toStr = v => String(v ?? '').trim();
+    const fmt   = n => isNaN(n) ? '\u2014' : n.toLocaleString('ar-EG');
+    
+    const extractId = v => {
+      if (v === null || v === undefined) return null;
+      const str = String(v).trim();
+      if (!str) return null;
+      const parts = str.split('-');
+      const id = Number(parts[0].trim());
+      return isNaN(id) ? null : id;
+    };
+
+    // إصلاح الباركود إن ورد بصيغة علمية (1.23457E+12) من إكسل => رقم كامل نصّي
+    function normalizeBarcode(v){
+      const s = String(v).trim();
+      if (!/e/i.test(s)) return s;                 // ليس صيغة علمية => كما هو
+      const n = Number(s);
+      if (isNaN(n)) return s;
+      // BigInt يعطي الرقم كاملاً بلا كسور (الباركود أعداد صحيحة)
+      try { return BigInt(Math.round(n)).toString(); }
+      catch (e) { return n.toLocaleString('fullwide', { useGrouping:false }); }
+    }
+
+    let allRows = [];
+    let filtered = [];
+
+    // ─── معالجة صفوف الإكسل + تحقق العميل (نفس قواعد البروسيجر مبدئياً) ───
+    function processData(rows) {
+      // اكتشاف صف الرأس: العمود الأول (التصنيف الرئيسي) يجب أن يكون رقماً؛
+      // إن كان نصاً (اسم العمود) فهو صف رأس نتخطّاه.
+      let start = 0;
+      const r0 = rows[0] || [];
+      if (!isNum(r0[0])) start = 1;
+      const data = rows.slice(start);
+
+      const out = [];
+
+      data.forEach((row, idx) => {
+        const excelRowNum = idx + start + 1; // رقم الصف الفعلي في الإكسل (1-based)
+        if (COLS.every(c => !isTxt(row[c.i]))) return; // صف فارغ تماماً
+
+        const errors = [];
+        const item = {};
+
+        COLS.forEach(c => {
+          const raw = row[c.i];
+
+          if (c.type === 'text') {
+            let val = toStr(raw) || null;
+            // الباركود: إكسل يحوّل الأرقام الطويلة إلى صيغة علمية (1.23457E+12) — نعيدها رقماً كاملاً
+            if (c.key === 'barcode' && val) val = normalizeBarcode(val);
+            item[c.key] = val;
+            if (c.required && !isTxt(raw)) errors.push(`عمود "${c.name}" فارغ`);
+            return;
+          }
+
+          // num / code
+          if (c.type === 'code') {
+            if (!isTxt(raw)) {
+              if (c.required) errors.push(`عمود "${c.name}" مطلوب وفارغ`);
+              item[c.key] = null;
+            } else {
+              const extracted = extractId(raw);
+              if (extracted === null) {
+                errors.push(`عمود "${c.name}": القيمة "${raw}" غير صالحة، يجب اختيار قيمة من القائمة`);
+                item[c.key] = null;
+              } else {
+                item[c.key] = extracted;
+              }
+            }
+          } else if (c.type === 'num') {
+            if (!isTxt(raw)) {
+              if (c.required) errors.push(`عمود "${c.name}" مطلوب وفارغ`);
+              item[c.key] = null;
+            } else if (!isNum(raw)) {
+              errors.push(`عمود "${c.name}": القيمة "${raw}" يجب أن تكون رقماً`);
+              item[c.key] = null;
+            } else {
+              item[c.key] = toNum(raw);
+            }
+          }
+        });
+
+        // عدد الشرانك يُرسل كنص (يطابق ITEM_DESCE VARCHAR2)
+        if (item.itemDesce !== null && item.itemDesce !== undefined) {
+          item.itemDesce = String(item.itemDesce);
+        }
+
+        // نص إضافي للاسم المختصر (يُدخله المستخدم في الشاشة لكل مادة) — يبدأ فارغاً
+        item.extraText = '';
+
+        // بناء الاسم الكامل والمختصر تلقائياً (نفس منطق شاشة MaterialEntry)
+        const names = buildItemNames(item);
+        item.fullName = names.full;
+        item.shortName = names.short;
+        if (!names.full)  errors.push('تعذّر تكوين الاسم الكامل — تحقّق من المواصفات');
+        if (!names.short) errors.push('تعذّر تكوين الاسم المختصر — تحقّق من المواصفات');
+
+        item.rowNo = excelRowNum;
+        item.__errors = errors;
+        item.__excelRow = excelRowNum;
+        out.push(item);
+      });
+
+      return out;
+    }
+
+    // ══════════════════════════════════════════════════════════════════
+    // بناء اسم المادة (كامل/مختصر) من أوصاف الأكواد — نفس منطق MaterialEntry:
+    //   الكامل  = تصنيف فرعي + ماركة + نكهة + الحجم + وحدة الحجم + تعبئة + بلد
+    //   المختصر = ماركة + نكهة + [نص إضافي] + الحجم + وحدة الحجم [+ " * N شرنك" إن > 1]
+    //   النص الإضافي (extraText) يكتبه المستخدم في الشاشة لكل مادة (مكان textbox في MaterialEntry).
+    // LOOKUP_MAPS يُجلب من السيرفر (كود => وصف عربي).
+    // ══════════════════════════════════════════════════════════════════
+    let LOOKUP_MAPS = null;
+    const descOf = (mapKey, code) =>
+      (LOOKUP_MAPS && code != null && LOOKUP_MAPS[mapKey]) ? (LOOKUP_MAPS[mapKey][String(code)] || '') : '';
+
+    function buildItemNames(item) {
+      if (!LOOKUP_MAPS) return { full:'', short:'' };
+      const subGroup = descOf('subGroup',    item.subGroup);
+      const brand    = descOf('brandCode',   item.brandCode);
+      const flavor   = descOf('falvorCode',  item.falvorCode);
+      const country  = descOf('countryCode', item.countryCode);
+      const volume   = descOf('volumeCode',  item.volumeCode);
+      const pack     = descOf('packCode',    item.packCode);
+      const capicity = (item.volumeCapicity != null) ? String(item.volumeCapicity) : '';
+      const extra    = (item.extraText || '').trim();   // نص إضافي للاسم المختصر
+      const shranks  = Number(item.itemDesce || '0');
+
+      const full      = [subGroup, brand, flavor, capicity, volume, pack, country].filter(Boolean).join(' ');
+      const shortBase = [brand, flavor, extra, capicity, volume].filter(Boolean).join(' ');
+      const short     = shortBase ? (shranks > 1 ? `${shortBase} * ${shranks} شرنك` : shortBase) : '';
+      return { full, short };
+    }
+
+    // إعادة بناء الاسم المختصر لصفّ واحد بعد تعديل النص الإضافي (تحديث حيّ)
+    function onExtraTextChange(excelRow, value) {
+      const r = allRows.find(x => x.__excelRow === excelRow);
+      if (!r) return;
+      r.extraText = value;
+      const names = buildItemNames(r);
+      r.fullName = names.full;
+      r.shortName = names.short;
+      // حدّث خلية الاسم المختصر في هذا الصف فقط دون إعادة رسم الجدول كاملاً
+      const cellEl = document.getElementById('shortName_' + excelRow);
+      if (cellEl) cellEl.textContent = names.short || '—';
+    }
+
+    function render() {
+      const main = document.getElementById('main');
+      document.getElementById('msgs').innerHTML = '';
+
+      const validCount = allRows.filter(r => r.__errors.length === 0).length;
+      const errorCount = allRows.length - validCount;
+
+      if (allRows.length === 0) {
+        showMsg('error','⛔','الملف لا يحتوي على بيانات صالحة');
+        main.innerHTML = '';
+        return;
+      }
+
+      if (errorCount > 0) {
+        const errs = allRows.filter(r => r.__errors.length).slice(0, 50);
+        showMsg('error','⚠️',
+          `<strong>يوجد ${errorCount} مادة فيها أخطاء \u2014 لا يُسمح بالحفظ حتى تُصحَّح:</strong>
+           <ul class="alert-list">
+             ${errs.map(r=>`<li>الصف ${r.__excelRow}: ${r.__errors[0]}</li>`).join('')}
+           </ul>`);
+      }
+      if (validCount > 0 && errorCount === 0) {
+        showMsg('success','✅', `كل المواد (${validCount}) اجتازت التحقق المبدئي \u2014 يمكنك الحفظ.`);
+      }
+
+      filtered = [...allRows];
+
+      let html = `
+      <div class="stats-bar">
+        <div class="stat ok"><div class="stat-ico">✅</div><div><div class="stat-v" style="color:var(--success)">${validCount}</div><div class="stat-l">مواد صالحة</div></div></div>
+        <div class="stat ${errorCount?'bad':''}"><div class="stat-ico">${errorCount?'⚠️':'✔️'}</div><div><div class="stat-v" style="color:${errorCount?'var(--error)':'var(--success)'}">${errorCount}</div><div class="stat-l">مواد فيها أخطاء</div></div></div>
+        <div class="stat"><div class="stat-ico">📦</div><div><div class="stat-v">${allRows.length}</div><div class="stat-l">إجمالي المواد</div></div></div>
+      </div>
+
+      <div class="tbl-section">
+        <div class="tbl-controls">
+          <div class="tbl-title">📋 جدول المواد <span class="tbl-cnt" id="rowBadge">${allRows.length}</span></div>
+          <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+            <div class="search-box-custom">
+              <span>🔍</span>
+              <input type="text" id="srch" placeholder="ابحث بالاسم أو الباركود أو رقم الصف..." oninput="doSearch(this.value)" />
+            </div>
+            <button id="btnSave" class="btn-upload-custom" onclick="saveToDb()" ${errorCount>0?'disabled title="صحّح الأخطاء أولاً"':''}>
+              ⬆️ حفظ المواد في قاعدة البيانات
+            </button>
+          </div>
+        </div>
+        <div class="tbl-wrap"><div class="tbl-scroll">
+          <table class="mb-table">
+            <thead><tr>
+              <th>الصف</th><th>الحالة</th>
+              <th>ت.رئيسي</th><th>ت.فرعي</th><th>م1</th><th>م2</th><th>م3</th>
+              <th>ماركة</th><th>نكهة</th><th>بلد</th><th>و.الحجم</th><th>الحجم</th>
+              <th>تعبئة</th><th>و.الشراء</th><th>و.الصرف</th><th>الشرانك</th>
+              <th>📝 نص إضافي للمختصر</th>
+              <th>✨ الاسم الكامل (تلقائي)</th><th>✨ الاسم المختصر (تلقائي)</th>
+              <th>الباركود</th><th>ن.الباركود</th><th>ن.السعر</th>
+              <th>الضريبة</th><th>ن.الربح</th><th>سعر البيع</th><th>سعر الشراء</th><th>ن.المؤسسة</th>
+              <th>الأخطاء</th>
+            </tr></thead>
+            <tbody id="tbody">${mkRows(allRows)}</tbody>
+          </table>
+        </div></div>
+      </div>`;
+
+      main.innerHTML = html;
+    }
+
+    function cell(v){ return (v===null||v===undefined||v==='')?'<span class="cc">\u2014</span>':v; }
+
+    function mkRows(rows) {
+      if (!rows.length) return `<tr><td colspan="27" class="no-res">لا توجد نتائج مطابقة</td></tr>`;
+      return rows.map(r=>{
+        const bad = r.__errors.length > 0;
+        return `
+        <tr class="${bad?'row-error':''}">
+          <td class="ci">${r.__excelRow}</td>
+          <td><span class="status-badge ${bad?'bad':'ok'}">${bad?'خطأ':'سليم'}</span></td>
+          <td class="cc">${cell(r.mainGroup)}</td>
+          <td class="cc">${cell(r.subGroup)}</td>
+          <td class="cc">${cell(r.group1)}</td>
+          <td class="cc">${cell(r.group2)}</td>
+          <td class="cc">${cell(r.group3)}</td>
+          <td class="cc">${cell(r.brandCode)}</td>
+          <td class="cc">${cell(r.falvorCode)}</td>
+          <td class="cc">${cell(r.countryCode)}</td>
+          <td class="cc">${cell(r.volumeCode)}</td>
+          <td class="cc">${cell(r.volumeCapicity)}</td>
+          <td class="cc">${cell(r.packCode)}</td>
+          <td class="cc">${cell(r.purchaseUnit)}</td>
+          <td class="cc">${cell(r.issueUnit)}</td>
+          <td class="cc">${cell(r.itemDesce)}</td>
+          <td>
+            <input type="text" class="extra-text-input" maxlength="100" value="${(r.extraText||'').replace(/"/g,'&quot;')}"
+                   placeholder="نص إضافي..." oninput="onExtraTextChange(${r.__excelRow}, this.value)" />
+          </td>
+          <td class="cn">${cell(r.fullName)}</td>
+          <td class="cn" id="shortName_${r.__excelRow}">${cell(r.shortName)}</td>
+          <td class="cc">${cell(r.barcode)}</td>
+          <td class="cc">${cell(r.barcodeType)}</td>
+          <td class="cc">${cell(r.priceType)}</td>
+          <td class="cc">${cell(r.saleTax)}</td>
+          <td class="cc">${cell(r.profitPrcnt)}</td>
+          <td class="cc">${cell(r.salePrice)}</td>
+          <td class="cc">${cell(r.purchasePrice)}</td>
+          <td class="cc">${cell(r.mcePercent)}</td>
+          <td>${bad?`<ul class="row-errs">${r.__errors.map(e=>`<li>${e}</li>`).join('')}</ul>`:'<span class="cc">\u2014</span>'}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function doSearch(q) {
+      const s = q.trim().toLowerCase();
+      filtered = s ? allRows.filter(r=>
+        toStr(r.fullName).toLowerCase().includes(s) ||
+        toStr(r.shortName).toLowerCase().includes(s) ||
+        toStr(r.barcode).toLowerCase().includes(s) ||
+        String(r.__excelRow).includes(s)) : [...allRows];
+      const b = document.getElementById('tbody'), bg = document.getElementById('rowBadge');
+      if (b) b.innerHTML = mkRows(filtered);
+      if (bg) bg.textContent = filtered.length;
+    }
+
+    function showMsg(type, icon, body) {
+      document.getElementById('msgs').innerHTML +=
+        `<div class="alert-custom alert-${type}"><span class="alert-icon">${icon}</span><div>${body}</div></div>`;
+    }
+
+    // ─── الحفظ في قاعدة البيانات ───
+    function saveToDb() {
+      const errorCount = allRows.filter(r => r.__errors.length).length;
+      if (errorCount > 0) {
+        Swal.fire('غير مسموح', `يوجد ${errorCount} مادة فيها أخطاء. صحّح الأخطاء في الملف وأعد رفعه قبل الحفظ.`, 'error');
+        return;
+      }
+
+      const agrmntNo = document.getElementById('agrmntSelect')?.value || '';
+      if (!agrmntNo) {
+        Swal.fire('اختر الاتفاقية', 'يجب اختيار الاتفاقية من القائمة قبل حفظ المواد.', 'warning');
+        return;
+      }
+
+      const items = allRows.map(r => {
+        // extraText مُضمَّن أصلاً في shortName المبني، فلا نرسله
+        const { __errors, __excelRow, extraText, ...clean } = r;
+        return clean;
+      });
+
+      Swal.fire({
+        title: 'تأكيد الحفظ',
+        html: `سيتم حفظ <b>${items.length}</b> مادة وربطها بالاتفاقية <b>${agrmntNo}</b>.<br>
+               إذا فشلت أي مادة لن يتم حفظ أي مادة (الكل أو لا شيء).`,
+        icon: 'question', showCancelButton: true,
+        confirmButtonText: 'نعم، احفظ', cancelButtonText: 'إلغاء',
+        confirmButtonColor: '#00e676', cancelButtonColor: '#6c757d'
+      }).then(c => {
+        if (!c.isConfirmed) return;
+
+        Swal.fire({ title:'جارٍ الحفظ...', allowOutsideClick:false, didOpen:()=>Swal.showLoading() });
+
+        fetch('/MaterialBulk/SaveBulk', {
+          method: 'POST',
+          headers: { 'Content-Type':'application/json', 'RequestVerificationToken': antiForgeryToken() },
+          body: JSON.stringify({ agrmntNo: Number(agrmntNo), items })
+        })
+        .then(r => r.json())
+        .then(res => {
+          if (res.success) {
+            Swal.fire('تم بنجاح ✅', res.message || `تم حفظ ${res.savedCount} مادة`, 'success');
+            const b = document.getElementById('btnSave'); if (b) b.disabled = true;
+          } else if (res.result === 0 && res.errors && res.errors.length) {
+            applyServerErrors(res.errors);
+            const list = res.errors.slice(0,50).map(e=>`<li>الصف ${e.rowNo}: ${e.errMsg}</li>`).join('');
+            Swal.fire({ icon:'error', title:'لم يتم الحفظ \u2014 يوجد أخطاء',
+              html:`<p style="text-align:right">رفضت قاعدة البيانات ${res.errors.length} مادة. لم تُحفظ أي مادة (rollback):</p>
+                    <ul style="text-align:right;direction:rtl;max-height:240px;overflow:auto">${list}</ul>` });
+          } else {
+            Swal.fire('خطأ', res.message || 'تعذّر الحفظ', 'error');
+          }
+        })
+        .catch(() => Swal.fire('خطأ','فشل الاتصال بالخادم','error'));
+      });
+    }
+
+    // دمج أخطاء البروسيجر مع الجدول وإعادة الرسم
+    function applyServerErrors(serverErrors) {
+      const byRow = new Map();
+      serverErrors.forEach(e => {
+        const k = e.rowNo;
+        if (k === null || k === undefined) return;
+        if (!byRow.has(k)) byRow.set(k, []);
+        byRow.get(k).push(e.errMsg);
+      });
+      allRows.forEach(r => {
+        const se = byRow.get(r.__excelRow);
+        if (se) r.__errors = [...new Set([...r.__errors, ...se])];
+      });
+      render();
+    }
+
+    // ─── أحداث الملف ───
+    document.getElementById('fileInput').addEventListener('change', function(e) {
+      const f = e.target.files[0]; if (f) { loadFile(f); this.value=''; }
+    });
+    const zone = document.getElementById('uploadZone');
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+    zone.addEventListener('drop', e => {
+      e.preventDefault(); zone.classList.remove('drag-over');
+      const f=e.dataTransfer.files[0]; if(f) loadFile(f);
+    });
+
+    function loadFile(file) {
+      const main=document.getElementById('main');
+      document.getElementById('msgs').innerHTML='';
+      main.innerHTML=`<div class="loading"><div class="spinner"></div><div style="color:var(--text-secondary)">جارٍ تحليل الملف...</div></div>`;
+      if (!['xlsx','xls','csv'].includes(file.name.split('.').pop().toLowerCase())) {
+        showMsg('error','⛔','نوع الملف غير مدعوم. يرجى رفع .xlsx أو .xls أو .csv');
+        main.innerHTML=''; return;
+      }
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const wb = XLSX.read(new Uint8Array(e.target.result),{type:'array'});
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(ws,{header:1,defval:null,raw:false});
+          window.__lastRawRows = rows;   // نحفظها لإعادة المعالجة إن وصلت خرائط الأوصاف لاحقاً
+          allRows = processData(rows);
+          render();
+        } catch(err) {
+          showMsg('error','⛔',`خطأ في قراءة الملف: ${err.message}`);
+          main.innerHTML='';
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+    </script>
+}

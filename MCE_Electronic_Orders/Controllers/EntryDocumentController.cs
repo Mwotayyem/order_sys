@@ -1404,6 +1404,60 @@ namespace MCE_Electronic_Orders.Controllers
         }
 
         /// <summary>
+        /// شاشة عرض كل المستندات مع اسم الشركة والمجاميع لكل مستند (بدون فلترة FLAG)
+        /// </summary>
+        [HttpGet("DocumentsTotals")]
+        public IActionResult DocumentsTotals()
+        {
+            return View();
+        }
+
+        /// <summary>
+        /// جلب كل المستندات مع اسم الشركة والمجاميع (اجمالي الشراء/الضريبة/الاجمالي/الصافي) لكل مستند.
+        /// يعتمد البروسيجر ARMYINV.GET_ALL_DOCUMENTS_TOTALS (نفس منطق حساب GET_COMMITTEE_REPORT).
+        /// </summary>
+        [HttpGet("GetAllDocumentsTotalsAPI")]
+        public async Task<IActionResult> GetAllDocumentsTotalsAPI()
+        {
+            var result = new List<Dictionary<string, object>>();
+            try
+            {
+                using var conn = new OracleConnection(_connectionString);
+                await conn.OpenAsync();
+                using var cmd = new OracleCommand("ARMYINV.GET_ALL_DOCUMENTS_TOTALS", conn);
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.Add("p_result", OracleDbType.RefCursor).Direction = ParameterDirection.Output;
+
+                using var reader = await cmd.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                {
+                    result.Add(new Dictionary<string, object>
+                    {
+                        ["docNum"] = reader["DOC_NUM"]?.ToString() ?? "",
+                        ["billNum"] = reader["BILL_NUM"]?.ToString() ?? "",
+                        ["docDate"] = reader["DOC_DATE"] is DBNull ? ""
+                                        : Convert.ToDateTime(reader["DOC_DATE"]).ToString("yyyy-MM-dd"),
+                        ["flag"] = reader["FLAG"]?.ToString() ?? "",
+                        ["compCode"] = reader["COMP_CODE"]?.ToString() ?? "",
+                        ["compName"] = reader["COMP_NAME"]?.ToString() ?? "",
+                        ["isAqaba"] = reader["IS_AQABA"]?.ToString() ?? "0",
+                        ["totalPurchase"] = reader["TOTAL_PURCHASE"]?.ToString() ?? "0",
+                        ["totalTax"] = reader["TOTAL_TAX"]?.ToString() ?? "0",
+                        ["totalNet"] = reader["TOTAL_NET"]?.ToString() ?? "0",
+                        ["totalNetAfterTax"] = reader["TOTAL_NET_AFTER_TAX"]?.ToString() ?? "0",
+                        ["totalItemPrice0"] = reader["TOTAL_ITEM_PRICE0"]?.ToString() ?? "0"
+                    });
+                }
+
+                return Json(new { success = true, data = result });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = "حدث خطأ: " + ex.Message });
+            }
+        }
+
+        /// <summary>
         /// جلب قائمة المستندات المعتمدة FLAG=3
         /// </summary>
         [HttpGet("GetApprovedDocumentListAPI")]

@@ -1,0 +1,249 @@
+@{
+    ViewData["Title"] = "المستندات والإجماليات";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    body { background: #f0f2f5; }
+    .page-header {
+        background: linear-gradient(135deg, #1a3c6e 0%, #2e6da4 100%);
+        color: white;
+        padding: 20px 30px;
+        border-radius: 12px;
+        margin-bottom: 25px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        box-shadow: 0 4px 15px rgba(26,60,110,0.3);
+    }
+    .page-header h2 { margin: 0; font-size: 1.5rem; font-weight: 700; }
+    .page-header .badge-count {
+        background: rgba(255,255,255,0.2);
+        padding: 4px 14px;
+        border-radius: 20px;
+        font-size: 0.9rem;
+    }
+    .toolbar {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        padding: 14px 18px;
+        margin-bottom: 18px;
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+    .toolbar input, .toolbar select {
+        border: 1px solid #cfd8e3;
+        border-radius: 8px;
+        padding: 8px 12px;
+        font-size: 0.9rem;
+    }
+    .toolbar input#searchBox { flex: 1; min-width: 220px; }
+    .card-table {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        overflow: hidden;
+    }
+    .table thead { background: #1a3c6e; color: white; }
+    .table thead th { padding: 14px 12px; font-size: 0.88rem; border: none; text-align: center; white-space: nowrap; }
+    .table tbody tr { transition: background 0.2s; }
+    .table tbody tr:hover { background: #f0f6ff; }
+    .table tbody td { vertical-align: middle; text-align: center; font-size: 0.9rem; padding: 10px 12px; }
+    .num { font-variant-numeric: tabular-nums; font-weight: 600; }
+    .comp-name { text-align: right !important; font-weight: 600; }
+    .aqaba-badge { background:#c00; color:#fff; border-radius: 12px; padding: 2px 8px; font-size: 0.72rem; }
+    .btn-print-entry {
+        background: linear-gradient(135deg, #d97706, #b45309);
+        color: white; border: none; border-radius: 8px;
+        padding: 6px 14px; font-size: 0.82rem; cursor: pointer;
+        transition: all 0.2s;
+    }
+    .btn-print-entry:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(217,119,6,0.35); }
+    tfoot td { background:#eef2f7; font-weight: 700; text-align:center; padding: 12px; font-size: 0.92rem; }
+</style>
+
+<div class="container-fluid py-4" dir="rtl">
+    <div class="page-header">
+        <div>
+            <h2><i class="fas fa-coins me-2"></i>المستندات والإجماليات</h2>
+        </div>
+        <span class="badge-count" id="docCount">جاري التحميل...</span>
+    </div>
+
+    <div class="toolbar">
+        <input type="text" id="searchBox" placeholder="بحث برقم المستند / رقم الفاتورة / اسم الشركة..." />
+        <select id="flagFilter">
+            <option value="">كل الحالات (FLAG)</option>
+        </select>
+    </div>
+
+    <div class="card-table">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0" id="docTable">
+                <thead>
+                    <tr>
+                        <th>رقم المستند</th>
+                        <th>رقم الفاتورة</th>
+                        <th>اسم الشركة</th>
+                        <th>رمز الشركة</th>
+                        <th>تاريخ المستند</th>
+                        <th>الحالة</th>
+                        <th>اجمالي سعر الشراء</th>
+                        <th>الضريبة</th>
+                        <th>الاجمالي</th>
+                        <th>صافي الفاتورة</th>
+                        <th>مجموع الصافي</th>
+                        <th>طباعة</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td colspan="12">جاري التحميل...</td></tr>
+                </tbody>
+                <tfoot>
+                    <tr id="totalsRow" style="display:none;">
+                        <td colspan="6">الإجمالي العام</td>
+                        <td class="num" id="sumPurchase">0</td>
+                        <td class="num" id="sumTax">0</td>
+                        <td class="num" id="sumNet">0</td>
+                        <td class="num" id="sumNetAfterTax">0</td>
+                        <td class="num" id="sumItemPrice0">0</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    let allDocs = [];
+
+    const fmt = (v) => {
+        const n = parseFloat(v || 0);
+        return n.toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+    };
+
+    // تنسيق بدون تقريب: فواصل آلاف مع إبقاء كل الخانات العشرية كما هي (لعمود "مجموع الصافي")
+    const fmtRaw = (v) => {
+        const n = parseFloat(v || 0);
+        return n.toLocaleString('en-US', { maximumFractionDigits: 20 });
+    };
+
+    function flagLabel(flag) {
+        switch (String(flag)) {
+            case '0': return 'مدخل';
+            case '1': return 'مرسل';
+            case '2': return 'قيد الاعتماد';
+            case '3': return 'معتمد';
+            default:  return flag || '-';
+        }
+    }
+
+    function printEntryDocument(docNum) {
+        window.open('/EntryDocument/PrintEntryDocument?docNum=' + docNum, '_blank');
+    }
+
+    function render(list) {
+        const tbody = $('#docTable tbody');
+        tbody.empty();
+
+        if (!list.length) {
+            tbody.append('<tr><td colspan="12" class="text-muted">لا توجد بيانات مطابقة.</td></tr>');
+            $('#totalsRow').hide();
+            return;
+        }
+
+        let sumPurchase = 0, sumTax = 0, sumNet = 0, sumNetAfterTax = 0, sumItemPrice0 = 0;
+
+        list.forEach(function (d) {
+            sumPurchase   += parseFloat(d.totalPurchase || 0);
+            sumTax        += parseFloat(d.totalTax || 0);
+            sumNet        += parseFloat(d.totalNet || 0);
+            sumNetAfterTax+= parseFloat(d.totalNetAfterTax || 0);
+            sumItemPrice0 += parseFloat(d.totalItemPrice0 || 0);
+
+            const aqaba = String(d.isAqaba || '0') === '1'
+                ? ' <span class="aqaba-badge">عقبة</span>' : '';
+
+            tbody.append(
+                '<tr>' +
+                '<td class="num">' + (d.docNum || '-') + '</td>' +
+                '<td>' + (d.billNum || '-') + '</td>' +
+                '<td class="comp-name">' + (d.compName || '-') + aqaba + '</td>' +
+                '<td>' + (d.compCode || '-') + '</td>' +
+                '<td>' + (d.docDate || '-') + '</td>' +
+                '<td>' + flagLabel(d.flag) + '</td>' +
+                '<td class="num">' + fmt(d.totalPurchase) + '</td>' +
+                '<td class="num">' + fmt(d.totalTax) + '</td>' +
+                '<td class="num">' + fmt(d.totalNet) + '</td>' +
+                '<td class="num">' + fmt(d.totalNetAfterTax) + '</td>' +
+                '<td class="num">' + fmtRaw(d.totalItemPrice0) + '</td>' +
+                '<td><button class="btn-print-entry" onclick="printEntryDocument(' + d.docNum + ')">' +
+                    '<i class="fas fa-file-invoice me-1"></i>طباعة</button></td>' +
+                '</tr>'
+            );
+        });
+
+        $('#sumPurchase').text(fmt(sumPurchase));
+        $('#sumTax').text(fmt(sumTax));
+        $('#sumNet').text(fmt(sumNet));
+        $('#sumNetAfterTax').text(fmt(sumNetAfterTax));
+        $('#sumItemPrice0').text(fmtRaw(sumItemPrice0));
+        $('#totalsRow').show();
+
+        $('#docCount').text('عدد المستندات: ' + list.length);
+    }
+
+    function applyFilters() {
+        const term = ($('#searchBox').val() || '').trim().toLowerCase();
+        const flag = $('#flagFilter').val();
+
+        const filtered = allDocs.filter(function (d) {
+            const matchesTerm = !term
+                || String(d.docNum || '').toLowerCase().includes(term)
+                || String(d.billNum || '').toLowerCase().includes(term)
+                || String(d.compName || '').toLowerCase().includes(term);
+            const matchesFlag = !flag || String(d.flag) === flag;
+            return matchesTerm && matchesFlag;
+        });
+
+        render(filtered);
+    }
+
+    function buildFlagOptions() {
+        const flags = [...new Set(allDocs.map(d => String(d.flag)))].sort();
+        const sel = $('#flagFilter');
+        flags.forEach(function (f) {
+            sel.append('<option value="' + f + '">' + flagLabel(f) + ' (' + f + ')</option>');
+        });
+    }
+
+    $(document).ready(function () {
+        $.ajax({
+            url: '/EntryDocument/GetAllDocumentsTotalsAPI',
+            type: 'GET',
+            success: function (res) {
+                if (!res.success) {
+                    $('#docTable tbody').html('<tr><td colspan="12" class="text-danger">' + (res.message || 'خطأ') + '</td></tr>');
+                    $('#docCount').text('خطأ');
+                    return;
+                }
+                allDocs = res.data || [];
+                buildFlagOptions();
+                render(allDocs);
+            },
+            error: function () {
+                $('#docTable tbody').html('<tr><td colspan="12" class="text-danger">خطأ في الاتصال بالخادم</td></tr>');
+                $('#docCount').text('خطأ');
+            }
+        });
+
+        $('#searchBox').on('input', applyFilters);
+        $('#flagFilter').on('change', applyFilters);
+    });
+</script>
+}
