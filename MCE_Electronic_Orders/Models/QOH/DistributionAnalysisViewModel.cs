@@ -9,7 +9,10 @@ namespace MCE_Electronic_Orders.Models.QOH
         public int Year { get; set; }
         public DateTime? FromDate { get; set; }
         public DateTime? ToDate { get; set; }
-        public List<DistributionAnalysisItem> Items { get; set; } = new List<DistributionAnalysisItem>();
+
+        // Generic result set — holds whatever columns/rows the procedure returns.
+        public List<string> Columns { get; set; } = new List<string>();
+        public List<List<string>> Rows { get; set; } = new List<List<string>>();
     }
 
     public class DistributionAnalysisItem

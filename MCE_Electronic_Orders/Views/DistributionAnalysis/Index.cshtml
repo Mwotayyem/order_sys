@@ -234,9 +234,34 @@
             }
 
         /* ===== PRINT ===== */
+        @@page {
+            size: A4 landscape;
+            margin: 10mm;
+        }
+
         @@media print {
-            .ignorForPdf, nav, .navbar, .navbar-custom {
+            /* Hide everything except the printable report area */
+            .ignorForPdf, nav, .navbar, .navbar-custom, footer {
                 display: none !important;
+            }
+
+            body * {
+                visibility: hidden;
+            }
+
+            #printArea, #printArea * {
+                visibility: visible;
+            }
+
+            #printArea {
+                position: absolute;
+                inset: 0;
+                width: 100%;
+            }
+
+            .dist-results-card {
+                box-shadow: none !important;
+                border: none !important;
             }
 
             .dist-results-header {
@@ -245,10 +270,19 @@
                 print-color-adjust: exact;
             }
 
+            /* Repeat table header on every printed page */
+            .dist-table thead {
+                display: table-header-group;
+            }
+
             .dist-table thead tr {
                 background: #2c5282 !important;
                 -webkit-print-color-adjust: exact;
                 print-color-adjust: exact;
+            }
+
+            .dist-table tbody tr {
+                page-break-inside: avoid;
             }
 
             .dist-table tbody tr:nth-child(even) {
@@ -257,13 +291,7 @@
                 print-color-adjust: exact;
             }
 
-            .cell-zero {
-                background-color: #fed7d7 !important;
-                -webkit-print-color-adjust: exact;
-                print-color-adjust: exact;
-            }
-
-            .dist-table thead th, .dist-table tbody td, .dist-table tfoot td {
+            .dist-table thead th, .dist-table tbody td {
                 padding: 5px 6px !important;
                 font-size: 9px !important;
             }
@@ -361,101 +389,70 @@
     </div>
 
     <!-- ===== RESULTS ===== -->
-    @if (Model.Items != null && Model.Items.Count > 0)
+    @if (Model.Rows != null && Model.Rows.Count > 0)
     {
-        <!-- Report header (always visible with results) -->
-        <div class="report-header-box" id="reportHeader">
-            <div class="rh-main">المؤسسة الاستهلاكية العسكرية</div>
-            <div class="rh-sub">دراسة صرف التوزيعة</div>
-            <div class="rh-meta">
-                السنة: <strong>@Model.Year</strong>
-                &nbsp;|&nbsp;
-                رقم التوزيعة: <strong>@Model.QohNo</strong>
-                @if (Model.FromDate.HasValue || Model.ToDate.HasValue)
-                {
-                    <span>
-                        &nbsp;|&nbsp; الفترة:
-                        @(Model.FromDate.HasValue? Model.FromDate.Value.ToString("yyyy/MM/dd") : "—")
-                        إلى
-                        @(Model.ToDate.HasValue? Model.ToDate.Value.ToString("yyyy/MM/dd") : "—")
-                    </span>
-                }
-            </div>
-        </div>
-
-        <div class="dist-results-card" id="resultsSection">
-            <div class="dist-results-header">
-                <h6>
-                    📋 نتائج التوزيعة
-                    <span class="dist-badge">@Model.Items.Count سجل</span>
-                </h6>
-                <div class="d-flex gap-2 ignorForPdf">
-                    <button class="btn-dist-pdf" id="btnExportPdf" type="button">
-                        📄 تصدير PDF
-                    </button>
+        <!-- Printable report area -->
+        <div id="printArea">
+            <!-- Report header (always visible with results) -->
+            <div class="report-header-box" id="reportHeader">
+                <div class="rh-main">المؤسسة الاستهلاكية العسكرية</div>
+                <div class="rh-sub">دراسة صرف التوزيعة</div>
+                <div class="rh-meta">
+                    السنة: <strong>@Model.Year</strong>
+                    &nbsp;|&nbsp;
+                    رقم التوزيعة: <strong>@Model.QohNo</strong>
+                    @if (Model.FromDate.HasValue || Model.ToDate.HasValue)
+                    {
+                        <span>
+                            &nbsp;|&nbsp; الفترة:
+                            @(Model.FromDate.HasValue? Model.FromDate.Value.ToString("yyyy/MM/dd") : "—")
+                            إلى
+                            @(Model.ToDate.HasValue? Model.ToDate.Value.ToString("yyyy/MM/dd") : "—")
+                        </span>
+                    }
                 </div>
             </div>
 
-            <div class="dist-table-wrap">
-                <table class="dist-table" id="distTable">
-                    <thead>
-                        <tr>
-                            <th>#</th>
-                            <th>رقم الصنف</th>
-                            <th>اسم المادة</th>
-                            <th>الموجود (صافي)</th>
-                            <th>صرف</th>
-                            <th>التوزيعة المقترحة</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @{
-                            seq = 1;
-                            var distinctItemCodes = Model.Items.Select(i => i.ItemCode).Distinct().ToList();
-                            var colors = new List<string>
-                            {
-                                "#e6f0fa", // Soft Blue
-                                "#ebf7ed", // Soft Green
-                                "#fff8e7", // Soft Orange/Cream
-                                "#f5ebf7", // Soft Purple
-                                "#faeceb", // Soft Pink
-                                "#e6f7f4", // Soft Teal
-                                "#faf6eb", // Soft Gold/Sand
-                                "#eef1f6"  // Soft Slate
-                            };
-                            var itemColorMap = distinctItemCodes
-                                .Select((code, index) => new { code, color = colors[index % colors.Count] })
-                                .ToDictionary(x => x.code, x => x.color);
-                        }
-                        @foreach (var item in Model.Items)
-                        {
-                            var rowColor = itemColorMap.ContainsKey(item.ItemCode) ? itemColorMap[item.ItemCode] : "#ffffff";
-                            <tr style="background-color: @rowColor;">
-                                <td class="td-seq">@seq</td>
-                                <td style="font-weight: 600;">@item.ItemCode</td>
-                                <td style="text-align:right;min-width:190px;">@item.ItemName</td>
-                                <td class="@(item.Net == 0 ? "cell-zero" : "")">
-                                    @item.Net.ToString("N2")
-                                </td>
-                                <td>@item.Disbursed.ToString("N2")</td>
-                                <td>
-                                    <input type="number" class="proposed-input"
-                                           step="0.01" min="0" placeholder="0"
-                                           title="التوزيعة المقترحة" />
-                                </td>
+            <div class="dist-results-card" id="resultsSection">
+                <div class="dist-results-header">
+                    <h6>
+                        📋 نتائج التوزيعة
+                        <span class="dist-badge">@Model.Rows.Count سجل</span>
+                    </h6>
+                    <div class="d-flex gap-2 ignorForPdf">
+                        <button class="btn-dist-pdf" id="btnExportPdf" type="button">
+                            📄 تصدير PDF
+                        </button>
+                    </div>
+                </div>
+
+                <div class="dist-table-wrap">
+                    <table class="dist-table" id="distTable">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                @foreach (var col in Model.Columns)
+                                {
+                                    <th>@col</th>
+                                }
                             </tr>
-                            seq++;
-                        }
-                    </tbody>
-                    <tfoot>
-                        <tr>
-                            <td colspan="3">المجموع الكلي</td>
-                            <td>@Model.Items.Sum(i => i.Net).ToString("N2")</td>
-                            <td>@Model.Items.Sum(i => i.Disbursed).ToString("N2")</td>
-                            <td>—</td>
-                        </tr>
-                    </tfoot>
-                </table>
+                        </thead>
+                        <tbody>
+                            @{ seq = 1; }
+                            @foreach (var row in Model.Rows)
+                            {
+                                <tr>
+                                    <td class="td-seq">@seq</td>
+                                    @foreach (var cell in row)
+                                    {
+                                        <td>@cell</td>
+                                    }
+                                </tr>
+                                seq++;
+                            }
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     }
@@ -469,155 +466,15 @@
 </div>
 
 @section Scripts {
-
-    <script src="~/js/jspdf.umd.min.js"></script>
-
-
-    <script src="~/js/html2canvas.min.js"></script>
     <script>
-        document.getElementById('btnExportPdf')?.addEventListener('click', async function () {
-            const btn = this;
-            btn.disabled = true;
-            btn.textContent = '⏳ جارٍ التصدير...';
-
-            try {
-                const { jsPDF } = window.jspdf;
-
-                // Elements to capture
-                const headerEl = document.getElementById('reportHeader');
-                const tableEl  = document.getElementById('resultsSection');
-
-                // 1. Temporarily replace inputs with text values in the DOM so html2canvas renders them
-                const inputs = Array.from(tableEl.querySelectorAll('.proposed-input'));
-                const originalInputsData = [];
-                inputs.forEach(input => {
-                    const parent = input.parentElement;
-                    const val = input.value || '';
-                    originalInputsData.push({ parent: parent, input: input });
-
-                    // Create a text span
-                    const span = document.createElement('span');
-                    span.className = 'temp-print-val';
-                    span.textContent = val || '—';
-                    span.style.fontWeight = 'bold';
-                    span.style.fontSize = '12px';
-                    parent.appendChild(span);
-                    input.style.display = 'none'; // hide input
-                });
-
-                // 2. Capture report header (with scroll reset)
-                const headerCanvas = await html2canvas(headerEl, {
-                    scale: 1.5,
-                    useCORS: true,
-                    backgroundColor: '#ebf8ff',
-                    logging: false,
-                    scrollY: 0,
-                    scrollX: 0
-                });
-
-                // 3. Capture results table (with scroll reset and safe scale to prevent browser canvas limits)
-                const tableCanvas = await html2canvas(tableEl, {
-                    scale: 1.2,
-                    useCORS: true,
-                    backgroundColor: '#ffffff',
-                    logging: false,
-                    scrollY: 0,
-                    scrollX: 0
-                });
-
-                // 4. Restore inputs in the DOM immediately
-                originalInputsData.forEach(item => {
-                    item.input.style.display = ''; // show input
-                    const span = item.parent.querySelector('.temp-print-val');
-                    if (span) item.parent.removeChild(span);
-                });
-
-                // 5. Build PDF
-                const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
-                const pdfW = doc.internal.pageSize.getWidth();   // 841.89 pt
-                const pdfH = doc.internal.pageSize.getHeight();  // 595.28 pt
-                const margin = 20;
-                const usableW = pdfW - margin * 2;
-
-                let cursorY = margin;
-
-                // Add header image
-                const hRatio  = headerCanvas.height / headerCanvas.width;
-                const hImgH   = usableW * hRatio;
-                doc.addImage(headerCanvas.toDataURL('image/png'), 'PNG',
-                             margin, cursorY, usableW, hImgH);
-                cursorY += hImgH + 8;
-
-                // Add separator line
-                doc.setDrawColor(43, 108, 176);
-                doc.setLineWidth(1);
-                doc.line(margin, cursorY, pdfW - margin, cursorY);
-                cursorY += 8;
-
-                // Slice and Add table image across pages
-                const tImgW    = usableW;
-                const tRatio   = tableCanvas.height / tableCanvas.width;
-                const tImgH    = tImgW * tRatio;
-                const usableH  = pdfH - cursorY - margin;
-
-                if (tImgH <= usableH) {
-                    // Table fits on first page
-                    doc.addImage(tableCanvas.toDataURL('image/png'), 'PNG',
-                                 margin, cursorY, tImgW, tImgH);
-                } else {
-                    // Table too tall — slice it using canvas context cropping
-                    const scaleRatio = tableCanvas.width / tImgW;   // px per pt
-                    let srcY = 0;  // source Y in canvas pixels
-
-                    while (srcY < tableCanvas.height) {
-                        const sliceH_pt  = (srcY === 0) ? usableH : (pdfH - margin * 2);
-                        const sliceH_px  = sliceH_pt * scaleRatio;
-
-                        // Create a temporary canvas slice
-                        const sliceCanvas = document.createElement('canvas');
-                        sliceCanvas.width  = tableCanvas.width;
-                        sliceCanvas.height = Math.min(sliceH_px, tableCanvas.height - srcY);
-
-                        const ctx = sliceCanvas.getContext('2d');
-                        ctx.drawImage(tableCanvas,
-                                      0, srcY, sliceCanvas.width, sliceCanvas.height,
-                                      0, 0,    sliceCanvas.width, sliceCanvas.height);
-
-                        const sliceRatio = sliceCanvas.height / sliceCanvas.width;
-                        const sliceImgH  = tImgW * sliceRatio;
-
-                        doc.addImage(sliceCanvas.toDataURL('image/png'), 'PNG',
-                                     margin, cursorY, tImgW, sliceImgH);
-
-                        srcY += sliceH_px;
-                        if (srcY < tableCanvas.height) {
-                            doc.addPage();
-                            cursorY = margin; // Reset cursor position for next pages
-                        }
-                    }
-                }
-
-                // Add Page numbering
-                const totalPages = doc.getNumberOfPages();
-                for (let p = 1; p <= totalPages; p++) {
-                    doc.setPage(p);
-                    doc.setFontSize(8);
-                    doc.setTextColor(130);
-                    doc.text('صفحة ' + p + ' / ' + totalPages, pdfW - margin - 60, pdfH - 8);
-                }
-
-                // Save PDF file
-                const year  = '@Model.Year';
-                const qohNo = '@Model.QohNo';
-                doc.save('distribution_analysis_' + year + '_' + qohNo + '.pdf');
-
-            } catch (err) {
-                alert('حدث خطأ أثناء التصدير: ' + err.message);
-                console.error(err);
-            } finally {
-                btn.disabled = false;
-                btn.textContent = '📄 تصدير PDF';
-            }
+        // Professional PDF export via the browser's native print engine:
+        // produces crisp, selectable, vector text (proper Arabic/RTL) — not a screenshot.
+        // The user picks "Save as PDF" as the destination.
+        document.getElementById('btnExportPdf')?.addEventListener('click', function () {
+            const prevTitle = document.title;
+            document.title = 'distribution_analysis_@(Model.Year)_@(Model.QohNo)';
+            window.print();
+            document.title = prevTitle;
         });
     </script>
 }
