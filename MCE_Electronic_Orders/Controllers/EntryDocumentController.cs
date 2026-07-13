@@ -457,6 +457,9 @@ namespace MCE_Electronic_Orders.Controllers
                         else
                             cmdItem.Parameters.Add("P_GR_NUM", OracleDbType.Decimal).Value = 0;
 
+                        // TOT_PRICE_PER_ITEM0 = NET_VALUE (قيمة الصافي لكل مادة)
+                        cmdItem.Parameters.Add("P_TOT_PRICE_PER_ITEM0", OracleDbType.Decimal).Value = row.NetValue;
+
                         await cmdItem.ExecuteNonQueryAsync();
                     }
 
