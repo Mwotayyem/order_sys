@@ -162,6 +162,7 @@
             text-align: center;
             border: 1px solid #e2e8f0;
             vertical-align: middle;
+            color: #000;
         }
 
         .dist-table tfoot tr {
@@ -173,7 +174,7 @@
             text-align: center;
             border: 1px solid #bee3f8;
             font-weight: 700;
-            color: #2b6cb0;
+            color: #000;
         }
 
         .currency-badge {
@@ -279,18 +280,31 @@
                         <tbody>
                             @foreach (var item in Model)
                             {
-                                <tr>
+                                <tr class="@(item.HasDateWarning ? "table-warning" : "")">
                                     <td>@item.CurYear</td>
                                     <td>@item.BranchNo</td>
                                     <td class="text-right">@item.BranchName</td>
-                                    <td class="font-weight-bold text-success">@item.NetValue.ToString("N2")</td>
+                                    <td class="font-weight-bold text-success">
+                                        @if (item.HasDateWarning)
+                                        {
+                                            <span class="badge bg-danger ms-2"
+                                                  style="font-size:0.75rem;cursor:default;"
+                                                  title="@($"التاريخ المحدد أكبر من آخر تحديث للبيانات ({item.LastUpdateDate.Value:dd/MM/yyyy}). يرجى اختيار تاريخ أقل أو مساوي.")">
+                                                ⚠️ آخر تحديث: @item.LastUpdateDate.Value.ToString("dd/MM/yyyy")
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            @item.NetValue.ToString("N2")
+                                        }
+                                    </td>
                                 </tr>
                             }
                         </tbody>
                         <tfoot>
                             <tr>
                                 <td colspan="3">المجموع الكلي</td>
-                                <td class="font-weight-bold text-success">@Model.Sum(x => x.NetValue).ToString("N2")</td>
+                                <td class="font-weight-bold text-success">@Model.Where(x => !x.HasDateWarning).Sum(x => x.NetValue).ToString("N2")</td>
                             </tr>
                         </tfoot>
                     </table>
