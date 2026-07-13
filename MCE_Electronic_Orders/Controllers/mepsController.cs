@@ -574,6 +574,19 @@ namespace MCE_Electronic_Orders.Controllers
                     }
                 }
 
+                if (results.Any())
+                {
+                    foreach (var item in results)
+                    {
+                        var lastDate = await GetLastDataUpdateAsync(item.BranchNo);
+                        if (lastDate.HasValue && toDate.Value.Date > lastDate.Value.Date)
+                        {
+                            item.HasDateWarning = true;
+                            item.LastUpdateDate = lastDate.Value;
+                        }
+                    }
+                }
+
                 if (exportType == "pdf")
                 {
                     return GeneratePosDiscountNetPdf(results, fromDate.Value, toDate.Value);
@@ -719,6 +732,8 @@ namespace MCE_Electronic_Orders.Controllers
             public string BranchName { get; set; }
             public int BranchNo { get; set; }
             public decimal NetValue { get; set; }
+            public bool HasDateWarning { get; set; }
+            public DateTime? LastUpdateDate { get; set; }
         }
 
         // GET: Meps
